@@ -87,8 +87,8 @@ pub(crate) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui) -> bool {
     open && out.closed.is_none()
 }
 
-/// The Ryvont wordmark, black on a light interface and white on a dark one: the one source of
-/// it, for the About dialog and the Import screen.
+/// The Ryvont logo, with a dark R on a light interface and a light R on a dark one: the one source
+/// of it, for the About dialog and the Import screen.
 pub(crate) fn wordmark() -> AboutImage {
     AboutImage::svg("Ryvont", include_bytes!("../../../../docs/brand/ryvont-logo.svg"))
         .dark(include_bytes!("../../../../docs/brand/ryvont-logo-white.svg"))

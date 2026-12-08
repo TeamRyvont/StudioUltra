@@ -1,14 +1,4 @@
 <p align="center">
-  <a href="https://ryvont.example/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/ryvont-logo-white.svg">
-      <img alt="Ryvont" src="docs/brand/ryvont-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-
-<p align="center">
   <img src="assets/app-icon/hicolor/256x256/apps/com.ryvont.studioultra.png" width="128" height="128" alt="Studio Ultra icon">
 </p>
 
@@ -429,13 +419,13 @@ with its author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md). Builds 
 
 Studio Ultra is an independent implementation. It contains no proprietary code, icons, images, presets or LUTs, and no GPL or LGPL code; icons come from the openly licensed suite catalog and every asset is openly licensed and attributed in [ATTRIBUTION.md](ATTRIBUTION.md), apart from the Ryvont name and logos, which are trademarks of the Ryvont Team used under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt). ffmpeg is used only as an external test oracle.
 
-The Ryvont name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of Ryvont and
+The Ryvont name and logo in [`docs/brand/`](docs/brand/) are trademarks of Ryvont and
 are not covered by this license ([`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)).
 
 <br>
 
 <p align="center">
-  <a href="https://ryvont.example/"><img alt="Ryvont" src="docs/brand/ryvont-mark.svg" width="28"></a><br>
+  <a href="https://ryvont.example/"><img alt="Ryvont" src="docs/brand/ryvont-logo.png" width="48"></a><br>
   <sub>Studio Ultra by <a href="https://ryvont.example/">Ryvont</a>, based on FilmCraft by the ArtCraft team and community.</sub>
 </p>
 

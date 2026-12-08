@@ -1,0 +1,8 @@
+asset:        ryvont-logo.png
+title:        Ryvont logo (RV monogram with green orbit), supplied by Ryvont
+author:       Ryvont
+source:       original work supplied by Ryvont
+license:      LicenseRef-Ryvont-Trademark
+license-file: docs/brand/LICENSE-brand.txt
+added:        2026-12-08 by Claude (agent) for Ryvont
+notes:        640x512 PNG, transparent background. Shown in the About dialog and the README.

@@ -3443,599 +3443,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "studioultra"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "cpal",
- "craft",
- "eframe",
- "egui",
- "studioultra-engine",
- "studioultra-export",
- "studioultra-format",
- "studioultra-gpu",
- "studioultra-platform",
- "studioultra-project",
- "studioultra-render",
- "studioultra-time",
- "studioultra-ui-egui",
- "log",
- "objc2-foundation 0.3.2",
- "rfd",
- "serde_json",
- "thiserror 2.0.21",
- "winresource",
- "winsafe",
-]
-
-[[package]]
-name = "studioultra-audio-dsp"
-version = "0.21.1"
-dependencies = [
- "studioultra-testkit",
-]
-
-[[package]]
-name = "studioultra-automation"
-version = "0.21.1"
-dependencies = [
- "base64 0.23.1",
- "craft",
- "studioultra-engine",
- "studioultra-time",
- "image",
- "rmcp",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "studioultra-bitstream"
-version = "0.21.1"
-dependencies = [
- "craft-media",
-]
-
-[[package]]
-name = "studioultra-captions"
-version = "0.21.1"
-dependencies = [
- "craft-captions",
- "studioultra-color",
- "studioultra-project",
- "studioultra-text",
- "studioultra-time",
-]
-
-[[package]]
-name = "studioultra-cfb"
-version = "0.21.1"
-dependencies = [
- "craft-cfb",
-]
-
-[[package]]
-name = "studioultra-cli"
-version = "0.21.1"
-dependencies = [
- "craft-media",
- "studioultra-automation",
- "studioultra-codecs",
- "studioultra-engine",
- "studioultra-export",
- "studioultra-gpu",
- "studioultra-media",
- "studioultra-platform",
- "studioultra-project",
- "studioultra-render",
- "studioultra-testkit",
- "studioultra-time",
- "serde_json",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "studioultra-codecs"
-version = "0.21.1"
-dependencies = [
- "craft-audio",
- "craft-jpeg",
- "craft-media",
- "craft-video",
- "craft-y4m",
- "studioultra-bitstream",
- "studioultra-color",
- "studioultra-dng",
- "studioultra-frame",
- "studioultra-isobmff",
- "studioultra-matroska",
- "studioultra-media",
- "studioultra-testkit",
- "studioultra-time",
- "image",
- "log",
- "rayon",
- "serde_json",
- "symphonia 0.5.5",
- "tempfile",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "studioultra-color"
-version = "0.21.1"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "studioultra-dng"
-version = "0.21.1"
-dependencies = [
- "craft-raw",
- "craft-tiff",
- "studioultra-dng",
- "image",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "studioultra-edit"
-version = "0.21.1"
-dependencies = [
- "studioultra-geom",
- "studioultra-media",
- "studioultra-project",
- "studioultra-time",
- "proptest",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "studioultra-engine"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "craft",
- "craft-docpath",
- "craft-media",
- "studioultra-audio-dsp",
- "studioultra-captions",
- "studioultra-codecs",
- "studioultra-color",
- "studioultra-dng",
- "studioultra-edit",
- "studioultra-export",
- "studioultra-format",
- "studioultra-frame",
- "studioultra-geom",
- "studioultra-interchange",
- "studioultra-isobmff",
- "studioultra-media",
- "studioultra-project",
- "studioultra-render",
- "studioultra-scopes",
- "studioultra-speech",
- "studioultra-testkit",
- "studioultra-text",
- "studioultra-time",
- "studioultra-tts",
- "image",
- "log",
- "rayon",
- "roxmltree",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "studioultra-export"
-version = "0.21.1"
-dependencies = [
- "craft-audio",
- "craft-dpx",
- "craft-exr",
- "craft-jpeg",
- "craft-media",
- "craft-png",
- "craft-tga",
- "craft-tiff",
- "craft-video",
- "studioultra-audio-dsp",
- "studioultra-codecs",
- "studioultra-color",
- "studioultra-frame",
- "studioultra-geom",
- "studioultra-isobmff",
- "studioultra-media",
- "studioultra-project",
- "studioultra-render",
- "studioultra-testkit",
- "studioultra-text",
- "studioultra-time",
- "flate2",
- "image",
- "log",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "studioultra-format"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "craft-docpath",
- "craft-fcproj-format",
- "studioultra-media",
- "studioultra-project",
- "studioultra-time",
- "log",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
-]
-
-[[package]]
-name = "studioultra-frame"
-version = "0.21.1"
-dependencies = [
- "studioultra-color",
- "studioultra-time",
- "rayon",
- "serde",
-]
-
-[[package]]
-name = "studioultra-geom"
-version = "0.21.1"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "studioultra-golden"
-version = "0.21.1"
-dependencies = [
- "studioultra-color",
- "studioultra-frame",
- "studioultra-geom",
- "studioultra-gpu",
- "studioultra-media",
- "studioultra-project",
- "studioultra-render",
- "studioultra-testkit",
- "studioultra-time",
- "pollster 1.0.1",
- "wgpu",
-]
-
-[[package]]
-name = "studioultra-gpu"
-version = "0.21.1"
-dependencies = [
- "bytemuck",
- "studioultra-color",
- "studioultra-export",
- "studioultra-frame",
- "studioultra-geom",
- "studioultra-media",
- "studioultra-project",
- "studioultra-render",
- "studioultra-time",
- "image",
- "log",
- "pollster 1.0.1",
- "rayon",
- "tempfile",
- "wgpu",
-]
-
-[[package]]
-name = "studioultra-interchange"
-version = "0.21.1"
-dependencies = [
- "craft-aaf",
- "craft-audio",
- "craft-timeline",
- "studioultra-cfb",
- "studioultra-color",
- "studioultra-geom",
- "studioultra-media",
- "studioultra-project",
- "studioultra-time",
- "proptest",
- "roxmltree",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "studioultra-isobmff"
-version = "0.21.1"
-dependencies = [
- "craft-media",
- "studioultra-testkit",
- "proptest",
- "serde_json",
-]
-
-[[package]]
-name = "studioultra-matroska"
-version = "0.21.1"
-dependencies = [
- "craft-media",
- "studioultra-testkit",
- "serde_json",
-]
-
-[[package]]
-name = "studioultra-media"
-version = "0.21.1"
-dependencies = [
- "craft-audio",
- "craft-dpx",
- "craft-exr",
- "craft-hdr",
- "craft-media",
- "craft-media-source",
- "craft-psd",
- "craft-sniff",
- "craft-tga",
- "craft-tiff",
- "studioultra-color",
- "studioultra-dng",
- "studioultra-frame",
- "studioultra-testkit",
- "studioultra-time",
- "image",
- "png 0.18.1",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "studioultra-platform"
-version = "0.21.1"
-dependencies = [
- "craft-video",
- "studioultra-bitstream",
- "studioultra-codecs",
- "studioultra-color",
- "studioultra-export",
- "studioultra-frame",
- "studioultra-isobmff",
- "studioultra-media",
- "studioultra-project",
- "studioultra-render",
- "studioultra-testkit",
- "studioultra-time",
- "libc",
- "libloading",
- "log",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-core-media",
- "objc2-core-video",
- "objc2-quartz-core 0.3.2",
- "objc2-video-toolbox",
- "tempfile",
- "windows 0.62.2",
-]
-
-[[package]]
-name = "studioultra-project"
-version = "0.21.1"
-dependencies = [
- "studioultra-color",
- "studioultra-geom",
- "studioultra-media",
- "studioultra-time",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "url",
-]
-
-[[package]]
-name = "studioultra-render"
-version = "0.21.1"
-dependencies = [
- "studioultra-audio-dsp",
- "studioultra-captions",
- "studioultra-color",
- "studioultra-frame",
- "studioultra-geom",
- "studioultra-media",
- "studioultra-project",
- "studioultra-text",
- "studioultra-time",
- "image",
- "rayon",
- "rustix 1.1.6",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "studioultra-scopes"
-version = "0.21.1"
-dependencies = [
- "studioultra-color",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "studioultra-speech"
-version = "0.21.1"
-dependencies = [
- "candle-core",
- "candle-nn",
- "studioultra-project",
- "studioultra-time",
- "rayon",
- "rustls",
- "rustls-rustcrypto",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror 2.0.21",
- "ureq",
-]
-
-[[package]]
-name = "studioultra-testkit"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "png 0.18.1",
- "tempfile",
-]
-
-[[package]]
-name = "studioultra-text"
-version = "0.21.1"
-dependencies = [
- "craft",
- "studioultra-color",
- "harfrust 0.12.0",
- "skrifa 0.44.0",
- "tempfile",
- "unicode-bidi",
- "unicode-linebreak",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "studioultra-time"
-version = "0.21.1"
-dependencies = [
- "craft-time",
- "craft-timeline",
-]
-
-[[package]]
-name = "studioultra-tts"
-version = "0.21.1"
-dependencies = [
- "candle-core",
- "candle-nn",
- "studioultra-audio-dsp",
- "studioultra-tts-text",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "zip",
-]
-
-[[package]]
-name = "studioultra-tts-text"
-version = "0.21.1"
-dependencies = [
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "studioultra-ui-egui"
-version = "0.21.1"
-dependencies = [
- "cpu-time",
- "craft",
- "craft-behavior",
- "craft-ui",
- "eframe",
- "egui",
- "egui_kittest",
- "studioultra-audio-dsp",
- "studioultra-captions",
- "studioultra-codecs",
- "studioultra-color",
- "studioultra-dng",
- "studioultra-edit",
- "studioultra-engine",
- "studioultra-export",
- "studioultra-frame",
- "studioultra-geom",
- "studioultra-gpu",
- "studioultra-interchange",
- "studioultra-media",
- "studioultra-platform",
- "studioultra-project",
- "studioultra-render",
- "studioultra-scopes",
- "studioultra-speech",
- "studioultra-testkit",
- "studioultra-text",
- "studioultra-time",
- "studioultra-tts",
- "image",
- "log",
- "pollster 1.0.1",
- "rayon",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "tempfile",
- "toml",
- "web-time",
-]
-
-[[package]]
-name = "studioultra-web"
-version = "0.21.1"
-dependencies = [
- "craft",
- "eframe",
- "egui",
- "studioultra-codecs",
- "studioultra-color",
- "studioultra-engine",
- "studioultra-format",
- "studioultra-frame",
- "studioultra-isobmff",
- "studioultra-media",
- "studioultra-time",
- "studioultra-ui-egui",
- "js-sys",
- "log",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "web-time",
-]
-
-[[package]]
 name = "find-msvc-tools"
 version = "0.1.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8431,6 +7838,599 @@ dependencies = [
 ]
 
 [[package]]
+name = "studioultra"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "cpal",
+ "craft",
+ "eframe",
+ "egui",
+ "log",
+ "objc2-foundation 0.3.2",
+ "rfd",
+ "serde_json",
+ "studioultra-engine",
+ "studioultra-export",
+ "studioultra-format",
+ "studioultra-gpu",
+ "studioultra-platform",
+ "studioultra-project",
+ "studioultra-render",
+ "studioultra-time",
+ "studioultra-ui-egui",
+ "thiserror 2.0.21",
+ "winresource",
+ "winsafe",
+]
+
+[[package]]
+name = "studioultra-audio-dsp"
+version = "0.21.1"
+dependencies = [
+ "studioultra-testkit",
+]
+
+[[package]]
+name = "studioultra-automation"
+version = "0.21.1"
+dependencies = [
+ "base64 0.23.1",
+ "craft",
+ "image",
+ "rmcp",
+ "schemars",
+ "serde",
+ "serde_json",
+ "studioultra-engine",
+ "studioultra-time",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "studioultra-bitstream"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+]
+
+[[package]]
+name = "studioultra-captions"
+version = "0.21.1"
+dependencies = [
+ "craft-captions",
+ "studioultra-color",
+ "studioultra-project",
+ "studioultra-text",
+ "studioultra-time",
+]
+
+[[package]]
+name = "studioultra-cfb"
+version = "0.21.1"
+dependencies = [
+ "craft-cfb",
+]
+
+[[package]]
+name = "studioultra-cli"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+ "serde_json",
+ "studioultra-automation",
+ "studioultra-codecs",
+ "studioultra-engine",
+ "studioultra-export",
+ "studioultra-gpu",
+ "studioultra-media",
+ "studioultra-platform",
+ "studioultra-project",
+ "studioultra-render",
+ "studioultra-testkit",
+ "studioultra-time",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "studioultra-codecs"
+version = "0.21.1"
+dependencies = [
+ "craft-audio",
+ "craft-jpeg",
+ "craft-media",
+ "craft-video",
+ "craft-y4m",
+ "image",
+ "log",
+ "rayon",
+ "serde_json",
+ "studioultra-bitstream",
+ "studioultra-color",
+ "studioultra-dng",
+ "studioultra-frame",
+ "studioultra-isobmff",
+ "studioultra-matroska",
+ "studioultra-media",
+ "studioultra-testkit",
+ "studioultra-time",
+ "symphonia 0.5.5",
+ "tempfile",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "studioultra-color"
+version = "0.21.1"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "studioultra-dng"
+version = "0.21.1"
+dependencies = [
+ "craft-raw",
+ "craft-tiff",
+ "image",
+ "rayon",
+ "serde",
+ "serde_json",
+ "studioultra-dng",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "studioultra-edit"
+version = "0.21.1"
+dependencies = [
+ "proptest",
+ "serde_json",
+ "studioultra-geom",
+ "studioultra-media",
+ "studioultra-project",
+ "studioultra-time",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "studioultra-engine"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "craft",
+ "craft-docpath",
+ "craft-media",
+ "image",
+ "log",
+ "rayon",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "studioultra-audio-dsp",
+ "studioultra-captions",
+ "studioultra-codecs",
+ "studioultra-color",
+ "studioultra-dng",
+ "studioultra-edit",
+ "studioultra-export",
+ "studioultra-format",
+ "studioultra-frame",
+ "studioultra-geom",
+ "studioultra-interchange",
+ "studioultra-isobmff",
+ "studioultra-media",
+ "studioultra-project",
+ "studioultra-render",
+ "studioultra-scopes",
+ "studioultra-speech",
+ "studioultra-testkit",
+ "studioultra-text",
+ "studioultra-time",
+ "studioultra-tts",
+ "tempfile",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "studioultra-export"
+version = "0.21.1"
+dependencies = [
+ "craft-audio",
+ "craft-dpx",
+ "craft-exr",
+ "craft-jpeg",
+ "craft-media",
+ "craft-png",
+ "craft-tga",
+ "craft-tiff",
+ "craft-video",
+ "flate2",
+ "image",
+ "log",
+ "rayon",
+ "serde",
+ "serde_json",
+ "studioultra-audio-dsp",
+ "studioultra-codecs",
+ "studioultra-color",
+ "studioultra-frame",
+ "studioultra-geom",
+ "studioultra-isobmff",
+ "studioultra-media",
+ "studioultra-project",
+ "studioultra-render",
+ "studioultra-testkit",
+ "studioultra-text",
+ "studioultra-time",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "studioultra-format"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "craft-docpath",
+ "craft-fcproj-format",
+ "log",
+ "serde",
+ "serde_json",
+ "sha2",
+ "studioultra-media",
+ "studioultra-project",
+ "studioultra-time",
+ "tempfile",
+]
+
+[[package]]
+name = "studioultra-frame"
+version = "0.21.1"
+dependencies = [
+ "rayon",
+ "serde",
+ "studioultra-color",
+ "studioultra-time",
+]
+
+[[package]]
+name = "studioultra-geom"
+version = "0.21.1"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "studioultra-golden"
+version = "0.21.1"
+dependencies = [
+ "pollster 1.0.1",
+ "studioultra-color",
+ "studioultra-frame",
+ "studioultra-geom",
+ "studioultra-gpu",
+ "studioultra-media",
+ "studioultra-project",
+ "studioultra-render",
+ "studioultra-testkit",
+ "studioultra-time",
+ "wgpu",
+]
+
+[[package]]
+name = "studioultra-gpu"
+version = "0.21.1"
+dependencies = [
+ "bytemuck",
+ "image",
+ "log",
+ "pollster 1.0.1",
+ "rayon",
+ "studioultra-color",
+ "studioultra-export",
+ "studioultra-frame",
+ "studioultra-geom",
+ "studioultra-media",
+ "studioultra-project",
+ "studioultra-render",
+ "studioultra-time",
+ "tempfile",
+ "wgpu",
+]
+
+[[package]]
+name = "studioultra-interchange"
+version = "0.21.1"
+dependencies = [
+ "craft-aaf",
+ "craft-audio",
+ "craft-timeline",
+ "proptest",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "studioultra-cfb",
+ "studioultra-color",
+ "studioultra-geom",
+ "studioultra-media",
+ "studioultra-project",
+ "studioultra-time",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "studioultra-isobmff"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+ "proptest",
+ "serde_json",
+ "studioultra-testkit",
+]
+
+[[package]]
+name = "studioultra-matroska"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+ "serde_json",
+ "studioultra-testkit",
+]
+
+[[package]]
+name = "studioultra-media"
+version = "0.21.1"
+dependencies = [
+ "craft-audio",
+ "craft-dpx",
+ "craft-exr",
+ "craft-hdr",
+ "craft-media",
+ "craft-media-source",
+ "craft-psd",
+ "craft-sniff",
+ "craft-tga",
+ "craft-tiff",
+ "image",
+ "png 0.18.1",
+ "rayon",
+ "serde",
+ "serde_json",
+ "studioultra-color",
+ "studioultra-dng",
+ "studioultra-frame",
+ "studioultra-testkit",
+ "studioultra-time",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "studioultra-platform"
+version = "0.21.1"
+dependencies = [
+ "craft-video",
+ "libc",
+ "libloading",
+ "log",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-core-media",
+ "objc2-core-video",
+ "objc2-quartz-core 0.3.2",
+ "objc2-video-toolbox",
+ "studioultra-bitstream",
+ "studioultra-codecs",
+ "studioultra-color",
+ "studioultra-export",
+ "studioultra-frame",
+ "studioultra-isobmff",
+ "studioultra-media",
+ "studioultra-project",
+ "studioultra-render",
+ "studioultra-testkit",
+ "studioultra-time",
+ "tempfile",
+ "windows 0.62.2",
+]
+
+[[package]]
+name = "studioultra-project"
+version = "0.21.1"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "studioultra-color",
+ "studioultra-geom",
+ "studioultra-media",
+ "studioultra-time",
+ "thiserror 2.0.21",
+ "url",
+]
+
+[[package]]
+name = "studioultra-render"
+version = "0.21.1"
+dependencies = [
+ "image",
+ "rayon",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "studioultra-audio-dsp",
+ "studioultra-captions",
+ "studioultra-color",
+ "studioultra-frame",
+ "studioultra-geom",
+ "studioultra-media",
+ "studioultra-project",
+ "studioultra-text",
+ "studioultra-time",
+]
+
+[[package]]
+name = "studioultra-scopes"
+version = "0.21.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "studioultra-color",
+]
+
+[[package]]
+name = "studioultra-speech"
+version = "0.21.1"
+dependencies = [
+ "candle-core",
+ "candle-nn",
+ "rayon",
+ "rustls",
+ "rustls-rustcrypto",
+ "serde",
+ "serde_json",
+ "sha2",
+ "studioultra-project",
+ "studioultra-time",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ureq",
+]
+
+[[package]]
+name = "studioultra-testkit"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "png 0.18.1",
+ "tempfile",
+]
+
+[[package]]
+name = "studioultra-text"
+version = "0.21.1"
+dependencies = [
+ "craft",
+ "harfrust 0.12.0",
+ "skrifa 0.44.0",
+ "studioultra-color",
+ "tempfile",
+ "unicode-bidi",
+ "unicode-linebreak",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "studioultra-time"
+version = "0.21.1"
+dependencies = [
+ "craft-time",
+ "craft-timeline",
+]
+
+[[package]]
+name = "studioultra-tts"
+version = "0.21.1"
+dependencies = [
+ "candle-core",
+ "candle-nn",
+ "serde",
+ "serde_json",
+ "sha2",
+ "studioultra-audio-dsp",
+ "studioultra-tts-text",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
+name = "studioultra-tts-text"
+version = "0.21.1"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "studioultra-ui-egui"
+version = "0.21.1"
+dependencies = [
+ "cpu-time",
+ "craft",
+ "craft-behavior",
+ "craft-ui",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "image",
+ "log",
+ "pollster 1.0.1",
+ "rayon",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "studioultra-audio-dsp",
+ "studioultra-captions",
+ "studioultra-codecs",
+ "studioultra-color",
+ "studioultra-dng",
+ "studioultra-edit",
+ "studioultra-engine",
+ "studioultra-export",
+ "studioultra-frame",
+ "studioultra-geom",
+ "studioultra-gpu",
+ "studioultra-interchange",
+ "studioultra-media",
+ "studioultra-platform",
+ "studioultra-project",
+ "studioultra-render",
+ "studioultra-scopes",
+ "studioultra-speech",
+ "studioultra-testkit",
+ "studioultra-text",
+ "studioultra-time",
+ "studioultra-tts",
+ "tempfile",
+ "toml",
+ "web-time",
+]
+
+[[package]]
+name = "studioultra-web"
+version = "0.21.1"
+dependencies = [
+ "craft",
+ "eframe",
+ "egui",
+ "js-sys",
+ "log",
+ "serde_json",
+ "studioultra-codecs",
+ "studioultra-color",
+ "studioultra-engine",
+ "studioultra-format",
+ "studioultra-frame",
+ "studioultra-isobmff",
+ "studioultra-media",
+ "studioultra-time",
+ "studioultra-ui-egui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
+]
+
+[[package]]
 name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10583,8 +10583,8 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 name = "xtask"
 version = "0.21.1"
 dependencies = [
- "studioultra-testkit",
  "serde_json",
+ "studioultra-testkit",
 ]
 
 [[package]]

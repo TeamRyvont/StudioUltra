@@ -2,7 +2,7 @@ Studio Ultra app icon (studioultra.svg and every file derived from it in this di
 studioultra-small.svg, studioultra-1024.png, studioultra-macos-512.png, studioultra.icns, studioultra.ico,
 the nightly variants, hicolor/, and apps/studioultra-web/web/favicon.png).
 
-Placeholder artwork made for Studio Ultra by Ryvont. No third-party material. Licensed like the rest
+Artwork made for Studio Ultra by Ryvont. No third-party material. Licensed like the rest
 of Studio Ultra, under either of
 
   * Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
