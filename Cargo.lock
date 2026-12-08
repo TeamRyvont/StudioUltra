@@ -1665,7 +1665,6 @@ dependencies = [
 [[package]]
 name = "craft-fcproj-format"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=316c7d8abdb642a56796ce5c4c12c2845b31f874#316c7d8abdb642a56796ce5c4c12c2845b31f874"
 dependencies = [
  "serde",
  "serde_json",
@@ -7933,6 +7932,7 @@ dependencies = [
  "studioultra-time",
  "tempfile",
  "tokio",
+ "winresource",
 ]
 
 [[package]]

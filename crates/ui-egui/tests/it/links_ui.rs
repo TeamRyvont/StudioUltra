@@ -1,11 +1,10 @@
-//! Headless UI test of the community links: Help menu commands, the header Discord button, the
-//! About dialog and the Home (Import) screen.
+//! Headless UI test that Studio Ultra shows no community or third-party links: none in the Help
+//! menu, none in the header, none in About and none on the Home (Import) screen.
 //!
 //! Set `STUDIOULTRA_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
 //! `links-*.png` there; without it no GPU is needed.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_snapshot, with_snapshots};
-use studioultra_ui_egui::links;
 use serde_json::json;
 
 driver!(Driver);
@@ -20,55 +19,30 @@ impl Driver {
 }
 
 #[test]
-fn community_links_everywhere() {
+fn no_community_links_anywhere() {
     let mut d = Driver::demo();
-    // Help menu: every link is a command that reports the URL it opened.
-    for (id, _, url) in links::ALL {
-        let r = d.ok("engine.execute", json!({"command": id, "params": {}}));
-        assert_eq!(r["url"], json!(url), "{id}");
-    }
-    // Help menu rows (the menu model): each link row says the address it opens.
     let menu = d.ok("ui.menu.list", json!({}));
     let rows = menu.as_array().expect("the menu rows");
-    for (id, _, url) in links::ALL {
-        let row = rows.iter().find(|row| row["id"] == id).unwrap_or_else(|| panic!("Help menu lists {id}"));
-        assert_eq!(row["tooltip"], json!(url), "{id}'s row says its own address");
+    for id in ["help.discord", "help.website", "help.appPage", "help.github", "help.reportIssue"] {
+        assert!(rows.iter().all(|row| row["id"] != id), "the Help menu has no {id}");
     }
-    // Header: the Discord button is always there.
-    assert_eq!(d.ids("header.discord"), vec!["header.discord".to_string()]);
+    assert!(d.ids("header.discord").is_empty(), "the header has no Discord button");
     d.snapshot("header");
-    // About dialog (the framework's): the Discord button, then website, app page, GitHub, issues,
-    // read from its access tree by their visible labels.
     d.ok("engine.execute", json!({"command": "app.about", "params": {}}));
     d.frames(3);
     {
         use egui_kittest::kittest::Queryable as _;
-        for (label, url) in [
-            ("Join the Ryvont Discord", links::DISCORD),
-            ("ryvont.example", links::WEBSITE),
-            ("Studio Ultra on ryvont.example", links::APP_PAGE),
-            ("Source code on GitHub", links::GITHUB),
-            ("Report an issue", links::ISSUES),
-        ] {
-            d.harness.query_by_label(label).unwrap_or_else(|| panic!("About lists {label}")).click();
-            crate::support::step(&mut d.harness, |_| {});
-            let output = craft::ui::runtime::frame::take_output(&d.harness.ctx);
-            assert!(
-                output.opened.iter().any(|request| matches!(request, craft::ui::runtime::open::OpenRequest::Url { url: target, .. } if target == url)),
-                "{label} opens {url}"
-            );
+        assert!(d.harness.query_by_label("Studio Ultra").is_some(), "About names Studio Ultra");
+        for label in ["Join the Ryvont Discord", "Source code on GitHub", "Report an issue", "FilmCraft"] {
+            assert!(d.harness.query_by_label_contains(label).is_none(), "About shows no {label}");
         }
     }
     d.snapshot("about");
     d.ok("ui.key", json!({"key": "Escape"}));
     d.frames(3);
     assert!(d.harness.state().dialog.is_none(), "Escape closes About");
-    // Home screen (Import mode): community links.
     d.ok("engine.execute", json!({"command": "mode.import", "params": {}}));
     d.frames(3);
-    let home = d.ids("import.link.");
-    for id in ["import.link.discord", "import.link.website", "import.link.appPage", "import.link.github"] {
-        assert!(home.iter().any(|a| a == id), "{id} in {home:?}");
-    }
+    assert!(d.ids("import.link.").is_empty(), "the Home screen has no community links");
     d.snapshot("home");
 }

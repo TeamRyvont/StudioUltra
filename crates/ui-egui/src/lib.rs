@@ -7,12 +7,15 @@
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
 /// Studio Ultra as craft-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
+/// prompt shows both, and an AppImage's menu entry gets the icon. Its own entry (not the suite's
+/// FilmCraft one), so updates come from Ryvont's releases and never install FilmCraft over it.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.ryvont.studioultra.png")),
-    accent: Some([0x8b, 0x5c, 0xf6]),
-    ..craft::update::suite::STUDIOULTRA
+    accent: Some([0x7c, 0x3a, 0xed]),
+    developer: "Ryvont",
+    bundle_id_override: Some("com.ryvont.studioultra"),
+    ..craft::update::app::App::new("studioultra", "Studio Ultra", "Video editing, color and sound", "ryvont/studioultra")
 };
 
 /// Raises the deliberate fault of `ui.debug.injectPanic` (`panic_next_frame`), which checks that the UI pass's

@@ -1,0 +1,16 @@
+# Local copy of craft-fcproj-format from storytold/craft-libs (rev 316c7d8, MIT OR Apache-2.0),
+# patched in through [patch] in the root Cargo.toml. Modified by Ryvont: user-facing error
+# messages name Studio Ultra. The file format and FORMAT_ID are unchanged, so FilmCraft
+# projects keep opening.
+[package]
+name = "craft-fcproj-format"
+description = "Studio Ultra project envelope and schema migrations (based on craft-fcproj-format)"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

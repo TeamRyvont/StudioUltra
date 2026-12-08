@@ -6,16 +6,13 @@ use std::cell::RefCell;
 
 use craft::behavior::{DisplayOrder, IconId, ItemSource, SelectionChange};
 use craft::menu::MenuBarUi;
-use craft::theme::variant::Tone;
-use craft::theme::{CustomVariant, Emphasis, RadiusStep, Tokens, VariantLook};
-use craft::ui::buttons::button::ButtonStyleKey;
-use craft::ui::buttons::{Button, IconButton};
+use craft::ui::buttons::IconButton;
 use craft::ui::contract::{BodyCx, CollectionEvent, PopupKind, Props as _, Show as _, ShowCollection as _, ShowContainer as _, Sizing, clicked};
 use craft::ui::patterns::dock::{SwitcherActions, SwitcherKind, WorkspaceSwitcher};
 use craft::ui::runtime::commands::CommandRef;
 use craft::ui::runtime::env::with_env;
 use craft::ui::shell::{Title, TitleBar, TitleCentre};
-use craft::ui::style::{GlyphRole, TypeRole, Variant};
+use craft::ui::style::{GlyphRole, TypeRole};
 use craft::ui::tabs::{Tab, TabKind, TabStrip, TextTabLook};
 
 use crate::StudioUltraApp;
@@ -52,15 +49,8 @@ fn mode_key(mode: Mode) -> &'static str {
     }
 }
 
-/// Production's Discord button: the solid accent face as a full pill, apart from the app's squarer buttons.
-const DISCORD_PILL: CustomVariant = CustomVariant::new::<ButtonStyleKey>("studioultra.discord-pill", discord_pill);
-
-fn discord_pill(tokens: &Tokens) -> VariantLook {
-    VariantLook::of(Emphasis::Solid, Tone::Accent, tokens).radius(RadiusStep::Full)
-}
-
 /// Draws the header in the title slot: Home, the mode tabs and the menus at the start, the
-/// document title in the gap, then Discord, the workspace switcher with its commands (Reset to
+/// document title in the gap, then the workspace switcher with its commands (Reset to
 /// Saved Layout, Save Changes to this Workspace, Save as New Workspace…, Edit Workspaces…) and the
 /// quick actions at the end. A move band and the window's caption buttons are the title bar's.
 pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
@@ -128,16 +118,6 @@ pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
             let mut guard = app.borrow_mut();
             let app: &mut StudioUltraApp = &mut guard;
             let ctx = ui.ctx().clone();
-            // Community: a labelled Discord button, always one click away.
-            let discord = Button::new("Discord")
-                .icon(IconId::new("chat"))
-                .variant(Variant::Custom(DISCORD_PILL))
-                .tooltip(tl!("Join the Ryvont Discord (discord.gg/ryvont-example)").to_string())
-                .automation_key("header.discord")
-                .show(ui);
-            if clicked(&discord) {
-                crate::links::open(app, &ctx, crate::links::DISCORD);
-            }
             let rows: Vec<CommandRef> = WORKSPACE_ACTIONS.iter().map(|action| CommandRef::new(format!("window.workspace.{action}"))).collect();
             let switched = WorkspaceSwitcher::new(&app.workspaces)
                 // The name with the workspaces glyph after it, one face that opens the list.

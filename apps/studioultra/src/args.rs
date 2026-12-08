@@ -2,7 +2,7 @@
 
 use craft::automation::args::{ControlOptions, EnvNames, OptionsError, Source};
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// `studioultra --help`.
 pub const USAGE: &str = "\
@@ -179,6 +179,7 @@ fn graphics_mode(name: &str) -> Result<craft::gpu::startup::Mode, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     fn parse_args(args: &[&str]) -> Result<Cli, String> {
         parse(args.iter().map(OsString::from))

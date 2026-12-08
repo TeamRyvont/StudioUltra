@@ -68,14 +68,33 @@ fn main() {
 
 #[cfg(windows)]
 mod windows {
+    const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/>
+    </dependentAssembly>
+  </dependency>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
+    </application>
+  </compatibility>
+</assembly>
+"#;
+
     pub fn embed_resources(nightly: bool, version: &str) {
         let mut res = winresource::WindowsResource::new();
         res.set_icon(super::build_channel::windows_icon_path(nightly))
             .set("ProductName", if nightly { "Studio Ultra Nightly" } else { "Studio Ultra" })
             .set("FileDescription", if nightly { "Studio Ultra Nightly video editor" } else { "Studio Ultra video editor" })
-            .set("LegalCopyright", "Copyright (c) Ryvont and the FilmCraft contributors. MIT OR Apache-2.0.")
+            .set("CompanyName", "Ryvont")
+            .set("LegalCopyright", "Copyright (c) 2026 Ryvont")
             .set("OriginalFilename", "studioultra.exe")
-            .set("InternalName", "studioultra");
+            .set("InternalName", "studioultra")
+            // Common Controls v6: the native dialogs import TaskDialog and the window-subclass
+            // functions, which only v6 exports; without this the loader refuses to start the exe.
+            .set_manifest(MANIFEST);
         if nightly {
             // The Launcher verifies the PE ProductVersion against the exact feed identity, not FileVersion.
             res.set("ProductVersion", version);

@@ -1,11 +1,9 @@
-//! Import page: media sources, recent projects and community links.
+//! Import page: media sources and recent projects.
 
 use craft::behavior::{IconId, keyed};
-use craft::theme::Variant;
-use craft::ui::buttons::Button;
 use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, Gap, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::display::{Picture, Shade, Text};
-use craft::ui::layout_components::{Row, Stack};
+use craft::ui::display::{Shade, Text};
+use craft::ui::layout_components::Stack;
 use craft::ui::list::ThumbSize;
 use craft::ui::primitives::IconSpec;
 use craft::ui::runtime::open::{OpenRequest, request_open};
@@ -42,10 +40,7 @@ pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
         ("file.openDemoProject", tl!("Demo project"), tl!("A cut sequence with transitions, effects and music"), "sequence"),
         ("file.newBarsAndTone", tl!("Bars and Tone"), tl!("SMPTE HD bars with 1 kHz reference tone"), "grid"),
     ];
-    let mark = super::about::wordmark();
-    let svg = if app.ui.dark { mark.dark.unwrap_or(mark.svg) } else { mark.svg };
     let mut card_action = None;
-    let mut link_action = None;
     // Each section applies only the events in its own pass; a measuring pass does not replay input.
     let out = StartScreen::new(Bind::given(RecentView::List), Bind::given(RecentSort::Opened), &recent)
         .layout(StartLayout::Greeting)
@@ -92,35 +87,10 @@ pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
                 }
             });
         })
-        .section(StartPlace::AfterSections, |ui, _| {
-            Row::new().show(ui, |ui, _| {
-                Picture::svg("Ryvont", svg).show(ui);
-                Text::new(tl!("Community")).role(TypeRole::Heading).show(ui);
-            });
-            Row::new().wrap(true).show(ui, |ui, _| {
-                for (i, (id, label, url)) in crate::links::ALL.iter().take(4).enumerate() {
-                    let text = if i == 0 { tl!("Join us on Discord") } else { crate::i18n::t(label) };
-                    let icon = ["chat", "globe", "globe", "code"][i];
-                    // Production: the Discord call to action filled with the accent, the other links plain text with glyphs.
-                    let variant = if i == 0 { Variant::PRIMARY } else { Variant::GHOST };
-                    let button = Button::new(text)
-                        .icon(IconSpec::svg(IconId::new(icon)))
-                        .variant(variant)
-                        .tooltip(*url)
-                        .automation_key(format!("import.link.{}", id.trim_start_matches("help.")));
-                    if button.show(ui).clicked() {
-                        link_action = Some(*url);
-                    }
-                }
-            });
-        })
         .show(ui);
     if let Some(cmd) = card_action {
         let _ = crate::menus::invoke(app, &ctx, cmd, json!({}));
         app.ui.mode = crate::state::Mode::Edit;
-    }
-    if let Some(url) = link_action {
-        crate::links::open(app, &ctx, url);
     }
     for action in out.actions {
         match action {

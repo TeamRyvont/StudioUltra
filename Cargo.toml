@@ -148,6 +148,10 @@ lto = "thin"
 codegen-units = 1
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.
+# Studio Ultra's copy of the project format crate (error messages name Studio Ultra).
+[patch."https://github.com/storytold/craft-libs"]
+craft-fcproj-format = { path = "vendor/craft-fcproj-format" }
+
 [patch.crates-io]
 # BEGIN port-kit framework overrides
 krilla = { git = "https://github.com/storytold/craft-libs", rev = "316c7d8abdb642a56796ce5c4c12c2845b31f874" }

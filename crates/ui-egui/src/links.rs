@@ -1,7 +1,4 @@
-//! Community and project links (Help menu, About dialog, header Discord button, Home screen).
-//!
-//! Studio Ultra is part of the Ryvont family: the community lives on the Ryvont Discord, every
-//! app has a page on the Ryvont website and a public GitHub repository.
+//! Opening web links from the app, and the dialog shown when the web browser can't open one.
 
 use std::sync::Arc;
 
@@ -17,27 +14,13 @@ use craft::ui::text::SelectableText;
 /// The app's short name, used in the website and repository URLs.
 pub const APP: &str = "studioultra";
 
-/// The Ryvont community Discord.
-pub const DISCORD: &str = "https://discord.gg/ryvont-example";
-/// The Ryvont website.
-pub const WEBSITE: &str = "https://ryvont.example";
-/// Studio Ultra's page on the Ryvont website.
-pub const APP_PAGE: &str = "https://ryvont.example/apps/studioultra";
 /// Studio Ultra's source repository.
 pub const GITHUB: &str = "https://github.com/ryvont/studioultra";
-/// New issue on Studio Ultra's repository.
-pub const ISSUES: &str = "https://github.com/ryvont/studioultra/issues";
 /// The Lined Script guide, which the Lined Script's help opens.
 pub const LINED_SCRIPT_HELP: &str = "https://github.com/ryvont/studioultra/blob/main/docs/lined-script.md";
 
-/// (command id, label, url) for every link, in menu order.
-pub const ALL: [(&str, &str, &str); 5] = [
-    ("help.discord", "Join the Ryvont Discord…", DISCORD),
-    ("help.website", "Ryvont Website", WEBSITE),
-    ("help.appPage", "Studio Ultra on ryvont.example", APP_PAGE),
-    ("help.github", "Studio Ultra on GitHub", GITHUB),
-    ("help.reportIssue", "Report an Issue…", ISSUES),
-];
+/// (command id, label, url) for every `help.*` link command, in menu order. Studio Ultra ships none.
+pub const ALL: [(&str, &str, &str); 0] = [];
 
 /// A link the web browser couldn't open (`ui.failedLink`): the address and the reason.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -163,11 +146,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn urls_follow_the_ryvont_scheme() {
-        assert_eq!(APP_PAGE, format!("{WEBSITE}/apps/{APP}"));
+    fn no_community_links_ship() {
         assert_eq!(GITHUB, format!("https://github.com/ryvont/{APP}"));
-        assert!(ALL.iter().all(|(id, _, u)| id.starts_with("help.") && u.starts_with("https://")));
-        assert_eq!(url_for("help.discord"), Some(DISCORD));
+        assert_eq!(url_for("help.discord"), None);
         assert_eq!(url_for("help.nope"), None);
     }
 
