@@ -1,6 +1,6 @@
 [package]
-name = "filmcraft-engine"
-description = "FilmCraft engine façade: session, command registry, history, media pool"
+name = "studioultra-engine"
+description = "Studio Ultra engine façade: session, command registry, history, media pool"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,34 +12,34 @@ workspace = true
 [features]
 default = []
 # Speech-to-text with Whisper (candle, CPU). Off by default and in wasm builds.
-whisper = ["filmcraft-speech/whisper"]
+whisper = ["studioultra-speech/whisper"]
 # Speech-model downloads over HTTPS.
-speech-download = ["filmcraft-speech/download"]
+speech-download = ["studioultra-speech/download"]
 # Natural voices for Text to Speech: Kokoro-82M on candle (CPU) and their download.
-neural-voices = ["filmcraft-tts/kokoro", "speech-download"]
+neural-voices = ["studioultra-tts/kokoro", "speech-download"]
 
 [dependencies]
 # `control`: the agent settings saved in the preferences (`integrations`); no UI and no network, every target.
 craft = { workspace = true, features = ["keymap", "control"] }
-filmcraft-time = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-media = { workspace = true }
+studioultra-time = { workspace = true }
+studioultra-geom = { workspace = true }
+studioultra-color = { workspace = true }
+studioultra-frame = { workspace = true }
+studioultra-media = { workspace = true }
 craft-media = { workspace = true, features = ["mxf"] }
-filmcraft-codecs = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-edit = { workspace = true }
-filmcraft-render = { workspace = true }
-filmcraft-scopes = { workspace = true }
-filmcraft-text = { workspace = true }
-filmcraft-audio-dsp = { workspace = true }
-filmcraft-export = { workspace = true }
-filmcraft-format = { workspace = true }
-filmcraft-interchange = { workspace = true }
-filmcraft-captions = { workspace = true }
-filmcraft-speech = { workspace = true }
-filmcraft-tts = { workspace = true }
+studioultra-codecs = { workspace = true }
+studioultra-project = { workspace = true }
+studioultra-edit = { workspace = true }
+studioultra-render = { workspace = true }
+studioultra-scopes = { workspace = true }
+studioultra-text = { workspace = true }
+studioultra-audio-dsp = { workspace = true }
+studioultra-export = { workspace = true }
+studioultra-format = { workspace = true }
+studioultra-interchange = { workspace = true }
+studioultra-captions = { workspace = true }
+studioultra-speech = { workspace = true }
+studioultra-tts = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -51,9 +51,9 @@ web-time = "1"
 image = { version = "0.25", default-features = false, features = ["png", "gif"] }
 
 [dev-dependencies]
-filmcraft-testkit = { workspace = true }
+studioultra-testkit = { workspace = true }
 tempfile = "3"
-filmcraft-audio-dsp = { workspace = true, features = ["test-util"] }
+studioultra-audio-dsp = { workspace = true, features = ["test-util"] }
 rayon = { workspace = true }
-filmcraft-dng = { workspace = true, features = ["writer"] }
-filmcraft-isobmff = { workspace = true }
+studioultra-dng = { workspace = true, features = ["writer"] }
+studioultra-isobmff = { workspace = true }

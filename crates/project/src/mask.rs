@@ -11,9 +11,9 @@
 //! A mask has a keyframable *Mask Path* (vertex-wise interpolation when the vertex counts match,
 //! hold otherwise), *Feather* (falloff width in pixels, centred on the edge), *Opacity* (%),
 //! *Expansion* (pixels, grows/shrinks the shape by signed distance), *Inverted*, and a combine
-//! [`MaskMode`] with the masks above it. Coverage is computed by `filmcraft_render::mask`.
+//! [`MaskMode`] with the masks above it. Coverage is computed by `studioultra_render::mask`.
 
-use filmcraft_geom::{Affine, Vec2};
+use studioultra_geom::{Affine, Vec2};
 use serde::{Deserialize, Serialize};
 
 use crate::effect::{ParamDef, ParamKind};
@@ -433,7 +433,7 @@ impl Mask {
             _ => None,
         }
     }
-    pub fn path_at(&self, t: filmcraft_time::Tick) -> MaskPath {
+    pub fn path_at(&self, t: studioultra_time::Tick) -> MaskPath {
         match self.path.value_at(t) {
             ParamValue::Path(p) => p,
             _ => MaskPath::default(),
@@ -473,7 +473,7 @@ pub fn mask_param_defs() -> &'static [ParamDef] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use filmcraft_time::Tick;
+    use studioultra_time::Tick;
 
     /// A mask's colour range (schema v20) is kept as read and written back unchanged, not dropped on save.
     #[test]

@@ -8,10 +8,10 @@ use craft::ui::layout_components::Row;
 use craft::ui::popover::Popover;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// Shows the mixer and opens its track visibility popover.
-pub(crate) fn open(app: &mut FilmcraftApp) -> Value {
+pub(crate) fn open(app: &mut StudioUltraApp) -> Value {
     app.show_panel(crate::dock::PanelKind::AudioTrackMixer);
     app.ui.mixer_show_hide_open = true;
     // `dialog` as the command replied before it became a popover, for clients that read it
@@ -19,7 +19,7 @@ pub(crate) fn open(app: &mut FilmcraftApp) -> Value {
 }
 
 /// The popover, hanging from `opener` (the mixer's menu button) while it is open.
-pub(crate) fn popover(app: &mut FilmcraftApp, ui: &mut egui::Ui, opener: &egui::Response) {
+pub(crate) fn popover(app: &mut StudioUltraApp, ui: &mut egui::Ui, opener: &egui::Response) {
     if !app.ui.mixer_show_hide_open {
         return;
     }
@@ -30,7 +30,7 @@ pub(crate) fn popover(app: &mut FilmcraftApp, ui: &mut egui::Ui, opener: &egui::
             seq.audio_tracks
                 .iter()
                 .chain(&seq.submix_tracks)
-                .map(|track| (track.id.0, filmcraft_engine::mixer::strip_label(seq, track.id), track.name.clone()))
+                .map(|track| (track.id.0, studioultra_engine::mixer::strip_label(seq, track.id), track.name.clone()))
                 .collect()
         })
         .unwrap_or_default();

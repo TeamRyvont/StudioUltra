@@ -1,9 +1,9 @@
 //! Transition drag feedback: snaps to Start / Center / End at Cut, actual span and alignment, no
 //! edit until release, one undo step.
 use egui::vec2;
-use filmcraft_engine::commands::preview_transition;
-use filmcraft_project::TrackKind;
-use filmcraft_time::Tick;
+use studioultra_engine::commands::preview_transition;
+use studioultra_project::TrackKind;
+use studioultra_time::Tick;
 use serde_json::json;
 
 use super::timeline_transition_move_ui::{Driver, zoomed};
@@ -77,7 +77,7 @@ fn transition_drag_snaps_to_start_center_and_end_at_cut_and_commits_that_span() 
             };
             assert_eq!(planned.start, expected_start, "{align}");
             expected.push((align, planned, to));
-            if let Some(dir) = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR") {
+            if let Some(dir) = std::env::var_os("STUDIOULTRA_UI_SNAPSHOT_DIR") {
                 let dir = std::path::PathBuf::from(dir);
                 std::fs::create_dir_all(&dir).unwrap();
                 d.harness.render().unwrap().save(dir.join(format!("transition-{effect}-{align}.png"))).unwrap();

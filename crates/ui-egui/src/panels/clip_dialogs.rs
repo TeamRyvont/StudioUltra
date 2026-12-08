@@ -11,11 +11,11 @@ use craft::ui::runtime::env::UnitKind;
 use craft::ui::style::TypeRole;
 use craft::ui::table::Table;
 use craft::ui::text::NumberField;
-use filmcraft_project::{AudioChannelMap, AudioChannels, ItemKind, TrackKind};
+use studioultra_project::{AudioChannelMap, AudioChannels, ItemKind, TrackKind};
 use serde_json::{Value, json};
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// Dialog title and automation prefix of a command's dialog.
 fn meta(command: &str) -> Option<(&'static str, &'static str)> {
@@ -58,7 +58,7 @@ fn hold_on() -> [(&'static str, &'static str); 5] {
 /// What Clip ▸ Rename… renames, with its current name: the selected Project item when the Project
 /// panel has focus, else the selected Timeline clip (with its linked partners when they are
 /// selected too), else the one selected Project item. None when that is ambiguous or empty.
-fn rename_target(app: &FilmcraftApp) -> Option<Value> {
+fn rename_target(app: &StudioUltraApp) -> Option<Value> {
     let s = &app.session;
     let item = || match s.state.project_selection[..] {
         [i] => s.project.item(i).map(|it| json!({"item": i.0, "name": it.name})),
@@ -77,7 +77,7 @@ fn rename_target(app: &FilmcraftApp) -> Option<Value> {
 }
 
 /// Menu / shortcut entry points without params open a dialog. Returns None for other ids.
-pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn route(app: &mut StudioUltraApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if params.as_object().is_some_and(|m| !m.is_empty()) {
         return None;
     }
@@ -91,7 +91,7 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
         app.ui.status = e.clone();
         return Some(Err(e));
     }
-    if let Err(e) = filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session)) {
+    if let Err(e) = studioultra_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session)) {
         app.ui.status = e.clone();
         return Some(Err(e));
     }
@@ -120,15 +120,15 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
 const DURATION_ERROR: &str = "durationError";
 
 /// Initial parameters (and display info) of a command's dialog.
-fn defaults(app: &FilmcraftApp, id: &str) -> (Value, Value) {
+fn defaults(app: &StudioUltraApp, id: &str) -> (Value, Value) {
     let s = &app.session;
     match id {
         "edit.pasteAttributes" | "edit.removeAttributes" => {
             // effects offered: the copied clips' (Paste) or the selected clips' (Remove) effects that
             // the command copies or removes (not Essential Sound's, which a ticked box would not remove)
             let mut names: Vec<(String, String)> = Vec::new();
-            let mut add = |e: &filmcraft_project::EffectInstance| {
-                if let Some(d) = e.def().filter(|_| filmcraft_engine::clip_ops::is_attribute_effect(e))
+            let mut add = |e: &studioultra_project::EffectInstance| {
+                if let Some(d) = e.def().filter(|_| studioultra_engine::clip_ops::is_attribute_effect(e))
                     && !names.iter().any(|n| n.0 == d.id)
                 {
                     names.push((d.id.to_string(), d.name.to_string()));
@@ -167,10 +167,10 @@ fn defaults(app: &FilmcraftApp, id: &str) -> (Value, Value) {
                 Value::Null,
             )
         }
-        "clip.nest" => (json!({"name": filmcraft_engine::commands::next_nested_name(s)}), Value::Null),
+        "clip.nest" => (json!({"name": studioultra_engine::commands::next_nested_name(s)}), Value::Null),
         "clip.rename" => (rename_target(app).unwrap_or(Value::Null), Value::Null),
         "clip.makeSubclip" => {
-            let d = filmcraft_engine::clip_ops::subclip_defaults(s, &json!({})).unwrap_or_else(|| json!({}));
+            let d = studioultra_engine::clip_ops::subclip_defaults(s, &json!({})).unwrap_or_else(|| json!({}));
             (json!({"name": d["name"], "startFrame": d["startFrame"], "endFrame": d["endFrame"], "restrictTrims": true}), json!({"fps": d["fps"]}))
         }
         "clip.editSubclip" => {
@@ -199,7 +199,7 @@ fn defaults(app: &FilmcraftApp, id: &str) -> (Value, Value) {
             let (tc, tape) = it
                 .map(|(it, m)| {
                     let f = m.info.start_timecode.unwrap_or(0);
-                    (filmcraft_time::format_timecode_frames(f, m.frame_rate(), false), it.metadata.get("Tape Name").cloned().unwrap_or_default())
+                    (studioultra_time::format_timecode_frames(f, m.frame_rate(), false), it.metadata.get("Tape Name").cloned().unwrap_or_default())
                 })
                 .unwrap_or_else(|| ("00:00:00:00".into(), String::new()));
             (json!({"timecode": tc, "tapeName": tape}), Value::Null)
@@ -212,7 +212,7 @@ fn defaults(app: &FilmcraftApp, id: &str) -> (Value, Value) {
                 .as_ref()
                 .map(|i| {
                     let rate = s.project.item(i.item).and_then(|p| p.as_media()).map(|m| m.frame_rate()).unwrap_or_default();
-                    filmcraft_time::format_timecode_frames(rate.frame_at(i.frame_hold.unwrap_or(i.source_in)), rate, false)
+                    studioultra_time::format_timecode_frames(rate.frame_at(i.frame_hold.unwrap_or(i.source_in)), rate, false)
                 })
                 .unwrap_or_else(|| "00:00:00:00".into());
             (json!({"enabled": enabled, "holdOn": "in", "timecode": tc, "holdFilters": hold_filters}), Value::Null)
@@ -224,11 +224,11 @@ fn defaults(app: &FilmcraftApp, id: &str) -> (Value, Value) {
             let it = q.and_then(|q| s.state.selection.iter().find_map(|c| q.find_item(*c).map(|x| x.1.clone())));
             let fps = q.map(|q| q.settings.frame_rate.as_f64()).unwrap_or(24.0);
             let speed = it.as_ref().map_or(1.0, |i| i.speed);
-            let interp = it.as_ref().map_or(filmcraft_project::TimeInterpolation::default(), |i| i.time_interpolation);
+            let interp = it.as_ref().map_or(studioultra_project::TimeInterpolation::default(), |i| i.time_interpolation);
             let maintain_pitch = it.as_ref().is_some_and(|i| i.maintain_pitch);
-            let rate = filmcraft_time::FrameRate::from_f64(if fps.is_finite() && fps > 0.0 { fps } else { 24.0 });
+            let rate = studioultra_time::FrameRate::from_f64(if fps.is_finite() && fps > 0.0 { fps } else { 24.0 });
             let duration = it.as_ref().map_or(0, |i| i.duration.0);
-            let duration_text = filmcraft_time::format_timecode_frames(rate.frame_at(filmcraft_time::Tick(duration)).max(1), rate, false);
+            let duration_text = studioultra_time::format_timecode_frames(rate.frame_at(studioultra_time::Tick(duration)).max(1), rate, false);
             (
                 json!({"speed": (speed.abs() * 100.0 * 100.0).round() / 100.0, "duration": duration_text, "reverse": speed < 0.0 || it.as_ref().is_some_and(|i| i.reverse), "maintainPitch": maintain_pitch, "ripple": false, "interpolation": interp.name()}),
                 // the setting the checkbox starts at: sent on OK only when changed, so a selection whose
@@ -320,8 +320,8 @@ fn frames_row(key: &str, label: &str, fps: f64) -> Param {
             let out = field.show(ui);
             let next = out.edit.events.landed().copied().flatten();
             let n = next.or(value).unwrap_or(0.0) as i64;
-            let rate = filmcraft_time::FrameRate::from_f64(if fps.is_finite() && fps > 0.0 { fps } else { 24.0 });
-            Text::new(filmcraft_time::format_timecode_frames(n, rate, false)).role(TypeRole::Mono).shade(Shade::Muted).show(ui);
+            let rate = studioultra_time::FrameRate::from_f64(if fps.is_finite() && fps > 0.0 { fps } else { 24.0 });
+            Text::new(studioultra_time::format_timecode_frames(n, rate, false)).role(TypeRole::Mono).shade(Shade::Muted).show(ui);
             cx.gesture(&out.edit.events);
             (out.edit.response, next)
         });
@@ -532,7 +532,7 @@ fn params_for(command: &str, info: &Value, fields: &DialogFields) -> Vec<Param> 
             p.push(radio(
                 "interpolation",
                 tl!("Time Interpolation"),
-                filmcraft_project::TimeInterpolation::ALL.into_iter().map(|m| (m.name().to_owned(), crate::i18n::t(m.label()).to_string())),
+                studioultra_project::TimeInterpolation::ALL.into_iter().map(|m| (m.name().to_owned(), crate::i18n::t(m.label()).to_string())),
             ));
         }
         _ => {}
@@ -545,7 +545,7 @@ struct Owner {
     info: Value,
 }
 impl FormOwner for Owner {
-    fn edited(&mut self, _app: &mut FilmcraftApp, form: &mut HostedParamDialog, keys: &[String]) {
+    fn edited(&mut self, _app: &mut StudioUltraApp, form: &mut HostedParamDialog, keys: &[String]) {
         if self.command == "clip.audioChannels" && self.info["items"].as_bool().unwrap_or(false) {
             let n = self.info["channels"].as_u64().unwrap_or(2).max(1) as u16;
             if keys.iter().any(|k| k == "format") {
@@ -566,15 +566,15 @@ impl FormOwner for Owner {
         }
         if self.command == "clip.speedDuration" {
             let fps = self.info["fps"].as_f64().unwrap_or(24.0);
-            let rate = filmcraft_time::FrameRate::from_f64(if fps.is_finite() && fps > 0.0 { fps } else { 24.0 });
+            let rate = studioultra_time::FrameRate::from_f64(if fps.is_finite() && fps > 0.0 { fps } else { 24.0 });
             let span = self.info["duration"].as_i64().unwrap_or(0) as f64 * self.info["speed"].as_f64().unwrap_or(1.0);
             if keys.iter().any(|k| k == "speed") {
                 let speed = form.fields().number("speed").unwrap_or(100.0) / 100.0;
-                let ticks = filmcraft_time::Tick((span / speed).round() as i64);
-                form.set_field("duration", FieldValue::Text(filmcraft_time::format_timecode_frames(rate.frame_at(ticks).max(1), rate, false)));
+                let ticks = studioultra_time::Tick((span / speed).round() as i64);
+                form.set_field("duration", FieldValue::Text(studioultra_time::format_timecode_frames(rate.frame_at(ticks).max(1), rate, false)));
                 form.set_field(DURATION_ERROR, FieldValue::Text(String::new()));
             } else if keys.iter().any(|k| k == "duration") {
-                let speed = filmcraft_time::parse_timecode(form.fields().text("duration").unwrap_or_default(), rate, false, 0)
+                let speed = studioultra_time::parse_timecode(form.fields().text("duration").unwrap_or_default(), rate, false, 0)
                     .ok()
                     .filter(|f| *f > 0)
                     .map(|f| rate.tick_of(f))
@@ -590,7 +590,7 @@ impl FormOwner for Owner {
             }
         }
     }
-    fn accept(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut StudioUltraApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
         let value = serde_json::to_value(&result.fields).unwrap_or(Value::Null);
         match app.session.execute(&self.command, finish(&self.command, &value, &self.info)) {
             Ok(_) => {
@@ -699,9 +699,9 @@ pub(crate) mod tests {
     /// checked as well. Non-undoable commands (views such as Properties) stay out of the shortcut
     /// editor by design, so they are not checked.
     pub(crate) fn assert_dialog_commands_bindable(table: &str, opens: impl Fn(&str) -> bool, except: &[&str]) {
-        let bindable = filmcraft_engine::Session::default().shortcuts.commands();
+        let bindable = studioultra_engine::Session::default().shortcuts.commands();
         let checked: Vec<&str> =
-            filmcraft_engine::command_specs().iter().filter(|c| c.journal && opens(c.id) && !except.contains(&c.id)).map(|c| c.id).collect();
+            studioultra_engine::command_specs().iter().filter(|c| c.journal && opens(c.id) && !except.contains(&c.id)).map(|c| c.id).collect();
         assert!(!checked.is_empty(), "{table}: no command was checked");
         let missing: Vec<&str> = checked.into_iter().filter(|id| !bindable.iter().any(|b| b.id == *id)).collect();
         assert!(

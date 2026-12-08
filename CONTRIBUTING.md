@@ -1,4 +1,4 @@
-# Contributing to FilmCraft
+# Contributing to Studio Ultra
 
 Thanks for helping. Before you start:
 

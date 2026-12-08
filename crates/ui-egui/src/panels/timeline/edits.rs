@@ -7,19 +7,19 @@
 use craft::behavior::{ColumnWidth, EditEvent, SelectionChange};
 use craft::timeline::ui::{DragEvent, LineOwner, MarkerEdit, TimelineEdit, TrackSwitch, TransitionEdit, ValueLineEdit};
 use craft::timeline::{ClipEdge, ClipEdit, TrimKind};
-use filmcraft_project::mixer::LANE_VOLUME;
-use filmcraft_project::{ClipId, ItemKind, Sequence, TrackId, TrackKind, TransitionId};
-use filmcraft_time::Tick;
+use studioultra_project::mixer::LANE_VOLUME;
+use studioultra_project::{ClipId, ItemKind, Sequence, TrackId, TrackKind, TransitionId};
+use studioultra_time::Tick;
 use serde_json::{Value, json};
 
 use super::preview::shift_track;
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::dock::PanelKind;
 use crate::panels::mixer::{FADER_RANGE, FADER_SCALE};
 use crate::state::Tool;
 
 /// Applies the edits of one pass, in the order the user made them.
-pub(crate) fn apply(app: &mut FilmcraftApp, ctx: &egui::Context, edits: Vec<TimelineEdit>) {
+pub(crate) fn apply(app: &mut StudioUltraApp, ctx: &egui::Context, edits: Vec<TimelineEdit>) {
     app.tl.preview = app.tl.preview.next(app, &edits);
     // The lanes drew this pass before their gesture edits arrived: the clips follow the pointer from the framework's own
     // gesture, the transitions from the preview just folded. The pass runs again, with no gesture edits, to draw them together.
@@ -31,7 +31,7 @@ pub(crate) fn apply(app: &mut FilmcraftApp, ctx: &egui::Context, edits: Vec<Time
     }
 }
 
-fn apply_one(app: &mut FilmcraftApp, ctx: &egui::Context, edit: &TimelineEdit) {
+fn apply_one(app: &mut StudioUltraApp, ctx: &egui::Context, edit: &TimelineEdit) {
     match edit {
         TimelineEdit::Clip(event) => clip(app, event),
         TimelineEdit::Playhead(event) => playhead(app, event),
@@ -62,7 +62,7 @@ fn apply_one(app: &mut FilmcraftApp, ctx: &egui::Context, edit: &TimelineEdit) {
         TimelineEdit::Switch { track, switch, value, exclusive, .. } => switch_track(app, *track, *switch, *value, *exclusive),
         TimelineEdit::Label { track, label, .. } => {
             // A `MarkerColor` is an index into `Label::ALL`.
-            let name = label.and_then(|c| filmcraft_project::Label::ALL.get(c.0 as usize).map(|l| l.name())).unwrap_or("");
+            let name = label.and_then(|c| studioultra_project::Label::ALL.get(c.0 as usize).map(|l| l.name())).unwrap_or("");
             exec(app, "timeline.setTrack", json!({"track": track.0, "label": name}));
         }
         // A cancelled drag goes back to the height the track had before it.
@@ -129,7 +129,7 @@ fn apply_one(app: &mut FilmcraftApp, ctx: &egui::Context, edit: &TimelineEdit) {
 }
 
 /// Runs one engine command; its error goes to the status line.
-fn exec(app: &mut FilmcraftApp, command: &str, params: Value) {
+fn exec(app: &mut StudioUltraApp, command: &str, params: Value) {
     if let Err(e) = app.session.execute(command, params) {
         app.ui.status = e.to_string();
     }
@@ -157,7 +157,7 @@ fn split_captions(seq: Option<&Sequence>, ids: impl IntoIterator<Item = u64>) ->
     ids.into_iter().partition(|id| !seq.is_some_and(|s| is_caption(s, *id)))
 }
 
-fn clip(app: &mut FilmcraftApp, event: &EditEvent<ClipEdit>) {
+fn clip(app: &mut StudioUltraApp, event: &EditEvent<ClipEdit>) {
     match event {
         // a running drag is previewed, not applied
         EditEvent::Begin { .. } | EditEvent::Update { .. } | EditEvent::Cancel { .. } => {
@@ -268,7 +268,7 @@ fn clip(app: &mut FilmcraftApp, event: &EditEvent<ClipEdit>) {
 }
 
 /// Replaces the selection with `ids`; the caption ids go to the caption selection.
-fn set_selection(app: &mut FilmcraftApp, ids: Vec<u64>, unlinked: bool) {
+fn set_selection(app: &mut StudioUltraApp, ids: Vec<u64>, unlinked: bool) {
     let (clips, captions) = split_captions(app.session.active_sequence(), ids);
     // Each command replaces the other kind of selection (`captions.select` without `add` clears the clips), so the clips
     // go first, and the captions join them.
@@ -280,7 +280,7 @@ fn set_selection(app: &mut FilmcraftApp, ids: Vec<u64>, unlinked: bool) {
     }
 }
 
-fn select(app: &mut FilmcraftApp, change: &SelectionChange<craft::timeline::ClipId>, unlinked: bool) {
+fn select(app: &mut StudioUltraApp, change: &SelectionChange<craft::timeline::ClipId>, unlinked: bool) {
     match change {
         SelectionChange::Set(ids) => set_selection(app, ids.iter().map(|c| c.0).collect(), unlinked),
         SelectionChange::Toggle(id) => {
@@ -296,7 +296,7 @@ fn select(app: &mut FilmcraftApp, change: &SelectionChange<craft::timeline::Clip
     }
 }
 
-fn open_clip(app: &mut FilmcraftApp, clip: craft::timeline::ClipId) {
+fn open_clip(app: &mut StudioUltraApp, clip: craft::timeline::ClipId) {
     let Some(seq) = app.session.active_sequence() else { return };
     if is_caption(seq, clip.0) {
         app.show_panel(PanelKind::Text);
@@ -317,7 +317,7 @@ fn open_clip(app: &mut FilmcraftApp, clip: craft::timeline::ClipId) {
     }
 }
 
-fn playhead(app: &mut FilmcraftApp, event: &EditEvent<Tick>) {
+fn playhead(app: &mut StudioUltraApp, event: &EditEvent<Tick>) {
     match event {
         EditEvent::Begin { .. } => {
             // the Source monitor runs on its own clock; `stop_for_scrub` leaves it alone
@@ -338,7 +338,7 @@ fn playhead(app: &mut FilmcraftApp, event: &EditEvent<Tick>) {
     }
 }
 
-fn work_area(app: &mut FilmcraftApp, event: &DragEvent<craft::timeline::TimeRange>) {
+fn work_area(app: &mut StudioUltraApp, event: &DragEvent<craft::timeline::TimeRange>) {
     let Some(end_limit) = app.session.active_sequence().map(|seq| seq.duration()) else { return };
     let (range, clamp) = match event {
         DragEvent::Commit(r) => (r, false),
@@ -352,7 +352,7 @@ fn work_area(app: &mut FilmcraftApp, event: &DragEvent<craft::timeline::TimeRang
     }
 }
 
-fn master_volume(app: &mut FilmcraftApp, event: &EditEvent<f32>) {
+fn master_volume(app: &mut StudioUltraApp, event: &EditEvent<f32>) {
     let now = app.session.playhead();
     match event {
         EditEvent::Update { value, .. } => exec(app, "mixer.touch", json!({"strip": "Mix", "lane": LANE_VOLUME, "value": value, "time": now.0})),
@@ -364,7 +364,7 @@ fn master_volume(app: &mut FilmcraftApp, event: &EditEvent<f32>) {
     }
 }
 
-fn transition(app: &mut FilmcraftApp, event: &EditEvent<TransitionEdit>) {
+fn transition(app: &mut StudioUltraApp, event: &EditEvent<TransitionEdit>) {
     let Some(edit) = committed(event) else { return };
     match edit {
         TransitionEdit::Span { id, span, .. } => {
@@ -387,7 +387,7 @@ fn transition(app: &mut FilmcraftApp, event: &EditEvent<TransitionEdit>) {
     }
 }
 
-fn switch_track(app: &mut FilmcraftApp, track: craft::timeline::TrackId, switch: TrackSwitch, value: bool, exclusive: bool) {
+fn switch_track(app: &mut StudioUltraApp, track: craft::timeline::TrackId, switch: TrackSwitch, value: bool, exclusive: bool) {
     let Some(seq) = app.session.active_sequence() else { return };
     if seq.caption_tracks.iter().any(|t| t.id.0 == track.0) {
         let key = match switch {
@@ -422,7 +422,7 @@ fn switch_track(app: &mut FilmcraftApp, track: craft::timeline::TrackId, switch:
 }
 
 /// A value line's gesture: the engine command that sets what the line shows, as one undo step.
-fn line(app: &mut FilmcraftApp, owner: LineOwner, event: &EditEvent<ValueLineEdit>) {
+fn line(app: &mut StudioUltraApp, owner: LineOwner, event: &EditEvent<ValueLineEdit>) {
     let db = |position: f32| FADER_SCALE.value_at(&FADER_RANGE, f64::from(position));
     match (owner, event) {
         // a drag between two keyframes moves both by the change of the level under the pointer

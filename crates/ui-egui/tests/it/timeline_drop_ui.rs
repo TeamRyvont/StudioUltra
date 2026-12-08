@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use filmcraft_engine::Session;
+use studioultra_engine::Session;
 use serde_json::json;
 
 use crate::support::{Drive, Launch, builder, demo_session, egui_rect};
@@ -167,13 +167,13 @@ fn stills_dropped_on_the_empty_timeline_follow_each_other_at_the_still_duration(
 #[test]
 fn media_browser_files_on_the_empty_timeline_keep_their_order_and_reuse_known_items() {
     let dir = tempfile::tempdir().unwrap();
-    let wav = filmcraft_media::wav::write_wav16(&[0.0; 9600], 2, 48_000);
+    let wav = studioultra_media::wav::write_wav16(&[0.0; 9600], 2, 48_000);
     let (fresh, known) = (dir.path().join("a-fresh.wav"), dir.path().join("b-known.wav"));
     std::fs::write(&fresh, &wav).unwrap();
     std::fs::write(&known, &wav).unwrap();
     let mut s = Session::default();
     s.execute("mediaBrowser.import", json!({"paths": [known.to_string_lossy()]})).unwrap();
-    let known_item = filmcraft_engine::media_browser::item_for_path(&s, &known.to_string_lossy()).expect("imported");
+    let known_item = studioultra_engine::media_browser::item_for_path(&s, &known.to_string_lossy()).expect("imported");
     let mut d = Driver::open(s, builder());
     d.ok("ui.set", json!({"workspace": "Editing"}));
     d.ok("ui.panel.show", json!({"panel": "MediaBrowser"}));
@@ -197,7 +197,7 @@ fn media_browser_files_on_the_empty_timeline_keep_their_order_and_reuse_known_it
     let status = d.status();
     let session = &d.app().session;
     assert_eq!(session.project.items.len(), 3, "the fresh file, the known one once and the new sequence: {status}");
-    let fresh_item = filmcraft_engine::media_browser::item_for_path(session, &fresh.to_string_lossy()).expect("the fresh file was imported");
+    let fresh_item = studioultra_engine::media_browser::item_for_path(session, &fresh.to_string_lossy()).expect("the fresh file was imported");
     let q = session.active_sequence().expect("a sequence");
     let start_of = |item| q.audio_tracks.iter().flat_map(|t| t.items.iter()).find(|c| c.item == item).map(|c| c.start);
     let (first, second) = (start_of(fresh_item).expect("the fresh file's clip"), start_of(known_item).expect("the known file's clip"));
@@ -220,9 +220,9 @@ impl OsDriver {
         let system = std::sync::Arc::new(craft::window::system::FakeSystem::new());
         let installed = system.clone();
         let harness = builder().with_size(egui::vec2(2400.0, 1600.0)).build_eframe(move |cc| {
-            let services = filmcraft_ui_egui::framework::HostServices::headless();
-            filmcraft_ui_egui::framework::install_headless_with(&cc.egui_ctx, installed, services);
-            filmcraft_ui_egui::FilmcraftApp::new(s, &cc.egui_ctx).with_control(rx)
+            let services = studioultra_ui_egui::framework::HostServices::headless();
+            studioultra_ui_egui::framework::install_headless_with(&cc.egui_ctx, installed, services);
+            studioultra_ui_egui::StudioUltraApp::new(s, &cc.egui_ctx).with_control(rx)
         });
         let mut d = OsDriver { harness, tx, system };
         d.harness.ctx.set_zoom_factor(zoom);

@@ -8,9 +8,9 @@ use std::sync::{Arc, Mutex};
 use crate::support::{Drive, builder, driver, start};
 use craft::host::{Picked, ScriptedFiles};
 use craft::window::system::NoWindows;
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::{
-    FilmcraftApp,
+use studioultra_engine::Session;
+use studioultra_ui_egui::{
+    StudioUltraApp,
     framework::{self, HostServices},
 };
 use serde_json::json;
@@ -34,7 +34,7 @@ impl Driver {
         let files = Arc::new(files);
         let host_files = files.clone();
         let typed = Arc::<Mutex<Option<String>>>::default();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = StudioUltraApp::new(session, &egui::Context::default()).with_control(rx);
         let harness = builder().build_eframe(move |cc| {
             framework::install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), HostServices { files: host_files, ..HostServices::headless() });
             app

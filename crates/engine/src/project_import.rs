@@ -1,18 +1,18 @@
 //! Read a native project and import a copy of its contents into the current project.
 
-use filmcraft_interchange::Imported;
-use filmcraft_project::{BinId, ItemId, MediaRef, Project};
+use studioultra_interchange::Imported;
+use studioultra_project::{BinId, ItemId, MediaRef, Project};
 use serde_json::{Value, json};
 
 use crate::{EngineError, MediaPool, Result, Services, Session};
 
 pub(crate) fn is_project_file(path: &str) -> bool {
-    std::path::Path::new(path).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("fcproj"))
+    studioultra_format::is_project_path(path)
 }
 
-pub(crate) fn read(services: &dyn Services, path: &str) -> Result<filmcraft_format::Loaded> {
-    let bytes = services.read_file_bounded(path, filmcraft_format::MAX_PROJECT_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
-    filmcraft_format::decode(&bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))
+pub(crate) fn read(services: &dyn Services, path: &str) -> Result<studioultra_format::Loaded> {
+    let bytes = services.read_file_bounded(path, studioultra_format::MAX_PROJECT_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    studioultra_format::decode(&bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))
 }
 
 pub(crate) fn import(s: &mut Session, path: &str, bin: Option<BinId>) -> Result<Value> {
@@ -43,7 +43,7 @@ pub(crate) fn import(s: &mut Session, path: &str, bin: Option<BinId>) -> Result<
     let label = format!("Import {}", source.name);
     let fragment = Imported { project: source, sequences };
     let sequences =
-        s.edit(&label, |project, _| Ok(filmcraft_interchange::merge_into(project, fragment, bin))).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+        s.edit(&label, |project, _| Ok(studioultra_interchange::merge_into(project, fragment, bin))).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let mut items = Vec::new();
     for (&id, item) in s.project.items.range(first..) {
         items.push(id.0);
@@ -55,7 +55,7 @@ pub(crate) fn import(s: &mut Session, path: &str, bin: Option<BinId>) -> Result<
     s.media.add_stored_paths(stored, Some(path));
     let missing = crate::relink::scan_items(s.project.items.range(first..).map(|(_, item)| item), &s.media, &*s.services);
     Ok(
-        json!({"format": "FilmCraft Project", "path": path, "items": items, "sequences": sequences.iter().map(|id| id.0).collect::<Vec<_>>(), "missingMedia": missing}),
+        json!({"format": "Studio Ultra Project", "path": path, "items": items, "sequences": sequences.iter().map(|id| id.0).collect::<Vec<_>>(), "missingMedia": missing}),
     )
 }
 

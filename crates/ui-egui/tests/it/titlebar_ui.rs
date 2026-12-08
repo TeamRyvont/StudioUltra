@@ -7,8 +7,8 @@ use crate::support::{Drive, builder, demo_session, driver, start};
 use craft::window::desktop::{Desktop, DesktopKind};
 use craft::window::policy::{Decision, Frame, MacInset};
 use craft::window::system::NoWindows;
-use filmcraft_ui_egui::{
-    FilmcraftApp,
+use studioultra_ui_egui::{
+    StudioUltraApp,
     framework::{HostServices, install_headless_framed},
 };
 
@@ -26,7 +26,7 @@ impl Driver {
         });
         let harness = builder().build_eframe(move |cc| {
             install_headless_framed(&cc.egui_ctx, Arc::new(NoWindows), HostServices::headless(), decision);
-            FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+            StudioUltraApp::new(session, &cc.egui_ctx).with_control(rx)
         });
         start(Driver { harness, tx })
     }

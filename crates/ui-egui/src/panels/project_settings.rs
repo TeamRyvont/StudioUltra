@@ -7,7 +7,7 @@ use craft::ui::runtime::{env::UnitKind, requests::PathKind};
 use serde_json::{Value, json};
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// The scratch disks: the key and the translated label.
 fn disks() -> [(&'static str, &'static str); 4] {
@@ -28,10 +28,10 @@ fn pairs(values: &[(&str, &'static str)]) -> Vec<(String, craft::ui::runtime::en
 }
 
 /// Open the Project Settings dialog the menu item `menu_id` names.
-pub(crate) fn open(app: &mut FilmcraftApp, ctx: &egui::Context, menu_id: &str) -> Result<Value, String> {
+pub(crate) fn open(app: &mut StudioUltraApp, ctx: &egui::Context, menu_id: &str) -> Result<Value, String> {
     let settings = app.session.project.settings.clone();
     let general = app.session.execute("file.projectSettings.general", json!({})).map_err(|e| e.to_string())?;
-    let scratch = filmcraft_engine::project_tools::scratch_paths(&app.session);
+    let scratch = studioultra_engine::project_tools::scratch_paths(&app.session);
     let ingest = serde_json::to_value(&settings.ingest).unwrap_or_default();
     let mut fields = DialogFields::new();
     for key in ["renderer", "videoDisplay", "audioDisplay", "captureFormat"] {
@@ -70,8 +70,8 @@ pub(crate) fn open(app: &mut FilmcraftApp, ctx: &egui::Context, menu_id: &str) -
                 "renderer",
                 tl!("Renderer"),
                 pairs(&[
-                    (filmcraft_engine::project_tools::RENDERER_GPU, tl!("FilmCraft GPU Acceleration (wgpu)")),
-                    (filmcraft_engine::project_tools::RENDERER_SOFTWARE, tl!("FilmCraft Software Only (CPU)")),
+                    (studioultra_engine::project_tools::RENDERER_GPU, tl!("Studio Ultra GPU Acceleration (wgpu)")),
+                    (studioultra_engine::project_tools::RENDERER_SOFTWARE, tl!("Studio Ultra Software Only (CPU)")),
                 ]),
                 &general["renderer"],
             ),
@@ -79,7 +79,7 @@ pub(crate) fn open(app: &mut FilmcraftApp, ctx: &egui::Context, menu_id: &str) -
             choice(
                 "videoDisplay",
                 tl!("Display Format"),
-                pairs(&filmcraft_time::TimeDisplay::ALL.iter().map(|t| (t.label(), crate::i18n::t(t.label()))).collect::<Vec<_>>()),
+                pairs(&studioultra_time::TimeDisplay::ALL.iter().map(|t| (t.label(), crate::i18n::t(t.label()))).collect::<Vec<_>>()),
                 &general["videoDisplay"],
             ),
             Param::section(tl!("Audio")),
@@ -169,7 +169,7 @@ struct ProjectSettingsForm {
 }
 
 impl FormOwner for ProjectSettingsForm {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut StudioUltraApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let text = |key| fields.text(key).unwrap_or_default();
         let path = |key| fields.text(key).filter(|s| !s.is_empty());

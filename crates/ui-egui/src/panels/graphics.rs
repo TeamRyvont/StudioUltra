@@ -24,15 +24,15 @@
 //! `program.layer.<clip>.<layer>.corner.<part>`, `program.textEdit`, `graphics.*` in the panels.
 
 use egui::{Pos2, Rect, pos2};
-use filmcraft_engine::Session;
-use filmcraft_geom::{Affine, Vec2};
-use filmcraft_project::graphic::{self, LayerContent, LayerSpec, eval_layer, layer_display_name, layer_indices};
-use filmcraft_project::{ClipId, EffectInstance, ItemKind, ParamValue, TrackItem};
-use filmcraft_render::graphic_clip::{layer_local_bounds, layer_matrix, text_layout};
-use filmcraft_time::Tick;
+use studioultra_engine::Session;
+use studioultra_geom::{Affine, Vec2};
+use studioultra_project::graphic::{self, LayerContent, LayerSpec, eval_layer, layer_display_name, layer_indices};
+use studioultra_project::{ClipId, EffectInstance, ItemKind, ParamValue, TrackItem};
+use studioultra_render::graphic_clip::{layer_local_bounds, layer_matrix, text_layout};
+use studioultra_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::state::{GfxEdit, Tool};
 
 mod canvas;
@@ -53,7 +53,7 @@ pub use properties::properties;
 pub(crate) use properties::{color_hex, property_section, section_rows};
 pub(crate) use tools::{GraphicsTools, active_tool, finish, select_tool};
 
-pub(super) fn text_of(spec: &LayerSpec) -> Option<&filmcraft_project::graphic::TextProps> {
+pub(super) fn text_of(spec: &LayerSpec) -> Option<&studioultra_project::graphic::TextProps> {
     match &spec.content {
         LayerContent::Text(t) => Some(t),
         _ => None,
@@ -91,7 +91,7 @@ impl LayerView {
 }
 
 /// Whether a clip id is a graphic clip in the active sequence.
-pub fn is_graphic_clip(app: &FilmcraftApp, c: ClipId) -> bool {
+pub fn is_graphic_clip(app: &StudioUltraApp, c: ClipId) -> bool {
     app.session
         .active_sequence()
         .and_then(|q| q.find_item(c))
@@ -100,12 +100,12 @@ pub fn is_graphic_clip(app: &FilmcraftApp, c: ClipId) -> bool {
 }
 
 /// The selected graphic clip, if any.
-pub fn selected_graphic(app: &FilmcraftApp) -> Option<(ClipId, TrackItem)> {
+pub fn selected_graphic(app: &StudioUltraApp) -> Option<(ClipId, TrackItem)> {
     let q = app.session.active_sequence()?;
     app.session.state.selection.iter().copied().find(|c| is_graphic_clip(app, *c)).and_then(|c| q.find_item(c).map(|(_, it)| (c, it.clone())))
 }
 
 /// Whether the Properties panel should show the graphic editor.
-pub fn graphic_selected(app: &FilmcraftApp) -> bool {
+pub fn graphic_selected(app: &StudioUltraApp) -> bool {
     selected_graphic(app).is_some()
 }

@@ -31,17 +31,17 @@ use craft::ui::style::{HandleHover, InlineHover, ModalBackdrop};
 use craft::ui::tabs::{DialogTabLook, DocumentTabLook};
 use craft::ui::text::{NumberLook, NumberPrecision};
 use craft::ui::value_drag::DialLook;
-use filmcraft_engine::settings::{AppearancePrefs, DEFAULT_HIGHLIGHT};
+use studioultra_engine::settings::{AppearancePrefs, DEFAULT_HIGHLIGHT};
 use serde::Deserialize as _;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
-/// FilmCraft's id in a theme's per-app pins (`apps.filmcraft`).
-pub const APP_ID: &str = "filmcraft";
+/// Studio Ultra's id in a theme's per-app pins (`apps.studioultra`).
+pub const APP_ID: &str = "studioultra";
 
-/// The suite theme FilmCraft's Darkest look pins: FilmCraft Dark.
+/// The suite theme Studio Ultra's Darkest look pins: Studio Ultra Dark.
 const STUDIO: &str = "craft.studio";
-/// The suite theme FilmCraft's Dark (Medium) and Light looks pin.
+/// The suite theme Studio Ultra's Dark (Medium) and Light looks pin.
 const PRO: &str = "craft.pro";
 
 /// The egui family the medium-weight labels draw with.
@@ -60,7 +60,7 @@ static SIZES: LazyLock<Arc<AppSizes>> = LazyLock::new(|| Arc::new(AppSizes::pars
 /// The craft-fonts faces this build embedded (empty without `CRAFT_FONTS_DIR`), as the font stack
 /// takes them.
 static CRAFT_FACES: LazyLock<Vec<EmbeddedFace>> = LazyLock::new(|| {
-    filmcraft_text::fonts::CRAFT_FONTS
+    studioultra_text::fonts::CRAFT_FONTS
         .iter()
         .map(|f| EmbeddedFace { family: f.family, style: f.style, scripts: f.scripts, index: 0, bytes: f.bytes, role: None })
         .collect()
@@ -71,7 +71,7 @@ fn theme_id(id: &str) -> ThemeId {
     ThemeId::parse(id).unwrap_or_else(|_| ThemeId::suite_default())
 }
 
-/// What FilmCraft shows for every field the suite has not chosen: FilmCraft Dark in dark mode,
+/// What Studio Ultra shows for every field the suite has not chosen: Studio Ultra Dark in dark mode,
 /// the light look in light mode, dark mode, the compact sizes and the creative component set (the
 /// defaults of the old `darkTheme`, `lightTheme` and `appearanceMode`).
 fn defaults() -> AppDefaults {
@@ -85,10 +85,10 @@ fn defaults() -> AppDefaults {
 }
 
 /// The root environment for the suite store's accepted selection, the system's appearance and the
-/// saved highlight colour (`appearance.highlightColor`): the chosen fields over FilmCraft's
+/// saved highlight colour (`appearance.highlightColor`): the chosen fields over Studio Ultra's
 /// defaults, the theme of the mode shown (a `System` mode with no answer from the OS shows light,
 /// as `RootEnv::resolved_for` resolves it), the highlight as the accent ([`accent`]), the app's
-/// sizes, held shortcut keys that repeat, FilmCraft's document tabs (the Timeline's sequence
+/// sizes, held shortcut keys that repeat, Studio Ultra's document tabs (the Timeline's sequence
 /// tabs): labels on the panel surface, the shown one underlined, as production drew them, and
 /// number fields that write their step's decimals in full ("0.0", "1.00"), and marker flags whose
 /// names show in their tooltips, as production did.
@@ -182,7 +182,7 @@ pub fn root_env(selection: &Accepted, system: &SystemState, highlight: &str) -> 
     // Production's inspectors with nothing selected show only their quiet message in the middle, with no header.
     env.values.set(InspectorEmptyLook::Caption);
     // An icon toggle or a segment that is on shows the pressed fill with its glyph in the text colour, as most of
-    // FilmCraft's toggles and switchers did.
+    // Studio Ultra's toggles and switchers did.
     env.values.set(ActiveLook::Pressed);
     // A toggle with a text label that is on (a pinned edge, Comparison View) is a solid accent tile with its label in
     // the ink that reads on it, and its label alone while off, as production's labelled toggles were.
@@ -219,7 +219,7 @@ pub fn root_env(selection: &Accepted, system: &SystemState, highlight: &str) -> 
     env.values.set(MenuIcons::Hidden);
     // A value menu marks its current value with the chosen option's fill and no glyph, as production's did.
     env.values.set(ValueMark::Fill);
-    // FilmCraft's panels, windows and wells take the theme's colours: egui's own style follows the theme.
+    // Studio Ultra's panels, windows and wells take the theme's colours: egui's own style follows the theme.
     env.values.set(craft::ui::runtime::egui::style::EguiStyle::Theme);
     // A focused part takes Delete only when it declares it, so Delete after a click on a timeline clip stays the app's command.
     env.values.set(craft::ui::runtime::focus::DeleteRouting::Declared);
@@ -308,7 +308,7 @@ pub fn accent(highlight: &str) -> Option<Rgba> {
 }
 
 /// Where the interface fonts come from: the craft-fonts faces and the system's fallback faces. The
-/// app holds one, set when it is made ([`FilmcraftApp::with_font_source`]); every language change
+/// app holds one, set when it is made ([`StudioUltraApp::with_font_source`]); every language change
 /// installs the fonts for that language from it, so whether a language can be drawn depends on
 /// the source alone.
 #[derive(Clone)]
@@ -346,7 +346,7 @@ impl FontSource {
 
 /// The interface fonts over the craft faces `craft` ([`FontSource::fonts`]).
 pub(crate) fn fonts_with<'a>(scripts: &'a I18nScripts, ui_language: &str, craft: &[EmbeddedFace]) -> UiFonts<'a> {
-    use filmcraft_text::fonts::{INTER_MEDIUM, INTER_REGULAR, INTER_SEMIBOLD, JETBRAINS_MONO_REGULAR};
+    use studioultra_text::fonts::{INTER_MEDIUM, INTER_REGULAR, INTER_SEMIBOLD, JETBRAINS_MONO_REGULAR};
     let languages: Vec<&str> = crate::i18n::LANGUAGES.iter().map(|(code, _)| *code).collect();
     UiFonts::new(scripts)
         .app_face(INTER, egui::FontData::from_static(INTER_REGULAR), &[FontRef::proportional()])
@@ -366,7 +366,7 @@ pub fn covers_language(ctx: &egui::Context, code: &str) -> bool {
     craft::ui::fonts::covers_language(ctx, code, true)
 }
 
-/// The Color Themes FilmCraft offers, in menu order: the `view.theme.<suffix>` command suffix, the
+/// The Color Themes Studio Ultra offers, in menu order: the `view.theme.<suffix>` command suffix, the
 /// saved name (`appearance.darkTheme`, `appearance.lightTheme`, `appearance.favoriteThemes`) and the
 /// English label. View ▸ Appearance and Settings ▸ Appearance list this table; [`theme_for`] gives
 /// each name's suite theme and mode.
@@ -409,15 +409,15 @@ fn saved_accepted(saved: &serde_json::Value) -> Accepted {
 /// selection in memory: it neither follows the suite folder nor writes its own theme picks there,
 /// where every other suite app on the machine would take them up.
 pub fn open_store(saved: &serde_json::Value, ctx: &egui::Context, isolated: bool) -> SuiteClient {
-    let options = StoreOptions::new(concat!("filmcraft ", env!("CARGO_PKG_VERSION"))).last_accepted(saved_accepted(saved));
+    let options = StoreOptions::new(concat!("studioultra ", env!("CARGO_PKG_VERSION"))).last_accepted(saved_accepted(saved));
     let ctx = ctx.clone();
     SuiteClient::new(SuiteWatch::open(&SuiteDir::resolve(isolated), options, move || ctx.request_repaint()))
 }
 
 /// Takes a change of the `appearanceMode` preference that came after the start (a script's `prefs.set`) to the
 /// suite's mode, as production's header and theme followed that preference: Auto syncs with the system.
-pub fn follow_mode_pref(app: &mut FilmcraftApp, ctx: &egui::Context) {
-    let id = egui::Id::unique("filmcraft.appearanceModePref");
+pub fn follow_mode_pref(app: &mut StudioUltraApp, ctx: &egui::Context) {
+    let id = egui::Id::unique("studioultra.appearanceModePref");
     let now = app.session.prefs.appearance.appearance_mode.clone();
     let last: Option<String> = ctx.data(|d| d.get_temp(id));
     if last.as_deref() == Some(now.as_str()) {
@@ -462,7 +462,7 @@ fn seed_change(prefs: &AppearancePrefs) -> SelectionChange {
 
 /// The root values `app`'s window installs each frame ([`root_env`] of the suite's accepted selection and the
 /// saved highlight), before its scale and library theme.
-pub fn app_root_env(app: &FilmcraftApp, system: &SystemState) -> RootEnv {
+pub fn app_root_env(app: &StudioUltraApp, system: &SystemState) -> RootEnv {
     root_env(app.theme.accepted(), system, &app.session.prefs.appearance.highlight_color)
 }
 
@@ -477,7 +477,7 @@ pub(crate) fn default_selection() -> SelectionChange {
 /// object slot. While neither the store nor the saved copy holds a choice, it seeds the store once
 /// from the old appearance prefs; the seed's acceptance then fills the saved copy, which ends the
 /// seeding. A failed seed is not sent again. Called once per frame, after the client is synced.
-pub fn save_accepted(app: &mut FilmcraftApp) {
+pub fn save_accepted(app: &mut StudioUltraApp) {
     let accepted = app.theme.accepted();
     let appearance = &app.session.prefs.appearance;
     if *accepted != saved_accepted(&appearance.last_suite) {
@@ -539,7 +539,7 @@ mod tests {
         assert_eq!(saved_theme_name("sepia"), None);
     }
 
-    /// A build without craft-fonts still leads every family with FilmCraft's own face.
+    /// A build without craft-fonts still leads every family with Studio Ultra's own face.
     #[test]
     fn works_without_craft_fonts() {
         let stack = fonts_with(&I18nScripts, "en", &[]).system_fonts(SystemFonts::Off).stack();
@@ -571,10 +571,10 @@ mod tests {
         assert!(sizes.as_ref().is_ok_and(|s| !s.is_empty()), "{sizes:?}");
     }
 
-    /// The tokens of `theme` in `mode` with FilmCraft's pins, resolved as the window resolves them.
+    /// The tokens of `theme` in `mode` with Studio Ultra's pins, resolved as the window resolves them.
     fn tokens(theme: &str, mode: Mode) -> craft::theme::Tokens {
         use craft::theme::{AppId, Appearance, Contrast, TextSize, builtins, resolve};
-        let app = AppId::parse(APP_ID).expect("FilmCraft's app id has the id form");
+        let app = AppId::parse(APP_ID).expect("Studio Ultra's app id has the id form");
         let themes = builtins();
         let system = craft::ui::runtime::env::system_appearance(&egui::Context::default());
         let env = root_env(&chosen(theme, mode), &system, DEFAULT_HIGHLIGHT);
@@ -594,7 +594,7 @@ mod tests {
     }
 
     /// The Light look's chrome, lanes, wells and pressed fills are lighter than both dark looks', and
-    /// on Light the grips and icons stay darker than the wells and pressed fills they sit on: FilmCraft's
+    /// on Light the grips and icons stay darker than the wells and pressed fills they sit on: Studio Ultra's
     /// pins in the suite themes, resolved as the window resolves them.
     #[test]
     fn light_theme_has_light_chrome_and_plot_surfaces() {

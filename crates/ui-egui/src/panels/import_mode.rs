@@ -14,7 +14,7 @@ use craft::ui::style::TypeRole;
 use craft::ui::tile_grid::{CardText, GridZoom, Tile, TileGrid};
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// A source card's picture is this many glyphs (the large thumbnail step) wide: production's cards were about 260
 /// points wide, the picture the card's roomy padding in from each side.
@@ -25,7 +25,7 @@ const SOURCE_CARD_GLYPHS: f32 = 4.75;
 const SOURCE_CARD_ROWS: f32 = 1.5;
 
 /// Shows import sources and recent projects.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let recent: Vec<_> = app
         .session
@@ -94,7 +94,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
         })
         .section(StartPlace::AfterSections, |ui, _| {
             Row::new().show(ui, |ui, _| {
-                Picture::svg("ArtCraft", svg).show(ui);
+                Picture::svg("Ryvont", svg).show(ui);
                 Text::new(tl!("Community")).role(TypeRole::Heading).show(ui);
             });
             Row::new().wrap(true).show(ui, |ui, _| {

@@ -1,6 +1,6 @@
 //! Effects panel: searchable folders, effects, transitions, and presets.
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use craft::behavior::{DisplayOrder, IconId, ItemSource, SelectionChange, keyed};
 use craft::theme::variant::Tone;
 use craft::ui::contract::{Bind, CollectionEvent, LeadSource, LeastWidth, ListDrag, Props as _, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
@@ -80,15 +80,15 @@ impl DisplayOrder<RowKind> for TreeRows<'_> {
 }
 impl ItemSource<RowKind> for TreeRows<'_> {}
 
-pub(super) fn is_open(app: &FilmcraftApp, key: &str, filter: &str) -> bool {
+pub(super) fn is_open(app: &StudioUltraApp, key: &str, filter: &str) -> bool {
     !filter.is_empty() || app.ui.expanded_fx.iter().any(|saved| folder_key_matches(saved, key))
 }
 
-fn rows(app: &mut FilmcraftApp, ctx: &egui::Context, filter: &str) -> Vec<Row> {
-    use filmcraft_render::lumetri_presets as lp;
+fn rows(app: &mut StudioUltraApp, ctx: &egui::Context, filter: &str) -> Vec<Row> {
+    use studioultra_render::lumetri_presets as lp;
     let mut rows = Vec::new();
-    let defs = filmcraft_project::effect_defs();
-    for &top in filmcraft_project::vtransition::EFFECT_TOP_FOLDERS {
+    let defs = studioultra_project::effect_defs();
+    for &top in studioultra_project::vtransition::EFFECT_TOP_FOLDERS {
         if top == "Presets" {
             let matching = app.session.presets.all().iter().any(|p| crate::i18n::matches_query(&p.name, filter));
             if !filter.is_empty() && !matching {
@@ -101,13 +101,13 @@ fn rows(app: &mut FilmcraftApp, ctx: &egui::Context, filter: &str) -> Vec<Row> {
             }
             continue;
         }
-        if top == filmcraft_project::vtransition::COLOR_PRESETS_FOLDER_KEY {
+        if top == studioultra_project::vtransition::COLOR_PRESETS_FOLDER_KEY {
             let presets: Vec<_> = lp::presets().into_iter().filter(|p| crate::i18n::matches_query(p.name, filter)).collect();
             if !filter.is_empty() && presets.is_empty() {
                 continue;
             }
             let open = is_open(app, top, filter);
-            rows.push(Row::folder(top.into(), filmcraft_project::vtransition::effect_folder_label(top).into(), 0, open, false));
+            rows.push(Row::folder(top.into(), studioultra_project::vtransition::effect_folder_label(top).into(), 0, open, false));
             if !open {
                 continue;
             }
@@ -138,7 +138,7 @@ fn rows(app: &mut FilmcraftApp, ctx: &egui::Context, filter: &str) -> Vec<Row> {
             continue;
         }
         let open = is_open(app, top, filter);
-        rows.push(Row::folder(top.into(), filmcraft_project::vtransition::effect_folder_label(top).into(), 0, open, false));
+        rows.push(Row::folder(top.into(), studioultra_project::vtransition::effect_folder_label(top).into(), 0, open, false));
         if !open {
             continue;
         }
@@ -161,7 +161,7 @@ fn rows(app: &mut FilmcraftApp, ctx: &egui::Context, filter: &str) -> Vec<Row> {
             }
             for d in items.iter().filter(|d| d.category.get(1).copied().unwrap_or("") == sub) {
                 let mut row = Row::leaf(RowKind::Effect(d.id.into()), d.name.into(), if sub.is_empty() { 1 } else { 2 });
-                row.transition = matches!(d.kind, filmcraft_project::EffectKind::VideoTransition | filmcraft_project::EffectKind::AudioTransition);
+                row.transition = matches!(d.kind, studioultra_project::EffectKind::VideoTransition | studioultra_project::EffectKind::AudioTransition);
                 for (on, text, name) in [(d.yuv, "YUV", "YUV"), (d.float32, "32", "32-bit")] {
                     if on {
                         row.badges.push((text, name));
@@ -184,7 +184,7 @@ fn payload(kind: &RowKind) -> Option<crate::drag::DragPayload> {
     }
 }
 
-fn activate(app: &mut FilmcraftApp, ctx: &egui::Context, kind: &RowKind) {
+fn activate(app: &mut StudioUltraApp, ctx: &egui::Context, kind: &RowKind) {
     let command = match kind {
         RowKind::Effect(id) => Some(("effects.apply", json!({"effect": id}))),
         RowKind::Lumetri(name) => Some(("lumetri.applyPreset", json!({"name": name}))),
@@ -211,7 +211,7 @@ fn menu_item(ui: &mut egui::Ui, action: &mut Option<(&'static str, String)>, lab
     }
 }
 
-fn menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, response: &egui::Response, kind: &RowKind, transition: bool) {
+fn menu(app: &mut StudioUltraApp, ui: &mut egui::Ui, response: &egui::Response, kind: &RowKind, transition: bool) {
     let mut action: Option<(&str, String)> = None;
     Menu::context(tl!("Effects menu"), response).show(ui, |ui, _| match kind {
         RowKind::Effect(id) if transition => {
@@ -252,7 +252,7 @@ fn menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, response: &egui::Response, ki
     }
 }
 
-fn set_folder_open(app: &mut FilmcraftApp, key: &str, open: bool) {
+fn set_folder_open(app: &mut StudioUltraApp, key: &str, open: bool) {
     let was_open = app.ui.expanded_fx.iter().any(|saved| folder_key_matches(saved, key));
     if open == was_open {
         return;
@@ -276,13 +276,13 @@ fn set_folder_open(app: &mut FilmcraftApp, key: &str, open: bool) {
             Err(e) => app.ui.status = e.to_string(),
         }
     }
-    let prefix = format!("{}/", filmcraft_project::vtransition::COLOR_PRESETS_FOLDER_KEY);
+    let prefix = format!("{}/", studioultra_project::vtransition::COLOR_PRESETS_FOLDER_KEY);
     if let Some(folder) = key.strip_prefix(&prefix) {
         app.ui.lumetri_grid_folder = Some(folder.to_string());
     }
 }
 
-fn pick_row(app: &mut FilmcraftApp, ctx: &egui::Context, key: &RowKind, filter: &str) {
+fn pick_row(app: &mut StudioUltraApp, ctx: &egui::Context, key: &RowKind, filter: &str) {
     match key {
         RowKind::Action(cmd) => super::presets::run(app, ctx, cmd, ""),
         RowKind::Folder(key, _) if filter.is_empty() => set_folder_open(app, key, !is_open(app, key, filter)),
@@ -293,7 +293,7 @@ fn pick_row(app: &mut FilmcraftApp, ctx: &egui::Context, key: &RowKind, filter: 
 /// The width above which the Color Grading preset grid shows beside the tree.
 const WIDE_PANEL: f32 = 640.0;
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _rect: Rect) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, _rect: Rect) {
     Stack::new().fill().show(ui, |ui, _| {
         // Production's search spans the panel and says what it searches while it is empty.
         let mut search = TextField::search(tl!("Search effects"), Bind::bound(&mut app.ui.effects_search))
@@ -319,7 +319,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _rect: Rect) {
     });
 }
 
-fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, filter: &str) {
+fn list(app: &mut StudioUltraApp, ui: &mut egui::Ui, filter: &str) {
     let entries = rows(app, ui.ctx(), filter);
     let source = TreeRows(&entries);
     let out = List::new(tl!("Effects")).tree(true).automation_key("effects.list").drag_payload(|drag: &ListDrag<RowKind>| payload(&drag.grabbed)).show_items(
@@ -393,9 +393,9 @@ fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, filter: &str) {
     }
 }
 
-fn preset_grid(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn preset_grid(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     let presets: Vec<_> =
-        filmcraft_render::lumetri_presets::presets().into_iter().filter(|p| app.ui.lumetri_grid_folder.as_deref() == Some(p.folder)).collect();
+        studioultra_render::lumetri_presets::presets().into_iter().filter(|p| app.ui.lumetri_grid_folder.as_deref() == Some(p.folder)).collect();
     let textures: Vec<_> = presets.iter().map(|p| preset_texture(app, ui.ctx(), p, 160)).collect();
     let keys: Vec<String> = presets.iter().map(|p| p.name.to_string()).collect();
     let source = keyed(&keys, |key: &String| key.clone());
@@ -427,29 +427,29 @@ fn preset_grid(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
 
 /// Whether the Effects panel's search shows `d` for `filter`: its label in the interface language,
 /// or a name the effect used to have (`"Lumetri"` still finds Color Grading).
-fn matches_effect(d: &filmcraft_project::EffectDef, filter: &str) -> bool {
-    crate::i18n::matches_query(d.name, filter) || filmcraft_project::search_aliases(d).iter().any(|alias| crate::i18n::matches_query(alias, filter))
+fn matches_effect(d: &studioultra_project::EffectDef, filter: &str) -> bool {
+    crate::i18n::matches_query(d.name, filter) || studioultra_project::search_aliases(d).iter().any(|alias| crate::i18n::matches_query(alias, filter))
 }
 
 fn folder_key_matches(saved: &str, key: &str) -> bool {
     if saved == key {
         return true;
     }
-    let Some(tail) = key.strip_prefix(filmcraft_project::vtransition::COLOR_PRESETS_FOLDER_KEY) else { return false };
+    let Some(tail) = key.strip_prefix(studioultra_project::vtransition::COLOR_PRESETS_FOLDER_KEY) else { return false };
     (tail.is_empty() || tail.starts_with('/')) && ["Color Grade Presets", "Color Grading Presets"].iter().any(|alias| saved.strip_prefix(alias) == Some(tail))
 }
 
 /// A preset's thumbnail texture (rendered once per size, cached by name).
-fn preset_texture(app: &mut FilmcraftApp, ctx: &egui::Context, p: &filmcraft_render::lumetri_presets::LumetriPreset, w: usize) -> egui::TextureId {
+fn preset_texture(app: &mut StudioUltraApp, ctx: &egui::Context, p: &studioultra_render::lumetri_presets::LumetriPreset, w: usize) -> egui::TextureId {
     let name = format!("lumetri-preset-{}-{w}", p.name);
     if let Some((id, _)) = app.texture_existing(&name) {
         return id;
     }
     let h = (w * 9 / 16).max(1);
-    let img = filmcraft_render::lumetri_presets::thumbnail(p, w, h);
+    let img = studioultra_render::lumetri_presets::thumbnail(p, w, h);
     let rgba = crate::frames::Rgba { w: img.w, h: img.h, px: img.over_black_rgba8() };
     let key = crate::frames::FrameKey {
-        target: crate::frames::Target::Item(filmcraft_project::ItemId(u64::MAX)),
+        target: crate::frames::Target::Item(studioultra_project::ItemId(u64::MAX)),
         frame: 0,
         size: w as u32,
         revision: 0,
@@ -470,9 +470,9 @@ mod tests {
         crate::framework::install_headless(&ctx);
         let host = craft::ui::runtime::windows::WindowHost::of(&ctx);
         host.keep_access_tree();
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default(), &ctx);
+        let mut app = StudioUltraApp::new(studioultra_engine::Session::default(), &ctx);
         let rect = Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(400.0, 600.0));
-        let shows = |app: &mut FilmcraftApp, query: &str| {
+        let shows = |app: &mut StudioUltraApp, query: &str| {
             app.ui.effects_search = query.to_string();
             for _ in 0..3 {
                 // the preset thumbnails' uploads have no renderer here
@@ -495,9 +495,9 @@ mod naming_tests {
 
     #[test]
     fn color_preset_labels_do_not_change_saved_folder_identity() {
-        let key = filmcraft_project::vtransition::COLOR_PRESETS_FOLDER_KEY;
+        let key = studioultra_project::vtransition::COLOR_PRESETS_FOLDER_KEY;
         assert_eq!(key, "Lumetri Presets");
-        assert_eq!(filmcraft_project::vtransition::effect_folder_label(key), "Color Grading Presets");
+        assert_eq!(studioultra_project::vtransition::effect_folder_label(key), "Color Grading Presets");
         for saved in ["Lumetri Presets", "Color Grade Presets", "Color Grading Presets"] {
             assert!(folder_key_matches(saved, key));
             assert!(folder_key_matches(&format!("{saved}/Cinematic"), &format!("{key}/Cinematic")));

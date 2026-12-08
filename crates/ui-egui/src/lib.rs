@@ -1,18 +1,18 @@
-//! The FilmCraft egui frontend.
+//! The Studio Ultra egui frontend.
 //!
-//! Thin by design: all project changes go through `filmcraft_engine::Session::execute`; this crate
+//! Thin by design: all project changes go through `studioultra_engine::Session::execute`; this crate
 //! owns only presentation state ([`state::UiState`]), GPU textures, the playback clock and the
 //! control-channel handlers. Swap it for another toolkit without touching the engine.
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
-/// FilmCraft as craft-update knows it, with its 128 px icon and accent colour: the update
+/// Studio Ultra as craft-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.filmcraft.png")),
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.ryvont.studioultra.png")),
     accent: Some([0x8b, 0x5c, 0xf6]),
-    ..craft::update::suite::FILMCRAFT
+    ..craft::update::suite::STUDIOULTRA
 };
 
 /// Raises the deliberate fault of `ui.debug.injectPanic` (`panic_next_frame`), which checks that the UI pass's
@@ -89,8 +89,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::{TextureHandle, TextureOptions};
-use filmcraft_engine::{Services, Session};
-use filmcraft_time::Tick;
+use studioultra_engine::{Services, Session};
+use studioultra_time::Tick;
 use serde_json::{Value, json};
 
 pub use control::ControlStatus;
@@ -203,13 +203,13 @@ pub struct Playback {
 /// `control_server::DisabledWhy` onto this.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ControlNotice {
-    /// `FILMCRAFT_CONTROL_TOKEN` is missing or malformed.
+    /// `STUDIOULTRA_CONTROL_TOKEN` is missing or malformed.
     Token,
     /// The port could not be bound — usually another program is already listening on it (#3313).
     Bind { port: u16, error: String },
 }
 
-pub struct FilmcraftApp {
+pub struct StudioUltraApp {
     pub session: Session,
     /// Help's practice script and its private example monitor while Lined Script shows Help (#5364).
     pub(crate) script_practice: Option<panels::script::Practice>,
@@ -217,10 +217,10 @@ pub struct FilmcraftApp {
     /// drained once per frame by `handle_shortcuts`.
     pub(crate) fired: Vec<craft::ui::runtime::commands::Fired>,
     /// The undo mark of each running value gesture, forgotten when it ends.
-    pub(crate) edit_marks: HashMap<craft::behavior::GestureId, filmcraft_engine::UndoMark>,
+    pub(crate) edit_marks: HashMap<craft::behavior::GestureId, studioultra_engine::UndoMark>,
     /// Each running drag of a clip's Volume line between two keyframes: the level (dB) under the
     /// pointer when it began, and the media time and level of the two keyframes then.
-    pub(crate) line_grabs: HashMap<craft::behavior::GestureId, (f64, Vec<(filmcraft_time::Tick, f64)>)>,
+    pub(crate) line_grabs: HashMap<craft::behavior::GestureId, (f64, Vec<(studioultra_time::Tick, f64)>)>,
     /// The mask corners as the running roundness drag shows them: the mask is rounded once, on
     /// release, so the widget is bound to its own live radius until then.
     pub(crate) corner_drag: Option<Vec<craft::draw::ui::corner::CornerTarget>>,
@@ -231,7 +231,7 @@ pub struct FilmcraftApp {
     /// The browser files File ▸ Import picked on their way through the intake (by handle key), with
     /// the bin each goes into: they are imported, a project into the current one, where a dropped
     /// file in the same or another batch opens; never saved.
-    pub(crate) pending_import: Vec<(u64, filmcraft_project::BinId)>,
+    pub(crate) pending_import: Vec<(u64, studioultra_project::BinId)>,
     /// Whether the startup recovery offer is still to be shown.
     pub(crate) offer_recovery: bool,
     /// The control channel the automation interface serves.
@@ -294,7 +294,7 @@ pub struct FilmcraftApp {
     /// The sequence sample rate `scrub_out` was last configured for (`sync_scrub_output`).
     pub(crate) scrub_rate: Option<u32>,
     /// The sequence the open scrub stream's fill was built for (`sync_scrub_output`).
-    pub(crate) scrub_sequence: Option<filmcraft_project::ItemId>,
+    pub(crate) scrub_sequence: Option<studioultra_project::ItemId>,
     /// Audio during scrubbing (#211).
     pub scrub: scrub::ScrubAudio,
     pub dialog: Option<Dialog>,
@@ -307,13 +307,13 @@ pub struct FilmcraftApp {
     /// [`MAX_THUMB_TEXTURES`] are freed, least recently used first (#1682).
     thumb_used: HashMap<String, u64>,
     /// Why the control server is not serving although `--control` was given (a malformed
-    /// `FILMCRAFT_CONTROL_TOKEN`, a port that cannot be bound): shown whenever the status bar is
-    /// idle (#3436). It is also in `filmcraft.log`; `None` when the server is running.
+    /// `STUDIOULTRA_CONTROL_TOKEN`, a port that cannot be bound): shown whenever the status bar is
+    /// idle (#3436). It is also in `studioultra.log`; `None` when the server is running.
     pub(crate) control_notice: Option<ControlNotice>,
     /// How the `--control` listener came up (set by the host): `ui.inspect` reports it under
     /// `control`, so a port that failed to bind is visible to agents, not just stderr (#3313).
     pub control_status: Option<ControlStatus>,
-    /// Agents in the open window through the ArtCraft Launcher's switch (set by the host).
+    /// Agents in the open window through the Ryvont Launcher's switch (set by the host).
     #[cfg(not(target_arch = "wasm32"))]
     pub agents: agents::Agents,
     /// The workspace the dock area shows: `ui.dock` stays the saved source of truth, and this
@@ -375,7 +375,7 @@ pub struct FilmcraftApp {
     #[cfg(test)]
     test_now: Option<f64>,
     /// BS.1770 loudness of the programme as it plays, and the next sample position to feed.
-    pub(crate) loudness: Option<(filmcraft_audio_dsp::LoudnessMeter, i64)>,
+    pub(crate) loudness: Option<(studioultra_audio_dsp::LoudnessMeter, i64)>,
     /// Status message last shown and when it first appeared (messages expire after a few seconds).
     status_seen: (String, f64),
     /// A paused monitor drew a stand-in (nearest cached) picture last frame: its exact frame is
@@ -405,11 +405,11 @@ pub struct FilmcraftApp {
     font_source: appearance::FontSource,
     /// The sequence whose view `ui.timeline` holds, and that view as it was last exchanged with
     /// `session.state.timeline_views` (see `sync_timeline_view`).
-    timeline_view_of: Option<filmcraft_engine::project::ItemId>,
+    timeline_view_of: Option<studioultra_engine::project::ItemId>,
     /// Files dropped on the dock's floating windows last frame; the dock area reports them after
     /// the panels have drawn, so they are imported next frame.
     window_files: Vec<craft::ui::runtime::drag::OsFile>,
-    timeline_view_last: Option<filmcraft_engine::project::SequenceView>,
+    timeline_view_last: Option<studioultra_engine::project::SequenceView>,
     pub fps: f32,
     last_time: f64,
     pub tl: panels::timeline::TlState,
@@ -423,7 +423,7 @@ pub struct FilmcraftApp {
     /// Running jobs' texts in the export queue and the Progress panel as last shown.
     steady_texts: panels::SteadyTexts,
     /// Settings last applied to the UI (theme, tooltips, frame cache, audio device).
-    applied_prefs: Option<filmcraft_engine::autosave::Preferences>,
+    applied_prefs: Option<studioultra_engine::autosave::Preferences>,
     /// Settings ▸ Appearance ▸ UI Scale last applied, with the system scale it was applied for.
     applied_ui_scale: Option<(Option<f32>, f32)>,
     workspace_restored: bool,
@@ -436,7 +436,7 @@ pub struct FilmcraftApp {
 
 pub struct GpuState {
     pub render_state: eframe::egui_wgpu::RenderState,
-    pub compositor: filmcraft_gpu::GpuCompositor,
+    pub compositor: studioultra_gpu::GpuCompositor,
     pub texture: Option<egui::TextureId>,
     pub last_key: Option<FrameKey>,
     pub size: (u32, u32),

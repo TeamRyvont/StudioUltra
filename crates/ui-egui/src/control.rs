@@ -1,4 +1,4 @@
-//! Programmatic control of the running app (agents, tests, MCP bridge): FilmCraft's method table
+//! Programmatic control of the running app (agents, tests, MCP bridge): Studio Ultra's method table
 //! over the framework's control channel.
 //!
 //! A transport (TCP in the desktop app, a channel in tests) sends [`ControlRequest`]s; the logic
@@ -38,7 +38,7 @@ use craft::ui::runtime::windows::WindowHost;
 use egui::ViewportId;
 use serde_json::{Map, Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::dock::PanelKind;
 use crate::state::{Mode, PlaybackRes, Tool};
 
@@ -84,7 +84,7 @@ fn err(e: impl std::fmt::Display) -> Reply {
     Reply::from_result(Err(e.to_string()))
 }
 
-/// FilmCraft's monitors take screen points: no canvas maps document coordinates, so a request in
+/// Studio Ultra's monitors take screen points: no canvas maps document coordinates, so a request in
 /// document coordinates is refused by the framework (`synthetic::NO_DOCUMENT`).
 fn no_document(_page: usize, _at: egui::Pos2) -> Option<egui::Pos2> {
     None
@@ -137,7 +137,7 @@ fn rect_in(tree: &craft::ui::runtime::egui::access::AccessTree, key: &str) -> Re
 
 /// The window that shows the one node keyed `key`, and its rect in that window's coordinates: the main window's,
 /// else a floating panel's own OS window (as `ui.elements` reports it with `window`).
-fn keyed_place(app: &FilmcraftApp, ctx: &egui::Context, key: &str) -> Result<(ViewportId, egui::Rect), String> {
+fn keyed_place(app: &StudioUltraApp, ctx: &egui::Context, key: &str) -> Result<(ViewportId, egui::Rect), String> {
     let host = WindowHost::of(ctx);
     let main = host.access_tree_view(ViewportId::ROOT).ok_or_else(|| craft::automation::access::NO_TREE.to_owned())?;
     if !main.find_key(key).is_empty() {
@@ -238,7 +238,7 @@ fn scroll(ctx: &egui::Context, p: &Value) -> Result<(), String> {
 /// node's id as `ui.focus`, `ui.click` and `ui.inspect` name it, decimal), the main window's
 /// first, then those of each floating window in its own OS window, which also carry `window`
 /// (`n` in `panel.float.<n>`) and a rect in that window's coordinates.
-fn elements(app: &FilmcraftApp, ctx: &egui::Context, prefix: &str) -> Result<Value, String> {
+fn elements(app: &StudioUltraApp, ctx: &egui::Context, prefix: &str) -> Result<Value, String> {
     let host = WindowHost::of(ctx);
     let main = host.access_tree_view(ViewportId::ROOT).ok_or_else(|| craft::automation::access::NO_TREE.to_owned())?;
     let mut rows = Vec::new();
@@ -281,7 +281,7 @@ fn elements(app: &FilmcraftApp, ctx: &egui::Context, prefix: &str) -> Result<Val
 /// `ui.menu.list`: every item of the menu bar the window shows (with its keymap and command
 /// states, as `menu_model::sync` left it), depth first, with the titles of the menu and submenus
 /// above it as `path`, and the hint the item shows on hover as `tooltip` (a Help link's address).
-fn menu_list(app: &FilmcraftApp) -> Value {
+fn menu_list(app: &StudioUltraApp) -> Value {
     let bar: &craft::menu::MenuBar = &app.menu_bar;
     let mut rows = Vec::new();
     for menu in &bar.menus {
@@ -331,7 +331,7 @@ fn menu_rows(nodes: &[craft::menu::Node], path: &mut Vec<String>, rows: &mut Vec
 /// What a `ui.screenshot` captures, and in which window: `path` and `region` as the framework reads them (of the
 /// main window), or the region of the panel (`panel`) or keyed element (`id`) the request names, in the window that
 /// shows it.
-fn screenshot_params(app: &FilmcraftApp, ctx: &egui::Context, p: &Value) -> Result<(ScreenshotParams, ViewportId), String> {
+fn screenshot_params(app: &StudioUltraApp, ctx: &egui::Context, p: &Value) -> Result<(ScreenshotParams, ViewportId), String> {
     let named = match (p.get("panel").and_then(Value::as_str), p.get("id").and_then(Value::as_str)) {
         (Some(_), Some(_)) => return Err("`panel` and `id` exclude each other".into()),
         (Some(panel), None) => {
@@ -363,7 +363,7 @@ fn screenshot_params(app: &FilmcraftApp, ctx: &egui::Context, p: &Value) -> Resu
 /// The `ui.set` keys this setter writes; the hold keys (`projectName`, `prefsSetError`,
 /// `aboutCredits`, `audio`, `recoveryCandidates`, the meter, voice-over, playback and updater
 /// stand-ins) are `control_holds::set`'s.
-fn handle_ui_set(app: &mut FilmcraftApp, ctx: &egui::Context, p: &Value) -> Result<(), String> {
+fn handle_ui_set(app: &mut StudioUltraApp, ctx: &egui::Context, p: &Value) -> Result<(), String> {
     if let Some((key, instead)) = RETIRED_SET_KEYS.iter().find(|(key, _)| p.get(key).is_some()) {
         return Err(format!("`{key}` is no longer a `ui.set` key: {instead}"));
     }
@@ -471,7 +471,7 @@ fn handle_ui_set(app: &mut FilmcraftApp, ctx: &egui::Context, p: &Value) -> Resu
 /// The window chrome and notices a capture shows: the header, status and menu bars, the status
 /// line, the graphics-mode notice and the failed-link notice. These are the app's own state, not
 /// holds: what is set is what the window shows until something else changes it.
-fn set_chrome(app: &mut FilmcraftApp, ctx: &egui::Context, p: &Value) -> Result<(), String> {
+fn set_chrome(app: &mut StudioUltraApp, ctx: &egui::Context, p: &Value) -> Result<(), String> {
     for (key, flag) in [("showHeader", &mut app.ui.show_header), ("showStatusBar", &mut app.ui.show_status_bar), ("showMenuBar", &mut app.ui.show_menu_bar)] {
         if let Some(v) = p.get(key) {
             *flag = v.as_bool().ok_or_else(|| format!("`{key}` must be a boolean"))?;
@@ -503,13 +503,13 @@ fn set_chrome(app: &mut FilmcraftApp, ctx: &egui::Context, p: &Value) -> Result<
 
 /// The `timeline` part of a `ui.set` payload: zoom and scroll, fit, track heights, clip names, the
 /// waveforms and the thumbnail mode.
-fn set_timeline(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
+fn set_timeline(app: &mut StudioUltraApp, p: &Value) -> Result<(), String> {
     let Some(tl) = p.get("timeline") else { return Ok(()) };
     if let Some(v) = tl.get("pps").and_then(Value::as_f64) {
         app.ui.timeline.time.points_per_second = v.clamp(craft::timeline::TimeView::MIN_ZOOM, craft::timeline::TimeView::MAX_ZOOM);
     }
     if let Some(v) = tl.get("scroll").and_then(Value::as_f64) {
-        app.ui.timeline.time.start = filmcraft_time::Tick::from_seconds_f64(v);
+        app.ui.timeline.time.start = studioultra_time::Tick::from_seconds_f64(v);
     }
     if tl.get("fit").and_then(Value::as_bool) == Some(true) {
         app.ui.timeline.fit_requested = true;
@@ -550,7 +550,7 @@ fn set_timeline(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
 
 /// The `program` / `source` parts of a `ui.set` payload: serde fields of `MonitorView`,
 /// merged into the current state.
-fn set_monitor_views(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
+fn set_monitor_views(app: &mut StudioUltraApp, p: &Value) -> Result<(), String> {
     for k in ["program", "source"] {
         let Some(patch) = p.get(k).and_then(Value::as_object) else { continue };
         let mv = if k == "program" { &mut app.ui.program } else { &mut app.ui.source };
@@ -567,7 +567,7 @@ fn set_monitor_views(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
 
 /// The `mediaBrowser` part of a `ui.set` payload: the Media Browser's view state
 /// (`panels::media_browser`), merged.
-fn set_panel_views(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
+fn set_panel_views(app: &mut StudioUltraApp, p: &Value) -> Result<(), String> {
     let Some(patch) = p.get("mediaBrowser") else { return Ok(()) };
     let mut cur = serde_json::to_value(&app.ui.media_browser).unwrap_or_default();
     merge(&mut cur, patch);
@@ -640,7 +640,7 @@ fn window_method(_host: &WindowHost, _method: &str, _p: &Value) -> Option<Result
 
 /// Execute one control request: the app's own methods, then the framework's (`framework_method`).
 /// Injected input replies once the window has processed it; a screenshot replies once captured.
-pub fn handle(app: &mut FilmcraftApp, ctx: &egui::Context, req: &ControlRequest) -> Reply {
+pub fn handle(app: &mut StudioUltraApp, ctx: &egui::Context, req: &ControlRequest) -> Reply {
     let p = &req.params;
     let s = |k: &str| p.get(k).and_then(Value::as_str);
     match req.method.as_str() {
@@ -715,7 +715,7 @@ pub fn handle(app: &mut FilmcraftApp, ctx: &egui::Context, req: &ControlRequest)
             ok(Value::Null)
         }
         // `ui.resize` holds its reply until the window has the size, so the app's control step answers it
-        // (`FilmcraftApp::start_resize`) and it never reaches this table.
+        // (`StudioUltraApp::start_resize`) and it never reaches this table.
         "app.quit" => {
             // scripted quits don't wait on the save prompt; unsaved changes stay in the recovery journal
             app.quit_confirmed = true;
@@ -763,7 +763,7 @@ fn keyboard_focus(ctx: &egui::Context) -> Value {
 
 /// Read-only JSON snapshot of the app: window, focus, input mode, UI state, playback and the
 /// open dialogs.
-pub fn inspect(app: &FilmcraftApp, ctx: &egui::Context) -> Value {
+pub fn inspect(app: &StudioUltraApp, ctx: &egui::Context) -> Value {
     let size = ctx.content_rect().size();
     // `host` gives the `WindowDialogs` handle; its `with` lends the `DialogHost` that `inspect` reads.
     let dialogs = crate::panels::dialogs::host(ctx).with(|host| craft::automation::dialogs::inspect(host));
@@ -819,7 +819,7 @@ mod listener_tests {
     #[test]
     fn inspect_reports_the_control_listener() {
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default(), &ctx);
+        let mut app = StudioUltraApp::new(studioultra_engine::Session::default(), &ctx);
         assert_eq!(inspect(&app, &ctx)["control"], Value::Null);
         app.control_status = Some(ControlStatus { port: 9886, error: None });
         assert_eq!(inspect(&app, &ctx)["control"], json!({"port": 9886, "listening": true, "error": null}));

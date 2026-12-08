@@ -18,7 +18,7 @@ use craft::ui::shell::{Title, TitleBar, TitleCentre};
 use craft::ui::style::{GlyphRole, TypeRole, Variant};
 use craft::ui::tabs::{Tab, TabKind, TabStrip, TextTabLook};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::state::Mode;
 
 /// The three modes in tab order; a tab's key is its index here.
@@ -53,7 +53,7 @@ fn mode_key(mode: Mode) -> &'static str {
 }
 
 /// Production's Discord button: the solid accent face as a full pill, apart from the app's squarer buttons.
-const DISCORD_PILL: CustomVariant = CustomVariant::new::<ButtonStyleKey>("filmcraft.discord-pill", discord_pill);
+const DISCORD_PILL: CustomVariant = CustomVariant::new::<ButtonStyleKey>("studioultra.discord-pill", discord_pill);
 
 fn discord_pill(tokens: &Tokens) -> VariantLook {
     VariantLook::of(Emphasis::Solid, Tone::Accent, tokens).radius(RadiusStep::Full)
@@ -63,7 +63,7 @@ fn discord_pill(tokens: &Tokens) -> VariantLook {
 /// document title in the gap, then Discord, the workspace switcher with its commands (Reset to
 /// Saved Layout, Save Changes to this Workspace, Save as New Workspace…, Edit Workspaces…) and the
 /// quick actions at the end. A move band and the window's caption buttons are the title bar's.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
     let title = Title::new(app.document_title());
     let show_menu_bar = app.ui.show_menu_bar;
     // The start and the end of the bar run one after the other inside one bar pass, never nested,
@@ -78,7 +78,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
         title,
         |ui, _| {
             let mut guard = app.borrow_mut();
-            let app: &mut FilmcraftApp = &mut guard;
+            let app: &mut StudioUltraApp = &mut guard;
             // Home at the header's icon size, as the quick actions at the end (production's 14-point house).
             let home = IconButton::new(IconId::new("home"))
                 .label(tl!("Home").to_string())
@@ -126,13 +126,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
         },
         |ui, _| {
             let mut guard = app.borrow_mut();
-            let app: &mut FilmcraftApp = &mut guard;
+            let app: &mut StudioUltraApp = &mut guard;
             let ctx = ui.ctx().clone();
             // Community: a labelled Discord button, always one click away.
             let discord = Button::new("Discord")
                 .icon(IconId::new("chat"))
                 .variant(Variant::Custom(DISCORD_PILL))
-                .tooltip(tl!("Join the ArtCraft Discord (discord.gg/artcraft)").to_string())
+                .tooltip(tl!("Join the Ryvont Discord (discord.gg/ryvont-example)").to_string())
                 .automation_key("header.discord")
                 .show(ui);
             if clicked(&discord) {

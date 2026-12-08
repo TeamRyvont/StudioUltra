@@ -4,16 +4,16 @@ use craft::audio::ui::meter::{ChannelLevel, LoudnessReadout, MeterBridge, MeterS
 use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
 use craft::ui::sections::Panel;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// Meter key of the recording input.
 pub(crate) const INPUT_METER: u64 = u64::MAX - 1;
 
 /// Updates meter sources and ballistics once per frame.
-pub(crate) fn step(app: &mut FilmcraftApp, ctx: &egui::Context, dt: f32) {
+pub(crate) fn step(app: &mut StudioUltraApp, ctx: &egui::Context, dt: f32) {
     feed_loudness(app);
     let mut fresh: Vec<_> = app.session.previews.live.take_meters().into_iter().map(|(k, v)| (k.0, v)).collect();
-    filmcraft_engine::voiceover::post_input_meter(&mut app.session);
+    studioultra_engine::voiceover::post_input_meter(&mut app.session);
     let input = app.session.previews.live.take_input_meter();
     if !input.is_empty() {
         fresh.push((INPUT_METER, input));
@@ -52,13 +52,13 @@ pub(crate) fn step(app: &mut FilmcraftApp, ctx: &egui::Context, dt: f32) {
 }
 
 /// Levels of a strip, including the voice-over input at [`INPUT_METER`].
-pub(crate) fn levels(app: &FilmcraftApp, strip: u64) -> &[ChannelLevel] {
+pub(crate) fn levels(app: &StudioUltraApp, strip: u64) -> &[ChannelLevel] {
     app.meters.get(&strip).map_or(&[], Vec::as_slice)
 }
 
 /// Feed the loudness meter with exactly the programme audio played since the last frame
 /// (consecutive, non-overlapping blocks, so gating and integration are correct). Seeks reset it.
-pub(crate) fn feed_loudness(app: &mut FilmcraftApp) {
+pub(crate) fn feed_loudness(app: &mut StudioUltraApp) {
     if !app.playback.playing {
         return;
     }
@@ -70,7 +70,7 @@ pub(crate) fn feed_loudness(app: &mut FilmcraftApp) {
         None => true,
     };
     if fresh {
-        app.loudness = Some((filmcraft_audio_dsp::LoudnessMeter::new(sr as f64, 2), now));
+        app.loudness = Some((studioultra_audio_dsp::LoudnessMeter::new(sr as f64, 2), now));
         return;
     }
     let next = app.loudness.as_ref().map_or(now, |l| l.1);
@@ -92,14 +92,14 @@ pub(crate) fn feed_loudness(app: &mut FilmcraftApp) {
 }
 
 /// Shows the Mix meters and loudness readout.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
-    let nch = app.session.active_sequence().map(|q| filmcraft_render::mixer::width_of(q.settings.audio_master)).unwrap_or(2);
+pub(crate) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
+    let nch = app.session.active_sequence().map(|q| studioultra_render::mixer::width_of(q.settings.audio_master)).unwrap_or(2);
     let names: Vec<craft::ui::runtime::env::Label> =
-        filmcraft_audio_dsp::channels::Layout::from_channels(nch).names().iter().map(|name| (*name).into()).collect();
+        studioultra_audio_dsp::channels::Layout::from_channels(nch).names().iter().map(|name| (*name).into()).collect();
     // One bar per channel of the current Mix: levels cached at another width (a stereo pass before a
     // switch to 5.1) are cut or padded with silence.
     let silent = ChannelLevel { level: -90.0, peak: -90.0 };
-    let channels: Vec<ChannelLevel> = levels(app, filmcraft_render::mixer::MASTER.0).iter().copied().chain(std::iter::repeat(silent)).take(nch).collect();
+    let channels: Vec<ChannelLevel> = levels(app, studioultra_render::mixer::MASTER.0).iter().copied().chain(std::iter::repeat(silent)).take(nch).collect();
     let held = app.holds.meters.as_ref().and_then(|hold| hold.loudness);
     let (momentary, short_term, integrated, true_peak) = held.map_or_else(
         || {

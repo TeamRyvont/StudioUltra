@@ -1,7 +1,7 @@
 use crate::support::demo_session;
 use egui_kittest::Harness;
-use filmcraft_time::Tick;
-use filmcraft_ui_egui::{FilmcraftApp, menus};
+use studioultra_time::Tick;
+use studioultra_ui_egui::{StudioUltraApp, menus};
 use serde_json::json;
 
 #[test]
@@ -14,8 +14,8 @@ fn program_range_playback_rests_on_inclusive_out_frame() {
     session.execute("markers.markOut", json!({"time": out.0})).unwrap();
 
     let mut harness = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).with_step_dt(0.25).build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
-        FilmcraftApp::new(session, &egui::Context::default())
+        studioultra_ui_egui::framework::install_headless(&cc.egui_ctx);
+        StudioUltraApp::new(session, &egui::Context::default())
     });
     harness.step();
     let ctx = harness.ctx.clone();

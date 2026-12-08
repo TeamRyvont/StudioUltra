@@ -5,11 +5,11 @@ use std::sync::Arc;
 use craft::timeline::ui::{SlipFrame, SlipMonitor};
 use craft::ui::contract::{Props as _, Show as _};
 use egui::Rect;
-use filmcraft_project::ClipId;
-use filmcraft_time::{Tick, TimeDisplay, format_time};
+use studioultra_project::ClipId;
+use studioultra_time::{Tick, TimeDisplay, format_time};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::panels::trim_monitor::picture;
 
 /// Each picture has a separate frame-server view so newer requests replace stale ones.
@@ -17,8 +17,8 @@ const VIEWS: [u32; 4] = [3, 4, 5, 6];
 const TEXTURES: [&str; 4] = ["slip-previous", "slip-in", "slip-out", "slip-next"];
 
 /// What slipping `clip` by `delta` shows, if the preview can be worked out.
-pub fn preview(app: &FilmcraftApp, clip: ClipId, delta: Tick) -> Option<Arc<Value>> {
-    let mut shown = filmcraft_engine::slip::preview(&app.session, clip, delta).ok()?;
+pub fn preview(app: &StudioUltraApp, clip: ClipId, delta: Tick) -> Option<Arc<Value>> {
+    let mut shown = studioultra_engine::slip::preview(&app.session, clip, delta).ok()?;
     // The timeline clamps a slip drag at the media's ends (the project item's duration) before it reaches the engine, so
     // the engine's `atLimit` (the request was held back) never fires. The slip is at its limit when the dragged clip's
     // source range reaches an end of its media, as the engine bounds it: a subclip that restricts trims ends at its
@@ -29,8 +29,8 @@ pub fn preview(app: &FilmcraftApp, clip: ClipId, delta: Tick) -> Option<Arc<Valu
         let item = seq.and_then(|q| q.find_item(clip)).map(|(_, it)| it.item);
         let range = shown["clips"].as_array().and_then(|all| all.iter().find(|c| c["clip"].as_u64() == Some(clip.0)));
         if let (Some(item), Some(range)) = (item, range) {
-            let start = filmcraft_engine::media_start(&app.session.project, item);
-            let end = filmcraft_engine::media_duration(&app.session.project, &app.session.media, item);
+            let start = studioultra_engine::media_start(&app.session.project, item);
+            let end = studioultra_engine::media_duration(&app.session.project, &app.session.media, item);
             let source_in = Tick(range["sourceIn"].as_i64().unwrap_or(0));
             let source_out = Tick(range["sourceOut"].as_i64().unwrap_or(0));
             let held = if delta > Tick::ZERO { end.is_some_and(|end| end.saturating_sub(source_out) < frame) } else { source_in.saturating_sub(start) < frame };
@@ -42,18 +42,18 @@ pub fn preview(app: &FilmcraftApp, clip: ClipId, delta: Tick) -> Option<Arc<Valu
     Some(Arc::new(shown))
 }
 
-fn current(app: &FilmcraftApp) -> Option<Arc<Value>> {
+fn current(app: &StudioUltraApp) -> Option<Arc<Value>> {
     // a slip of a sequence that is no longer active shows nothing
     app.tl.preview.slip().filter(|_| app.tl.preview.is_of(app.session.state.active_sequence)).cloned()
 }
 
 /// True while a Slip drag replaces the Program monitor with the Slip Monitor.
-pub fn active(app: &FilmcraftApp) -> bool {
+pub fn active(app: &StudioUltraApp) -> bool {
     current(app).is_some()
 }
 
 /// The slip offset as a signed sequence timecode (`+00:00:05:20`).
-pub fn offset_timecode(app: &FilmcraftApp, info: &Value) -> String {
+pub fn offset_timecode(app: &StudioUltraApp, info: &Value) -> String {
     let n = info["offsetFrames"].as_i64().unwrap_or(0);
     let (rate, df) = app.session.active_sequence().map(|q| (q.settings.frame_rate, q.settings.drop_frame)).unwrap_or_default();
     let tc = format_time(rate.tick_of(n.saturating_abs()), rate, df, TimeDisplay::Timecode, 48000);
@@ -61,7 +61,7 @@ pub fn offset_timecode(app: &FilmcraftApp, info: &Value) -> String {
 }
 
 /// Show the Slip Monitor in the Program monitor's rectangle.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     let Some(info) = current(app) else { return };
     let sides = [&info["previous"], &info["in"], &info["out"], &info["next"]];
     let frames = std::array::from_fn::<_, 4, _>(|i| {

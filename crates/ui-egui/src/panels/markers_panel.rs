@@ -1,7 +1,7 @@
 //! Search and selection are view state; mutations dispatch atomic owner-scoped commands.
 use super::labels;
 use super::marker_properties::Owner;
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use craft::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
 use craft::theme::variant::Tone;
 use craft::ui::buttons::Button;
@@ -17,7 +17,7 @@ use craft::ui::style::DataColor;
 use craft::ui::style::TypeRole;
 use craft::ui::text::TextField;
 use egui::{Color32, Rect};
-use filmcraft_project::{Label, Marker};
+use studioultra_project::{Label, Marker};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::borrow::Cow;
@@ -60,7 +60,7 @@ impl DisplayOrder<u64> for Rows<'_> {
 
 impl ItemSource<u64> for Rows<'_> {}
 
-fn seek(app: &mut FilmcraftApp, source: bool, start: filmcraft_time::Tick) {
+fn seek(app: &mut StudioUltraApp, source: bool, start: studioultra_time::Tick) {
     if source {
         if let Err(e) = app.session.execute("source.setPlayhead", json!({"time":start.0})) {
             app.ui.status = e.to_string();
@@ -70,7 +70,7 @@ fn seek(app: &mut FilmcraftApp, source: bool, start: filmcraft_time::Tick) {
     }
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     use craft::ui::contract::Pad;
     use craft::ui::layout_components::Stack;
 
@@ -78,7 +78,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     Stack::new().fill().pad(Pad::Regular).show_at(ui, rect, |ui, _| panel_body(app, ui));
 }
 
-fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn panel_body(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     let mut state = std::mem::take(&mut app.ui.markers_panel);
     let ctx = ui.ctx().clone();
     ui.horizontal_wrapped(|ui| {
@@ -195,16 +195,16 @@ fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     }
     let source = Rows { shown: &shown };
     let label_prefs = &app.session.prefs.labels;
-    let time = |tick| filmcraft_time::format_time(tick, rate, drop, filmcraft_time::TimeDisplay::Timecode, 48000);
+    let time = |tick| studioultra_time::format_time(tick, rate, drop, studioultra_time::TimeDisplay::Timecode, 48000);
     let out =
         List::<u64>::new(tl!("Markers")).selection(Bind::bound(&mut state.selection)).automation_key("markers.list").show_items(ui, &source, &mut |_, icx| {
             let m = shown[icx.at];
             let name = if m.name.is_empty() { tl!("Marker") } else { &m.name };
             let mut line = time(m.start);
-            if m.duration > filmcraft_time::Tick::ZERO {
+            if m.duration > studioultra_time::Tick::ZERO {
                 line.push_str(&format!("  ({})", time(m.duration)));
             }
-            if m.kind == filmcraft_project::MarkerKind::Chapter {
+            if m.kind == studioultra_project::MarkerKind::Chapter {
                 line.push_str("  ");
                 line.push_str(tl!("Chapter"));
             }
@@ -272,7 +272,7 @@ fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     app.ui.markers_panel = state;
 }
 
-fn bulk(app: &mut FilmcraftApp, owner: Owner, ids: &std::collections::BTreeSet<u64>, command: &str, color: Option<&str>) {
+fn bulk(app: &mut StudioUltraApp, owner: Owner, ids: &std::collections::BTreeSet<u64>, command: &str, color: Option<&str>) {
     let mut p = owner.params();
     p["markers"] = json!(ids);
     if let Some(color) = color {

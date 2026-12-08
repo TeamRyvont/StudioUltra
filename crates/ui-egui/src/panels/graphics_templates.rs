@@ -2,7 +2,7 @@
 //! sections of the Edit tab, and the Export As Motion Graphics Template, Install Motion Graphics
 //! Template and Replace Fonts in Projects dialogs (M10.7).
 //!
-//! The library lists the built-in templates (original FilmCraft designs) and the user's
+//! The library lists the built-in templates (original Studio Ultra designs) and the user's
 //! `.fcgt` templates with thumbnails rendered by the engine, a search field and a category
 //! filter. Click selects, double-click (or Apply) places the template at the playhead, dragging a
 //! card onto the timeline places it there. Everything runs engine commands
@@ -38,15 +38,15 @@ use craft::ui::tabs::{Tab, TabKind, TabStrip};
 use craft::ui::text::{FieldLook, NumberField, TextField};
 use craft::ui::value_drag::Slider;
 use egui::Rect;
-use filmcraft_engine::graphic_templates::{self, LibraryEntry, thumbnail_cached};
-use filmcraft_project::graphic::{self, layer_display_name, layer_indices};
-use filmcraft_project::gtemplate::ControlKind;
-use filmcraft_project::{ClipId, ParamValue, RollMode, TrackItem};
-use filmcraft_time::Tick;
+use studioultra_engine::graphic_templates::{self, LibraryEntry, thumbnail_cached};
+use studioultra_project::graphic::{self, layer_display_name, layer_indices};
+use studioultra_project::gtemplate::ControlKind;
+use studioultra_project::{ClipId, ParamValue, RollMode, TrackItem};
+use studioultra_time::Tick;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// Frontend state (`UiState::gfx_templates`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -130,7 +130,7 @@ impl DisplayOrder<usize> for TemplateTabs {
 impl ItemSource<usize> for TemplateTabs {}
 
 /// The Essential Graphics panel: Browse and Edit tabs.
-pub fn essential_graphics(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn essential_graphics(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     app.template_watch.set(graphic_templates::user_templates_dir(&app.session).map(|path| ((), path)));
     if !app.template_watch.take_changes().is_empty() {
         graphic_templates::library_changed(&mut app.session);
@@ -175,7 +175,7 @@ pub fn essential_graphics(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect)
     });
 }
 
-fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn browse(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     let (revision, library) = graphic_templates::shared_library(&mut app.session);
     let mut categories: Vec<String> = library.iter().map(|entry| entry.template.category.clone()).collect();
     categories.sort();
@@ -268,12 +268,12 @@ fn clip_merge_key(clip: ClipId, suffix: &str) -> String {
 }
 
 /// Whether the Edit-tab section stored under `key` in `collapsed_fx` is open.
-fn section_open(app: &FilmcraftApp, key: &str) -> bool {
+fn section_open(app: &StudioUltraApp, key: &str) -> bool {
     !app.ui.collapsed_fx.iter().any(|item| item == key)
 }
 
 /// Stores the open state a `Section` left in `open` back into `collapsed_fx`.
-fn section_sync(app: &mut FilmcraftApp, key: String, open: bool) {
+fn section_sync(app: &mut StudioUltraApp, key: String, open: bool) {
     if open {
         app.ui.collapsed_fx.retain(|item| item != &key);
     } else if !app.ui.collapsed_fx.contains(&key) {
@@ -283,7 +283,7 @@ fn section_sync(app: &mut FilmcraftApp, key: String, open: bool) {
 
 /// The "Template Properties" section of Essential Graphics ▸ Edit. Returns whether the graphic
 /// has a template.
-pub(crate) fn template_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, mt: Tick) -> bool {
+pub(crate) fn template_controls(app: &mut StudioUltraApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, mt: Tick) -> bool {
     let Some(link) = it.graphic.as_ref().and_then(|meta| meta.template.as_ref()) else { return false };
     let section_key = "gfx:Template Properties".to_string();
     let mut open = section_open(app, &section_key);
@@ -296,7 +296,7 @@ pub(crate) fn template_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip:
                 Text::new(tlf!("Template: {name}", name = link.name)).role(craft::ui::style::TypeRole::Caption).shade(Shade::Faint).show(ui);
                 for control in &link.controls {
                     let Some(effect) =
-                        it.effects.iter().find(|effect| graphic::is_layer(effect) && filmcraft_project::gtemplate::layer_uid(effect) == control.layer)
+                        it.effects.iter().find(|effect| graphic::is_layer(effect) && studioultra_project::gtemplate::layer_uid(effect) == control.layer)
                     else {
                         continue;
                     };
@@ -416,7 +416,7 @@ pub(crate) fn template_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip:
 }
 
 /// The "Responsive Design - Time" section of Essential Graphics ▸ Edit.
-pub(crate) fn responsive_time(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem) {
+pub(crate) fn responsive_time(app: &mut StudioUltraApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem) {
     let key = "gfx:Responsive Design - Time".to_owned();
     let mut open = section_open(app, &key);
     let meta = it.graphic.as_deref().cloned().unwrap_or_default();
@@ -496,7 +496,7 @@ pub(crate) fn responsive_time(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: C
 
 /// One frame-count `NumberField` of the Responsive Design - Time section: `group` is `time` (intro,
 /// outro) or `roll`, and picks the command that stores it; `slot` is `(group, name)`.
-fn frame_field(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, merge: &str, slot: (&str, &str), label: &str, frames: f64) {
+fn frame_field(app: &mut StudioUltraApp, ui: &mut egui::Ui, clip: ClipId, merge: &str, slot: (&str, &str), label: &str, frames: f64) {
     let (group, name) = slot;
     let mut value = Some(frames);
     let row = Field::new(label.to_string()).show(ui, |ui, _| {
@@ -522,16 +522,16 @@ fn frame_field(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, merge: &
 }
 
 /// The "Responsive Design - Position" section of Essential Graphics ▸ Edit.
-pub(crate) fn responsive_position(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, layer: usize) {
+pub(crate) fn responsive_position(app: &mut StudioUltraApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, layer: usize) {
     let indices = layer_indices(&it.effects);
     let Some(&effect) = indices.get(layer) else { return };
     let pin = it.effects[effect].layer.as_ref().and_then(|data| data.pin.clone());
     let target = match pin.as_ref().map(|pin| pin.to) {
         None => "none".to_string(),
-        Some(filmcraft_project::PinTarget::Frame) => "frame".to_string(),
-        Some(filmcraft_project::PinTarget::Layer(uid)) => indices
+        Some(studioultra_project::PinTarget::Frame) => "frame".to_string(),
+        Some(studioultra_project::PinTarget::Layer(uid)) => indices
             .iter()
-            .position(|&index| filmcraft_project::gtemplate::layer_uid(&it.effects[index]) == uid)
+            .position(|&index| studioultra_project::gtemplate::layer_uid(&it.effects[index]) == uid)
             .map(|index| index.to_string())
             .unwrap_or_else(|| "none".to_string()),
     };

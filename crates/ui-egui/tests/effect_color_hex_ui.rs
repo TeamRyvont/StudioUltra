@@ -2,7 +2,7 @@
 //!
 //! Driven headless through the control channel, like the other UI tests.
 
-use filmcraft_project::ClipId;
+use studioultra_project::ClipId;
 use serde_json::json;
 #[path = "it/support.rs"]
 mod support;

@@ -7,10 +7,10 @@ use craft::timeline::ui::ClipFace;
 use craft::ui::primitives::ContentPainterCx;
 use egui::{Align2, Color32, FontId, Rect, Shape, pos2, vec2};
 
-use filmcraft_project::TrackItem;
-use filmcraft_time::Tick;
+use studioultra_project::TrackItem;
+use studioultra_time::Tick;
 
-use super::{FilmcraftApp, ItemId, PeakKey};
+use super::{StudioUltraApp, ItemId, PeakKey};
 
 /// A job queue on the context host's job runner, built by the pump (`ready`) because the painter, which only submits
 /// through `&self`, has no `&mut` to build it with. A job repaints through its own [`Repaint`], so no context is kept.
@@ -120,12 +120,12 @@ impl PeakCache {
 
     /// The peaks of audio stream `stream` of `item`, submitting the job that makes them when none shows or runs. `ctx`
     /// is what a finished job wakes.
-    pub(super) fn request(&self, app: &FilmcraftApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
+    pub(super) fn request(&self, app: &StudioUltraApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
         self.peaks_for(app, ctx, item, stream).map(|p| p.list.clone())
     }
 
     /// [`request`](Self::request) with the list's largest peak, for the painter.
-    pub(super) fn peaks_for(&self, app: &FilmcraftApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<&Peaks> {
+    pub(super) fn peaks_for(&self, app: &StudioUltraApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<&Peaks> {
         if app.session.project.sequence(item).is_some() {
             return self.request_sequence(app, ctx, item);
         }
@@ -150,7 +150,7 @@ impl PeakCache {
 
     /// Peaks of a nested sequence's mix, in the same form as a media item's. They are mixed in the background, and again
     /// whenever the sequence's sound changes; until the new ones are ready the old ones stay on show.
-    fn request_sequence(&self, app: &FilmcraftApp, ctx: Option<&egui::Context>, item: ItemId) -> Option<&Peaks> {
+    fn request_sequence(&self, app: &StudioUltraApp, ctx: Option<&egui::Context>, item: ItemId) -> Option<&Peaks> {
         let revision = app.session.revision;
         let content = {
             let mut seen = self.seen.lock().unwrap_or_else(|e| e.into_inner());
@@ -181,7 +181,7 @@ impl PeakCache {
             let sr = seq.settings.sample_rate.max(1);
             let samples = seq.duration().to_units_floor(i64::from(sr)).max(0);
             let list = grid_peaks(sr, samples, |start, n| {
-                let buf = filmcraft_render::audio::mix_sequence(&project, seq, start, n, &provider);
+                let buf = studioultra_render::audio::mix_sequence(&project, seq, start, n, &provider);
                 buf.channels.into_iter().next()
             })?;
             Some(Made { list, from: Some(content) })
@@ -191,7 +191,7 @@ impl PeakCache {
 }
 
 /// Takes the finished peak jobs into the cache; once per pass before the Timeline is shown (`clips::pump`).
-pub(super) fn pump_peaks(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(super) fn pump_peaks(app: &mut StudioUltraApp, ctx: &egui::Context) {
     let PeakCache { shown, made_from, lane, .. } = &mut app.tl.peaks;
     let Some(queue) = lane.ready(ctx) else { return };
     // without threads (wasm32) the queue runs nothing by itself: one job a pass
@@ -266,15 +266,15 @@ pub(super) fn paint(cx: &ContentPainterCx<'_>, face: &ClipFace, visible: Rect, i
 pub(super) fn waveform_display_gain(source_peak: f32, clip_gain_db: f64) -> f32 {
     const MAX_BOOST: f32 = 3.981_072; // +12 dB
     let boost = (1.0 / source_peak.max(1e-9)).min(MAX_BOOST);
-    filmcraft_render::audio::db_to_gain(clip_gain_db) * boost
+    studioultra_render::audio::db_to_gain(clip_gain_db) * boost
 }
 
 /// A key that changes when the sound of sequence `item` does: its audio segments (clips,
-/// transitions, mixer state; see `filmcraft_render::preview::audio_segments`) and its length.
-fn sequence_audio_key(project: &filmcraft_project::Project, item: ItemId) -> u64 {
+/// transitions, mixer state; see `studioultra_render::preview::audio_segments`) and its length.
+fn sequence_audio_key(project: &studioultra_project::Project, item: ItemId) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    for seg in filmcraft_render::preview::audio_segments(project, item) {
+    for seg in studioultra_render::preview::audio_segments(project, item) {
         (seg.first_sample, seg.samples, seg.hash).hash(&mut h);
     }
     project.sequence(item).map(|q| (q.duration().0, q.settings.sample_rate)).hash(&mut h);
@@ -319,7 +319,7 @@ fn grid_peaks(sr: u32, samples: i64, mut read: impl FnMut(i64, usize) -> Option<
 }
 
 /// Min/max peaks (one per 256 samples at 48 kHz) of audio stream `stream` of `src`, `dur` long.
-pub(super) fn source_peaks(src: &dyn filmcraft_media::MediaSource, stream: usize, dur: Tick) -> Vec<(f32, f32)> {
+pub(super) fn source_peaks(src: &dyn studioultra_media::MediaSource, stream: usize, dur: Tick) -> Vec<(f32, f32)> {
     let sr = 48_000u32;
     // clamp in i64 before narrowing, and saturate so the limit itself fits a 32-bit usize
     let total = dur.to_units_floor(sr as i64).max(0).min(MAX_PEAKS.saturating_mul(256) as i64) as usize;
@@ -346,7 +346,7 @@ pub(super) fn source_peaks(src: &dyn filmcraft_media::MediaSource, stream: usize
 /// Waveform peaks of audio stream `stream` of `item` (a clip's `audio_stream`), submitting the job that makes them when
 /// none shows or runs, for a panel other than the Timeline (the monitors' waveforms). It pumps the peak queue first, as
 /// the Timeline does before it draws: with the Timeline hidden nothing else builds the queue or takes its results.
-pub(crate) fn request_peaks(app: &mut FilmcraftApp, ctx: &egui::Context, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
+pub(crate) fn request_peaks(app: &mut StudioUltraApp, ctx: &egui::Context, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
     pump_peaks(app, ctx);
     app.tl.peaks.request(app, Some(ctx), item, stream)
 }
@@ -354,9 +354,9 @@ pub(crate) fn request_peaks(app: &mut FilmcraftApp, ctx: &egui::Context, item: I
 #[cfg(test)]
 mod tests {
     use super::*;
-    use filmcraft_media::Generator;
-    use filmcraft_media::generators::GeneratorSource;
-    use filmcraft_time::{FrameRate, TICKS_PER_SECOND};
+    use studioultra_media::Generator;
+    use studioultra_media::generators::GeneratorSource;
+    use studioultra_time::{FrameRate, TICKS_PER_SECOND};
 
     #[test]
     fn a_source_claiming_an_absurd_duration_does_not_size_the_peak_buffer() {
@@ -366,32 +366,32 @@ mod tests {
     }
 
     /// A source whose audio streams are different constants (0.1 for stream 0, 0.5 for stream 1).
-    struct TwoStreams(filmcraft_media::MediaInfo);
+    struct TwoStreams(studioultra_media::MediaInfo);
 
-    impl filmcraft_media::MediaSource for TwoStreams {
-        fn info(&self) -> &filmcraft_media::MediaInfo {
+    impl studioultra_media::MediaSource for TwoStreams {
+        fn info(&self) -> &studioultra_media::MediaInfo {
             &self.0
         }
-        fn video_frame(&self, _req: filmcraft_media::FrameRequest) -> filmcraft_media::Result<Arc<filmcraft_frame::VideoFrame>> {
-            Err(filmcraft_media::MediaError::NoStream("video"))
+        fn video_frame(&self, _req: studioultra_media::FrameRequest) -> studioultra_media::Result<Arc<studioultra_frame::VideoFrame>> {
+            Err(studioultra_media::MediaError::NoStream("video"))
         }
-        fn audio(&self, _start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
-            Ok(filmcraft_frame::AudioBuffer { sample_rate, channels: vec![vec![0.1; frames]] })
+        fn audio(&self, _start: i64, frames: usize, sample_rate: u32) -> studioultra_media::Result<studioultra_frame::AudioBuffer> {
+            Ok(studioultra_frame::AudioBuffer { sample_rate, channels: vec![vec![0.1; frames]] })
         }
-        fn audio_stream(&self, stream: usize, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+        fn audio_stream(&self, stream: usize, start: i64, frames: usize, sample_rate: u32) -> studioultra_media::Result<studioultra_frame::AudioBuffer> {
             match stream {
                 0 => self.audio(start, frames, sample_rate),
-                1 => Ok(filmcraft_frame::AudioBuffer { sample_rate, channels: vec![vec![0.5; frames]] }),
-                _ => Err(filmcraft_media::MediaError::NoStream("audio")),
+                1 => Ok(studioultra_frame::AudioBuffer { sample_rate, channels: vec![vec![0.5; frames]] }),
+                _ => Err(studioultra_media::MediaError::NoStream("audio")),
             }
         }
     }
 
     #[test]
     fn each_audio_stream_gets_its_own_waveform_peaks() {
-        let info = filmcraft_media::MediaInfo {
+        let info = studioultra_media::MediaInfo {
             name: "two.mkv".into(),
-            kind: filmcraft_media::MediaKind::Movie,
+            kind: studioultra_media::MediaKind::Movie,
             duration: Tick(TICKS_PER_SECOND),
             video: None,
             audio_streams: Vec::new(),
@@ -414,7 +414,7 @@ mod tests {
     fn forget_drops_a_finished_result_not_yet_taken() {
         let ctx = egui::Context::default();
         // jobs run as they are submitted, so both have finished before the forget
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "FilmCraft", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "studioultra", name: "Studio Ultra", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let mut cache = PeakCache::default();
@@ -452,7 +452,7 @@ mod tests {
 
     #[test]
     fn a_nested_sequences_peak_key_changes_with_its_sound_and_not_without() {
-        let mut s = filmcraft_engine::Session::default();
+        let mut s = studioultra_engine::Session::default();
         s.execute("file.openDemoProject", serde_json::json!({})).unwrap();
         let seq_id = s.state.active_sequence.expect("the demo has an active sequence");
         let before = sequence_audio_key(&s.project, seq_id);

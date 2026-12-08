@@ -1,6 +1,6 @@
 name: Nightly build check
 
-# Builds the unsigned FilmCraft Nightly for all three platforms on hosted runners and checks the
+# Builds the unsigned Studio Ultra Nightly for all three platforms on hosted runners and checks the
 # archive exactly as the Launcher unpacks it (packaging/*/nightly.sh, then the version query in
 # the Launcher's form). No secrets and no environment: the real Nightly is signed by the shared
 # release-ref signer (craft-common-actions), which calls the app's own signing scripts.
@@ -67,9 +67,9 @@ jobs:
           $sha = (git rev-parse HEAD).Trim()
           $date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
           @(
-            "FILMCRAFT_BUILD_SHA=$sha"
-            "FILMCRAFT_BUILD_DATE=$date"
-            "FILMCRAFT_VERSION=${base}-nightly.$($date.Replace('-', '')).$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT.g$($sha.Substring(0, 12))"
+            "STUDIOULTRA_BUILD_SHA=$sha"
+            "STUDIOULTRA_BUILD_DATE=$date"
+            "STUDIOULTRA_VERSION=${base}-nightly.$($date.Replace('-', '')).$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT.g$($sha.Substring(0, 12))"
           ) | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Build the unsigned Nightly ZIP
         shell: pwsh
@@ -89,8 +89,8 @@ jobs:
       - name: Keep the unsigned intermediate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: filmcraft-nightly-windows-x86_64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/filmcraft-${{ env.FILMCRAFT_VERSION }}-windows-x86_64-nightly.unsigned.zip
+          name: studioultra-nightly-windows-x86_64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/studioultra-${{ env.STUDIOULTRA_VERSION }}-windows-x86_64-nightly.unsigned.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -134,25 +134,25 @@ jobs:
           sha="$(git rev-parse HEAD)"
           date="$(date -u +%Y-%m-%d)"
           {
-            echo "FILMCRAFT_BUILD_SHA=$sha"
-            echo "FILMCRAFT_BUILD_DATE=$date"
-            echo "FILMCRAFT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
+            echo "STUDIOULTRA_BUILD_SHA=$sha"
+            echo "STUDIOULTRA_BUILD_DATE=$date"
+            echo "STUDIOULTRA_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
           } >>"$GITHUB_ENV"
       - name: Build the unsigned Nightly tar
         env:
-          FILMCRAFT_BUILD_CHANNEL: nightly-v1
+          STUDIOULTRA_BUILD_CHANNEL: nightly-v1
           CARGO_TARGET_DIR: ${{ runner.temp }}/nightly-targets
           DIST: ${{ runner.temp }}/nightly-dist
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
         run: bash packaging/linux/nightly.sh --arch x86_64
       - name: Check the archive and the version query
-        run: bash packaging/linux/nightly-check.sh --input "$RUNNER_TEMP/nightly-dist/filmcraft-$FILMCRAFT_VERSION-linux-x86_64-nightly.tar.gz"
+        run: bash packaging/linux/nightly-check.sh --input "$RUNNER_TEMP/nightly-dist/studioultra-$STUDIOULTRA_VERSION-linux-x86_64-nightly.tar.gz"
       - name: Keep the unsigned archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: filmcraft-nightly-linux-x86_64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/filmcraft-${{ env.FILMCRAFT_VERSION }}-linux-x86_64-nightly.tar.gz
+          name: studioultra-nightly-linux-x86_64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/studioultra-${{ env.STUDIOULTRA_VERSION }}-linux-x86_64-nightly.tar.gz
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -198,25 +198,25 @@ jobs:
           sha="$(git rev-parse HEAD)"
           date="$(date -u +%Y-%m-%d)"
           {
-            echo "FILMCRAFT_BUILD_SHA=$sha"
-            echo "FILMCRAFT_BUILD_DATE=$date"
-            echo "FILMCRAFT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
+            echo "STUDIOULTRA_BUILD_SHA=$sha"
+            echo "STUDIOULTRA_BUILD_DATE=$date"
+            echo "STUDIOULTRA_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
           } >>"$GITHUB_ENV"
       - name: Build the unsigned Nightly bundle
         env:
-          FILMCRAFT_BUILD_CHANNEL: nightly-v1
+          STUDIOULTRA_BUILD_CHANNEL: nightly-v1
           CARGO_TARGET_DIR: ${{ runner.temp }}/nightly-targets
           DIST: ${{ runner.temp }}/nightly-dist
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
         run: bash packaging/macos/nightly.sh --arch aarch64
       - name: Check the archive and the bundle's version
-        run: bash packaging/macos/nightly-verify.sh --expect unsigned --input "$RUNNER_TEMP/nightly-dist/filmcraft-$FILMCRAFT_VERSION-macos-aarch64-nightly.zip"
+        run: bash packaging/macos/nightly-verify.sh --expect unsigned --input "$RUNNER_TEMP/nightly-dist/studioultra-$STUDIOULTRA_VERSION-macos-aarch64-nightly.zip"
       - name: Keep the unsigned archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: filmcraft-nightly-macos-aarch64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/filmcraft-${{ env.FILMCRAFT_VERSION }}-macos-aarch64-nightly.zip
+          name: studioultra-nightly-macos-aarch64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/studioultra-${{ env.STUDIOULTRA_VERSION }}-macos-aarch64-nightly.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

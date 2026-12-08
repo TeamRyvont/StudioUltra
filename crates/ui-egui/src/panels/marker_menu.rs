@@ -2,15 +2,15 @@
 
 use craft::keymap::CommandRef;
 use craft::menu::{Item, Node};
-use filmcraft_project::Label;
+use studioultra_project::Label;
 use serde_json::json;
 
 use super::marker_properties::Owner;
 use super::{custom_colors, labels};
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// The nodes of a marker's menu (the Label submenu, Edit Marker…, Delete Marker) for `owner`, keyed under `prefix`.
-pub fn owned_nodes(app: &FilmcraftApp, marker: &filmcraft_project::Marker, owner: Owner, prefix: &str) -> Vec<Node> {
+pub fn owned_nodes(app: &StudioUltraApp, marker: &studioultra_project::Marker, owner: Owner, prefix: &str) -> Vec<Node> {
     let params = || {
         let mut p = owner.params();
         p["marker"] = json!(marker.id.0);

@@ -1,0 +1,53 @@
+[package]
+name = "studioultra"
+description = "Studio Ultra desktop app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+default-run = "studioultra"
+build = "build.rs"
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# Speech-to-text (Text panel ▸ Transcribe) with Whisper on the CPU, and model downloads.
+whisper = ["studioultra-engine/whisper", "studioultra-engine/speech-download"]
+# Natural Text to Speech voices (Kokoro-82M on the CPU, downloaded on first use).
+neural-voices = ["studioultra-engine/neural-voices"]
+
+[dependencies]
+# Agents in the open window: the agent link and the Ryvont Launcher's switch (`automation-agents`).
+craft = { workspace = true, features = ["ui-app", "automation", "automation-agents", "control-protocol", "dialogs", "gpu-startup", "platform-clipboard-system", "font-catalog", "update", "nightly"] }
+studioultra-engine = { workspace = true }
+studioultra-export = { workspace = true }
+# The durable no-follow session record (nightly_session.rs).
+studioultra-format = { workspace = true }
+studioultra-project = { workspace = true }
+studioultra-render = { workspace = true }
+studioultra-time = { workspace = true }
+studioultra-gpu = { workspace = true }
+studioultra-ui-egui = { workspace = true }
+studioultra-platform = { workspace = true }
+# process_identity.rs's identity error; the workspace's own thiserror.
+thiserror = { workspace = true }
+egui = { workspace = true }
+eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard", "wayland", "x11"] }
+serde_json = { workspace = true }
+log = { workspace = true }
+rfd = { workspace = true }
+cpal = "0.16"
+chrono = { workspace = true, features = ["clock"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSProcessInfo", "NSString", "NSArray"] }
+
+# Icon + VERSIONINFO for studioultra.exe (build.rs); only needed when building on Windows.
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[target.'cfg(windows)'.dependencies]
+# process_identity.rs: the explicit AppUserModelID a nightly install needs for its own taskbar
+# identity, separate from stable (MIT).
+winsafe = { version = "0.0.29", features = ["user", "shell"] }

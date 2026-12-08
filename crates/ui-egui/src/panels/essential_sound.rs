@@ -21,12 +21,12 @@ use craft::ui::tabs::{Tab, TabKind, TabStrip};
 use craft::ui::text::NumberLook;
 use craft::ui::text::{FieldLook, NumberField};
 use craft::ui::value_drag::Slider;
-use filmcraft_project::TrackItem;
-use filmcraft_project::essential::{self as es, AudioType, EssentialSound, Section, Slot};
+use studioultra_project::TrackItem;
+use studioultra_project::essential::{self as es, AudioType, EssentialSound, Section, Slot};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// The unit a slider shows: a kind the framework knows, or plain text for a quantity it has no kind for.
 #[derive(Clone, Copy)]
@@ -164,12 +164,12 @@ fn choice(ui: &mut egui::Ui, actions: &Actions, key: &str, value: u32, entries: 
 }
 
 /// Shows the Essential Sound panel for the selected audio clips.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
-    let ids = filmcraft_engine::essential_sound::targets(&app.session, &Value::Null);
+pub(crate) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
+    let ids = studioultra_engine::essential_sound::targets(&app.session, &Value::Null);
     let clips: Vec<u64> = ids.iter().map(|id| id.0).collect();
     let items: Vec<TrackItem> =
         app.session.active_sequence().map(|seq| ids.iter().filter_map(|id| seq.find_item(*id).map(|(_, item)| item.clone())).collect()).unwrap_or_default();
-    let presets = filmcraft_engine::essential_sound::presets(&app.session);
+    let presets = studioultra_engine::essential_sound::presets(&app.session);
     let typed = items.first().and_then(|item| item.essential.clone());
     let same_type = items.iter().all(|item| item.essential.as_ref().map(|s| s.kind) == typed.as_ref().map(|s| s.kind));
     let tab = usize::from(app.ui.essential_sound_tab != "Browse");

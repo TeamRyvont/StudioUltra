@@ -9,10 +9,10 @@ use craft::timeline::ui::{LineOwner, line_part_owner};
 use craft::timeline::{ClipEdge, TrimKind};
 use craft::ui::runtime::pointer::{press_winner_at, shapes_at};
 use egui::Pos2;
-use filmcraft_project::ClipId;
+use studioultra_project::ClipId;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// The protocol's name of a trim kind; `None` for the kinds a press at an edge never starts.
 fn kind_name(kind: TrimKind) -> Option<&'static str> {
@@ -38,7 +38,7 @@ fn edge_name(edge: ClipEdge) -> &'static str {
 /// tool with `mods` starts at a clip's edge (null when it would not trim), or `volume` on a clip's
 /// volume line. A transition's span and its cut answer `transition`, with the edge its end zones resize.
 /// Before the first shown pass, and off the shown parts and rows, it answers `none`.
-pub(crate) fn hit_json(app: &FilmcraftApp, ctx: &egui::Context, pos: Pos2, mods: egui::Modifiers) -> Value {
+pub(crate) fn hit_json(app: &StudioUltraApp, ctx: &egui::Context, pos: Pos2, mods: egui::Modifiers) -> Value {
     let none = json!({"hit": "none"});
     if !app.tl.lays_out(app.session.state.active_sequence) {
         return none;
@@ -134,7 +134,7 @@ pub(crate) fn hit_json(app: &FilmcraftApp, ctx: &egui::Context, pos: Pos2, mods:
 }
 
 /// Screen point of a clip (centre, or its in/out edge).
-pub(crate) fn locate(app: &FilmcraftApp, clip: u64, edge: Option<&str>) -> Option<(f32, f32)> {
+pub(crate) fn locate(app: &StudioUltraApp, clip: u64, edge: Option<&str>) -> Option<(f32, f32)> {
     if !app.tl.lays_out(app.session.state.active_sequence) {
         return None;
     }

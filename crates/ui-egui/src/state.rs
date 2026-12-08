@@ -221,7 +221,7 @@ pub struct TimelineView {
 
 /// The view of a timeline nothing was saved for: the start, at 40 points a second.
 fn time_default() -> craft::timeline::TimeView {
-    craft::timeline::TimeView::new(filmcraft_time::Tick::ZERO, 40.0)
+    craft::timeline::TimeView::new(studioultra_time::Tick::ZERO, 40.0)
 }
 
 /// Production's thumbnail default, which is not the framework's.
@@ -278,7 +278,7 @@ impl DisplayMode {
 }
 
 /// Monitor guide (frame pixels): `vertical` = a line at x = `position`.
-pub type Guide = filmcraft_engine::autosave::Guide;
+pub type Guide = studioultra_engine::autosave::Guide;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -379,9 +379,9 @@ pub struct RangeDraft {
     /// What the drag grabbed.
     pub grab: craft::timeline::ui::RangeGrab,
     /// The range when the drag began.
-    pub original: filmcraft_time::TimeRange,
+    pub original: studioultra_time::TimeRange,
     /// The range the drag previews now.
-    pub preview: filmcraft_time::TimeRange,
+    pub preview: studioultra_time::TimeRange,
     /// Bumped on each change of `preview`.
     pub revision: u64,
 }
@@ -405,7 +405,7 @@ pub struct KeyframeRef {
     pub param: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mask: Option<usize>,
-    pub time: filmcraft_time::Tick,
+    pub time: studioultra_time::Tick,
 }
 
 /// The Color Grading panel's session state, never saved.
@@ -414,14 +414,14 @@ pub struct LumetriView {
     /// The curve channel shown: an index into the curve channels, 0..=3.
     pub curve_channel: usize,
     /// The reference the match compares against.
-    pub match_reference: filmcraft_time::Tick,
+    pub match_reference: studioultra_time::Tick,
     /// Whether face detection is on.
     pub face_detection: bool,
 }
 
 impl Default for LumetriView {
     fn default() -> Self {
-        Self { curve_channel: 0, match_reference: filmcraft_time::Tick::ZERO, face_detection: true }
+        Self { curve_channel: 0, match_reference: studioultra_time::Tick::ZERO, face_detection: true }
     }
 }
 
@@ -538,10 +538,10 @@ pub struct UiState {
     #[serde(default)]
     pub effect_controls_split: f32,
     pub show_menu_bar: bool,
-    /// The header bar (Home, Import, Edit, Export, workspaces). An app that embeds FilmCraft can hide it.
+    /// The header bar (Home, Import, Edit, Export, workspaces). An app that embeds Studio Ultra can hide it.
     #[serde(default = "shown")]
     pub show_header: bool,
-    /// The status bar (hints, messages, job progress). An app that embeds FilmCraft can hide it.
+    /// The status bar (hints, messages, job progress). An app that embeds Studio Ultra can hide it.
     #[serde(default = "shown")]
     pub show_status_bar: bool,
     pub dark: bool,
@@ -593,10 +593,10 @@ pub struct UiState {
     /// The document (`Session::document_epoch`) and sequence `transcript_sel` indexes words of: another sequence
     /// shown drops it (`text::transcript::selection`).
     #[serde(skip)]
-    pub transcript_sel_of: Option<(u64, Option<filmcraft_project::ItemId>)>,
+    pub transcript_sel_of: Option<(u64, Option<studioultra_project::ItemId>)>,
     /// Effect Controls: the keyframe drag in progress, as a time offset.
     #[serde(skip)]
-    pub key_drag: filmcraft_time::Tick,
+    pub key_drag: studioultra_time::Tick,
     /// Effect Controls: the graph editor's value range per panel.
     #[serde(skip)]
     pub graph_ranges: std::collections::HashMap<String, craft::timeline::ui::GraphRange>,
@@ -608,10 +608,10 @@ pub struct UiState {
     pub lumetri: LumetriView,
     /// Text panel ▸ Captions: the caption track the panel follows.
     #[serde(skip)]
-    pub caption_track: Option<filmcraft_project::TrackId>,
+    pub caption_track: Option<studioultra_project::TrackId>,
     /// Text panel ▸ Captions: the caption clip the panel last followed.
     #[serde(skip)]
-    pub caption_followed: Option<filmcraft_project::ClipId>,
+    pub caption_followed: Option<studioultra_project::ClipId>,
     /// Essential Graphics ▸ Browse: the search text.
     #[serde(skip)]
     pub graphics_search: String,
@@ -783,7 +783,7 @@ impl Default for UiState {
             caption_search: String::new(),
             transcript_sel: None,
             transcript_sel_of: None,
-            key_drag: filmcraft_time::Tick::ZERO,
+            key_drag: studioultra_time::Tick::ZERO,
             graph_ranges: Default::default(),
             mask_vertices: Default::default(),
             lumetri: LumetriView::default(),
@@ -845,7 +845,7 @@ pub struct SavePresetDraft {
 /// The Sequence Settings dialog (Sequence ▸ Sequence Settings…), filled from the active sequence
 /// when it opens (`panels::sequence_settings::open`). `tab`: `general`, `color` or `vr`; the
 /// timebase is `fps_num`/`fps_den`; `mix`: `Stereo`, `Mono`, `5.1` or `Adaptive`; `working_space`:
-/// a [`filmcraft_color::WorkingSpace`] id. `scale_motion` is "Scale motion effects proportionally
+/// a [`studioultra_color::WorkingSpace`] id. `scale_motion` is "Scale motion effects proportionally
 /// when changing frame size", on by default as in Premiere.
 // Kept for readers not yet migrated: state::SequenceSettingsDraft; remove when they migrate
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -868,14 +868,14 @@ pub struct SequenceSettingsDraft {
     pub scale_motion: bool,
     pub drop_frame: bool,
     /// Video Display Format: Timecode, Feet + Frames 35mm / 16mm or Frames.
-    pub display: filmcraft_time::TimeDisplay,
+    pub display: studioultra_time::TimeDisplay,
     pub mix: String,
     pub sample_rate: u32,
     pub max_render_quality: bool,
     pub working_space: String,
     pub wide_gamut: bool,
     pub auto_tone_map: bool,
-    /// A [`filmcraft_color::HlgSdr`] id.
+    /// A [`studioultra_color::HlgSdr`] id.
     pub hlg_sdr: String,
 }
 
@@ -895,7 +895,7 @@ impl Default for SequenceSettingsDraft {
             height: 1080,
             scale_motion: true,
             drop_frame: false,
-            display: filmcraft_time::TimeDisplay::Timecode,
+            display: studioultra_time::TimeDisplay::Timecode,
             mix: "Stereo".into(),
             sample_rate: 48_000,
             max_render_quality: false,

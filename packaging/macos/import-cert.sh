@@ -18,8 +18,8 @@ if [[ -z "${APPLE_CERTIFICATE:-}" ]]; then
 fi
 
 TMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-KEYCHAIN="$TMP/filmcraft-signing.keychain-db"
-CERT="$(mktemp "$TMP/filmcraft-signing.XXXXXX.p12")"
+KEYCHAIN="$TMP/studioultra-signing.keychain-db"
+CERT="$(mktemp "$TMP/studioultra-signing.XXXXXX.p12")"
 KC_PASS="${KEYCHAIN_PASSWORD:-$(openssl rand -hex 24)}"
 
 trap 'rm -f "$CERT"' EXIT

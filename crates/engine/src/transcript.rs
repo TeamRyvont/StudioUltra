@@ -1,7 +1,7 @@
 //! Text-based editing commands (`transcript.*`): the Text panel ▸ Transcript tab.
 //!
 //! Transcripts belong to media items (`Project::transcripts`, media time); the sequence transcript
-//! is derived from them ([`filmcraft_edit::transcript::sequence_words`]). Words of the sequence
+//! is derived from them ([`studioultra_edit::transcript::sequence_words`]). Words of the sequence
 //! transcript are addressed by index (`from`, `to`, inclusive), as `transcript.inspect` lists them.
 //!
 //! Speech recognition goes through a [`Transcriber`]: [`Session::transcriber`] when a host or a
@@ -19,11 +19,11 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use filmcraft_edit as edit;
-use filmcraft_edit::transcript::{self as tx, CaptionRules, SeqWord};
-use filmcraft_project::{CaptionFormat, CaptionTrack, ClipId, ItemId, ItemKind, Project, TrackId, Transcript};
-use filmcraft_speech::{Options, SpeechError, Transcriber};
-use filmcraft_time::{TICKS_PER_SECOND, Tick, TimeRange};
+use studioultra_edit as edit;
+use studioultra_edit::transcript::{self as tx, CaptionRules, SeqWord};
+use studioultra_project::{CaptionFormat, CaptionTrack, ClipId, ItemId, ItemKind, Project, TrackId, Transcript};
+use studioultra_speech::{Options, SpeechError, Transcriber};
+use studioultra_time::{TICKS_PER_SECOND, Tick, TimeRange};
 
 use crate::commands::{CommandSpec, always, bad, bool_p, f64_p, has_seq, str_p, u64_p};
 use crate::{EngineError, Result, Session};
@@ -42,7 +42,7 @@ pub fn models_dir() -> Option<std::path::PathBuf> {
 
 /// Whether this build can transcribe with Whisper (feature `whisper`).
 pub fn speech_available() -> bool {
-    filmcraft_speech::available()
+    studioultra_speech::available()
 }
 
 /// The words of the active sequence's transcript. Clips of a subclip read the transcript of the
@@ -131,10 +131,10 @@ fn decode_audio(s: &Session, item: ItemId, dur: Tick) -> Option<Vec<f32>> {
     if !src.info().has_audio() {
         return None;
     }
-    let sr = filmcraft_speech::SAMPLE_RATE;
+    let sr = studioultra_speech::SAMPLE_RATE;
     let len = dur.to_units_floor(sr as i64).max(0) as usize;
     let buf = src.audio(0, len, sr).ok()?;
-    Some(filmcraft_speech::downmix(&buf.channels))
+    Some(studioultra_speech::downmix(&buf.channels))
 }
 
 fn item_audio(s: &Session, item: ItemId) -> Option<ItemAudio> {
@@ -143,11 +143,11 @@ fn item_audio(s: &Session, item: ItemId) -> Option<ItemAudio> {
         _ => return None,
     };
     // A deferral flagged before this read is not this read's; keep it for whoever set it.
-    let earlier = filmcraft_media::pending::take();
+    let earlier = studioultra_media::pending::take();
     let audio = decode_audio(s, item, dur);
-    let deferred = filmcraft_media::pending::take();
+    let deferred = studioultra_media::pending::take();
     if earlier || deferred {
-        filmcraft_media::pending::mark();
+        studioultra_media::pending::mark();
     }
     let samples = audio?;
     Some(ItemAudio { samples, from_file: !deferred && s.media.offline_status(item).is_none() })
@@ -165,7 +165,7 @@ fn model_id(s: &Session, p: &Value) -> Result<String> {
     }
     // Settings ▸ Media Analysis & Transcription ▸ Speech model
     let model = str_p(p, "model").unwrap_or(&s.prefs.media_analysis.whisper_model);
-    if filmcraft_speech::models::find(model).is_none() {
+    if studioultra_speech::models::find(model).is_none() {
         return Err(speech_err(SpeechError::UnknownModel(model.into())));
     }
     Ok(model.to_string())
@@ -176,11 +176,11 @@ fn transcriber(s: &Session, model: &str) -> Result<Arc<dyn Transcriber>> {
     if let Some(t) = &s.transcriber {
         return Ok(t.clone());
     }
-    if !filmcraft_speech::available() {
+    if !studioultra_speech::available() {
         return Err(EngineError::Other(NO_SPEECH.into()));
     }
     let dir = models_dir().ok_or_else(|| EngineError::Other("no data directory for speech models".into()))?;
-    filmcraft_speech::load(&dir, model).map_err(speech_err)
+    studioultra_speech::load(&dir, model).map_err(speech_err)
 }
 
 /// The media cache folder transcripts are kept in, when Settings ▸ Media Analysis &
@@ -195,9 +195,9 @@ fn transcript_cache(s: &Session) -> Option<std::path::PathBuf> {
 /// media pool opens the source the audio is decoded from; a file that changed since then would be
 /// transcribed from the source of the old file. None also for items without a readable file
 /// (generators, offline or missing media) and items from older projects, which have no record.
-fn current_identity(s: &Session, item: ItemId) -> Option<filmcraft_project::MediaIdentity> {
+fn current_identity(s: &Session, item: ItemId) -> Option<studioultra_project::MediaIdentity> {
     let ItemKind::Media(m) = &s.project.item(item)?.kind else { return None };
-    let filmcraft_project::MediaRef::File { path } = &m.media else { return None };
+    let studioultra_project::MediaRef::File { path } = &m.media else { return None };
     if m.offline {
         return None;
     }
@@ -549,13 +549,13 @@ fn create_captions(s: &mut Session, p: &Value) -> Result<Value> {
 fn models(_: &mut Session, _: &Value) -> Result<Value> {
     let dir = models_dir();
     Ok(json!({
-        "available": filmcraft_speech::available(),
-        "default": filmcraft_speech::models::DEFAULT_MODEL,
+        "available": studioultra_speech::available(),
+        "default": studioultra_speech::models::DEFAULT_MODEL,
         "dir": dir.as_ref().map(|d| d.to_string_lossy().to_string()),
-        "models": filmcraft_speech::models::catalogue().iter().map(|m| json!({
+        "models": studioultra_speech::models::catalogue().iter().map(|m| json!({
             "id": m.id, "name": m.name, "multilingual": m.multilingual, "description": m.description,
             "license": m.license, "source": m.source, "size": m.size(),
-            "installed": dir.as_ref().is_some_and(|d| filmcraft_speech::models::installed(d, m)),
+            "installed": dir.as_ref().is_some_and(|d| studioultra_speech::models::installed(d, m)),
         })).collect::<Vec<_>>(),
     }))
 }
@@ -563,13 +563,13 @@ fn models(_: &mut Session, _: &Value) -> Result<Value> {
 /// Download a catalogue model into `<data dir>/models` (feature `speech-download`). Hosts show
 /// the size, source and licence (`transcript.models`) and ask before running this.
 fn download_model(_: &mut Session, p: &Value) -> Result<Value> {
-    let id = str_p(p, "model").unwrap_or(filmcraft_speech::models::DEFAULT_MODEL);
-    let m = filmcraft_speech::models::find(id).ok_or_else(|| speech_err(SpeechError::UnknownModel(id.into())))?;
+    let id = str_p(p, "model").unwrap_or(studioultra_speech::models::DEFAULT_MODEL);
+    let m = studioultra_speech::models::find(id).ok_or_else(|| speech_err(SpeechError::UnknownModel(id.into())))?;
     let dir = models_dir().ok_or_else(|| EngineError::Other("no data directory for speech models".into()))?;
     #[cfg(feature = "speech-download")]
     {
-        filmcraft_speech::models::download(&dir, m, &mut |_, _, _| true).map_err(speech_err)?;
-        Ok(json!({"model": m.id, "dir": filmcraft_speech::models::model_dir(&dir, m).to_string_lossy()}))
+        studioultra_speech::models::download(&dir, m, &mut |_, _, _| true).map_err(speech_err)?;
+        Ok(json!({"model": m.id, "dir": studioultra_speech::models::model_dir(&dir, m).to_string_lossy()}))
     }
     #[cfg(not(feature = "speech-download"))]
     {

@@ -25,7 +25,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use filmcraft_project::{MediaIdentity, Speaker, Transcript, Word};
+use studioultra_project::{MediaIdentity, Speaker, Transcript, Word};
 use serde::{Deserialize, Serialize};
 
 /// The media cache subfolder that holds transcripts.
@@ -45,7 +45,7 @@ pub struct Key {
     pub identity: MediaIdentity,
     /// The media item's duration in ticks: the length of audio that was transcribed.
     pub duration: i64,
-    /// The recogniser's model id ([`filmcraft_speech::Transcriber::id`]).
+    /// The recogniser's model id ([`studioultra_speech::Transcriber::id`]).
     pub model: String,
     /// The language asked for; `None` = auto-detect.
     pub language: Option<String>,

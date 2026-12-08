@@ -9,10 +9,10 @@ use craft::menu::shortcuts::{CapNames, ConflictMode, DialogFit, Format, HostedSh
 use craft::ui::dialog::DialogResult;
 use serde_json::Value;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// How the dialog looks: nearly the whole window, the drawn keyboard over the table, a taken shortcut moving at once, Show listing Application and each panel as production's
-/// Commands list did, and the shortcut files FilmCraft reads.
+/// Commands list did, and the shortcut files Studio Ultra reads.
 fn options() -> Options {
     Options::default().with(|o| {
         o.layout = Layout::Table;
@@ -29,14 +29,14 @@ fn options() -> Options {
         o.conflicts = ConflictMode::Steal;
         // Production's preset row offered no summary.
         o.summary = false;
-        o.import_formats = vec![Format::new("filmcraft", "FilmCraft shortcuts", &["json"]), Format::new("premiere", "Premiere Pro shortcuts", &["kys"])];
+        o.import_formats = vec![Format::new("studioultra", "Studio Ultra shortcuts", &["json"]), Format::new("premiere", "Premiere Pro shortcuts", &["kys"])];
         // An edit in the dialog follows the twin and copy rules of `shortcuts.set` and `shortcuts.clear`.
-        o.after_edit = Some(Box::new(filmcraft_engine::shortcuts::follow_twins_after_edit));
+        o.after_edit = Some(Box::new(studioultra_engine::shortcuts::follow_twins_after_edit));
     })
 }
 
 /// Opens the dialog (Edit ▸ Keyboard Shortcuts…) over copies of the session's keymap and sets.
-pub(crate) fn open(app: &mut FilmcraftApp, ctx: &egui::Context) -> Result<Value, String> {
+pub(crate) fn open(app: &mut StudioUltraApp, ctx: &egui::Context) -> Result<Value, String> {
     let (keymap, profiles, builtins) = app.session.shortcuts.editing_copy();
     let dialog = HostedShortcuts::new(keymap).sets(profiles, builtins).options(options()).automation_key("shortcuts");
     super::dialogs::host(ctx).with(|host| {
@@ -46,7 +46,7 @@ pub(crate) fn open(app: &mut FilmcraftApp, ctx: &egui::Context) -> Result<Value,
 }
 
 /// Every pass: puts the dialog's edits in force, runs its file steps, and keeps or drops its keymap when it closed.
-pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut StudioUltraApp, ctx: &egui::Context) {
     let host = super::dialogs::host(ctx);
     match host.with(|host| host.take::<HostedShortcuts>()) {
         Some(DialogResult::Ok(answer)) => return app.session.shortcuts.accept(answer.keymap, answer.profiles),
@@ -72,16 +72,16 @@ pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     request = request.filter(format.label, format.extensions);
                 }
                 let ctx = ctx.clone();
-                app.pick_ui(request, move |app: &mut FilmcraftApp, picked: Picked| import(app, &ctx, picked));
+                app.pick_ui(request, move |app: &mut StudioUltraApp, picked: Picked| import(app, &ctx, picked));
             }
             Outcome::Export { name, json, .. } => {
                 let request = PickRequest::save("shortcuts")
-                    .title(tl!("FilmCraft shortcuts"))
+                    .title(tl!("Studio Ultra shortcuts"))
                     .file_name(format!("{name}.json"))
                     .suggested_extension("json")
                     .filter("JSON", &["json"]);
                 let ctx = ctx.clone();
-                app.pick_ui(request, move |_: &mut FilmcraftApp, picked: Picked| {
+                app.pick_ui(request, move |_: &mut StudioUltraApp, picked: Picked| {
                     if let Picked::Saved { path, .. } = picked
                         && let Err(e) = std::fs::write(path, &json)
                     {
@@ -107,7 +107,7 @@ fn show_error(ctx: &egui::Context, text: String) {
 
 /// Imports the picked file as a shortcut set into the open dialog; a cancelled or unavailable pick changes nothing. A
 /// file that is no shortcut set (a Premiere `.kys`, #2489) shows its message in the dialog and changes nothing.
-fn import(app: &mut FilmcraftApp, ctx: &egui::Context, picked: Picked) {
+fn import(app: &mut StudioUltraApp, ctx: &egui::Context, picked: Picked) {
     let text = match picked {
         Picked::Paths(paths) => match paths.first() {
             Some(path) => std::fs::read(path).map(|bytes| String::from_utf8_lossy(&bytes).into_owned()).map_err(|e| e.to_string()),

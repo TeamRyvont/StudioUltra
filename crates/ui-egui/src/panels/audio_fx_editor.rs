@@ -13,11 +13,11 @@
 //! solo, bypass…), `fxEditor.<fx>.param.<param>` (sliders), `fxEditor.<fx>.xo.thumb.0…2` (crossover
 //! handles), `fxEditor.<fx>.reset`, `fxEditor.<fx>.close`.
 
-use filmcraft_project::{ClipId, EffectInstance, ParamKind, ParamValue, TrackId};
-use filmcraft_time::Tick;
+use studioultra_project::{ClipId, EffectInstance, ParamKind, ParamValue, TrackId};
+use studioultra_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// What an editor window edits.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -40,8 +40,8 @@ pub fn can_edit_insert(effect: &str) -> bool {
 }
 
 /// The parameters the generic editor shows: numbers, switches and choices.
-fn generic_params(effect: &str) -> impl Iterator<Item = &'static filmcraft_project::ParamDef> {
-    filmcraft_project::find_effect(effect)
+fn generic_params(effect: &str) -> impl Iterator<Item = &'static studioultra_project::ParamDef> {
+    studioultra_project::find_effect(effect)
         .into_iter()
         .flat_map(|d| d.params.iter())
         .filter(|p| matches!(p.kind, ParamKind::Float { .. } | ParamKind::Bool | ParamKind::Choice(_)))
@@ -175,7 +175,7 @@ fn hosted_toggle(ui: &mut egui::Ui, view: &FxView, edits: &mut Vec<FxEdit>, pid:
 fn hosted_transfer(ui: &mut egui::Ui, view: &FxView, band: usize, key: String) {
     use craft::audio::ui::response::{PlotAxis, PlotCurve, ResponsePlot};
     use craft::ui::contract::{Props as _, Show as _};
-    let dsp = filmcraft_render::audio_fx::configured(&view.inst, view.mt, 48000);
+    let dsp = studioultra_render::audio_fx::configured(&view.inst, view.mt, 48000);
     let range = -60.0..=0.0;
     let mut plot = ResponsePlot::new(tl!("Transfer curve"), PlotAxis::Linear(range.clone()), range)
         .y_step(12.0)
@@ -324,12 +324,12 @@ fn hosted_graphic(ui: &mut egui::Ui, view: &FxView, edits: &mut Vec<FxEdit>) {
     use craft::ui::value_drag::{Slider, SliderThumb};
 
     let labels: &[&str] = match view.inst.effect.as_str() {
-        "graphic_eq" => &filmcraft_project::effect::GEQ10_LABELS,
-        "graphic_eq_20" => &filmcraft_project::effect::GEQ20_LABELS,
-        _ => &filmcraft_project::effect::GEQ30_LABELS,
+        "graphic_eq" => &studioultra_project::effect::GEQ10_LABELS,
+        "graphic_eq_20" => &studioultra_project::effect::GEQ20_LABELS,
+        _ => &studioultra_project::effect::GEQ30_LABELS,
     };
     let prefix = format!("fxEditor.{}", view.inst.effect);
-    let dsp = filmcraft_render::audio_fx::configured(&view.inst, view.mt, 48000);
+    let dsp = studioultra_render::audio_fx::configured(&view.inst, view.mt, 48000);
     // the response fills the editor's width, as production's
     Stack::new().fill_width().show(ui, |ui, _| {
         // production's response curves are blue: data series 5
@@ -404,7 +404,7 @@ fn hosted_parametric(ui: &mut egui::Ui, view: &FxView, edits: &mut Vec<FxEdit>) 
 
     let value = |pid: &str| view.inst.f64_at(pid, view.mt);
     let prefix = format!("fxEditor.{}", view.inst.effect);
-    let dsp = filmcraft_render::audio_fx::configured(&view.inst, view.mt, 48000);
+    let dsp = studioultra_render::audio_fx::configured(&view.inst, view.mt, 48000);
     // the response fills the editor's width, as production's
     Stack::new().fill_width().show(ui, |ui, _| {
         let nodes = PEQ_NODES
@@ -585,7 +585,7 @@ fn hosted_generic(ui: &mut egui::Ui, view: &FxView, edits: &mut Vec<FxEdit>) {
 }
 
 /// Open the host's editors that the app holds and close the ones it dropped.
-pub(crate) fn sync(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn sync(app: &mut StudioUltraApp, ctx: &egui::Context) {
     super::dialogs::host(ctx).with(|host| {
         for open in host.open_dialogs() {
             let Some(dialog) = host.get_dyn_mut(open.id).and_then(|dialog| dialog.downcast_mut::<FxEditorDialog>()) else {
@@ -607,7 +607,7 @@ pub(crate) fn sync(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 let effect = inst.effect.clone();
                 for param in generic_params(&effect) {
                     if let Some(held) = app.session.previews.live.get(TrackId(strip), &format!("fx.{slot}.{}", param.id)) {
-                        let entry = inst.params.entry(param.id.to_owned()).or_insert_with(|| filmcraft_project::Param::new(param.default.clone()));
+                        let entry = inst.params.entry(param.id.to_owned()).or_insert_with(|| studioultra_project::Param::new(param.default.clone()));
                         entry.keyframes.clear();
                         entry.value = ParamValue::Float(held.value);
                     }
@@ -625,7 +625,7 @@ pub(crate) fn sync(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Every frame: take the editors' reported edits.
-pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut StudioUltraApp, ctx: &egui::Context) {
     let edits = super::dialogs::host(ctx).with(|host| {
         let mut edits = Vec::new();
         for open in host.open_dialogs() {
@@ -640,7 +640,7 @@ pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
     }
 }
 
-fn apply(app: &mut FilmcraftApp, target: &FxTarget, edit: FxEdit) {
+fn apply(app: &mut StudioUltraApp, target: &FxTarget, edit: FxEdit) {
     use craft::behavior::{EditEvent, Mixed};
 
     let FxEdit { pid, event, lane, boolean, choice, node } = edit;
@@ -701,7 +701,7 @@ fn apply(app: &mut FilmcraftApp, target: &FxTarget, edit: FxEdit) {
     }
 }
 
-fn apply_node(app: &mut FilmcraftApp, target: &FxTarget, pid: &str, event: &craft::behavior::EditEvent<f64>, node: NodeEdit) {
+fn apply_node(app: &mut StudioUltraApp, target: &FxTarget, pid: &str, event: &craft::behavior::EditEvent<f64>, node: NodeEdit) {
     use craft::behavior::{EditEvent, Mixed};
 
     fn value(event: &EditEvent<f64>) -> Option<f64> {
@@ -781,7 +781,7 @@ fn apply_node(app: &mut FilmcraftApp, target: &FxTarget, pid: &str, event: &craf
 }
 
 /// Open (or raise) the editor for a target.
-pub fn open(_app: &mut FilmcraftApp, ctx: &egui::Context, target: FxTarget) {
+pub fn open(_app: &mut StudioUltraApp, ctx: &egui::Context, target: FxTarget) {
     super::dialogs::host(ctx).with(|host| {
         host.open(FxEditorDialog { target, view: None, edits: Vec::new() });
     });
@@ -789,7 +789,7 @@ pub fn open(_app: &mut FilmcraftApp, ctx: &egui::Context, target: FxTarget) {
 
 /// The edited effect instance (current project state), its media time at the playhead, and a
 /// display label.
-fn resolve(app: &FilmcraftApp, target: &FxTarget) -> Option<(EffectInstance, Tick, String)> {
+fn resolve(app: &StudioUltraApp, target: &FxTarget) -> Option<(EffectInstance, Tick, String)> {
     let seq = app.session.active_sequence()?;
     let ph = app.session.playhead();
     match target {

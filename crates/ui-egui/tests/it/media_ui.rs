@@ -2,7 +2,7 @@
 //! moved (search a folder, link, the others follow), Project panel offline / proxy badges, the
 //! monitors' Toggle Proxies button, Create Proxies and Project Manager dialogs.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write PNGs
+//! Set `STUDIOULTRA_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write PNGs
 //! there (`media-*.png`).
 
 use std::path::{Path, PathBuf};
@@ -10,17 +10,17 @@ use std::sync::Arc;
 
 use crate::support::{Drive, Launch, builder, driver, save_snapshot, with_snapshots};
 use egui_kittest::kittest::Queryable;
-use filmcraft_engine::Session;
-use filmcraft_engine::project::{ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
-use filmcraft_media::generators::GeneratorSource;
-use filmcraft_media::{DemoScene, Generator, MediaSource};
-use filmcraft_time::{FrameRate, Tick, TimeRange};
-use filmcraft_ui_egui::FilmcraftApp;
+use studioultra_engine::Session;
+use studioultra_engine::project::{ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
+use studioultra_media::generators::GeneratorSource;
+use studioultra_media::{DemoScene, Generator, MediaSource};
+use studioultra_time::{FrameRate, Tick, TimeRange};
+use studioultra_ui_egui::StudioUltraApp;
 use serde_json::json;
 
 pub(super) fn tmp_dir(name: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-    let d = std::env::temp_dir().join(format!("filmcraft-ui-{name}-{}-{nanos}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("studioultra-ui-{name}-{}-{nanos}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     d
 }
@@ -46,18 +46,18 @@ pub(super) fn make_movie(path: &Path, scene: DemoScene, w: u32, h: u32, frames: 
     let seq = p.new_sequence("s", SequenceSettings { width: w, height: h, frame_rate: rate, ..Default::default() }, 1, 0, None);
     let mut v = p.make_track_item(item, TrackKind::Video, Tick::ZERO, TimeRange::new(Tick::ZERO, dur), rate).unwrap();
     for e in &mut v.effects {
-        filmcraft_engine::project::resolve_auto_points(e, (w, h), (w, h));
+        studioultra_engine::project::resolve_auto_points(e, (w, h), (w, h));
     }
     p.sequence_mut(seq).unwrap().video_tracks[0].items.push(v);
-    let settings = filmcraft_engine::export::ExportSettings {
-        format: filmcraft_engine::export::Format::ProRes,
+    let settings = studioultra_engine::export::ExportSettings {
+        format: studioultra_engine::export::Format::ProRes,
         path: path.to_string_lossy().into_owned(),
         include_audio: false,
         ..Default::default()
     };
-    let shared: filmcraft_media::SharedSource = Arc::new(src);
+    let shared: studioultra_media::SharedSource = Arc::new(src);
     let provider = move |id| (id == item).then(|| shared.clone());
-    filmcraft_engine::export::export(&Arc::new(p), seq, &settings, &provider, &Default::default()).unwrap();
+    studioultra_engine::export::export(&Arc::new(p), seq, &settings, &provider, &Default::default()).unwrap();
 }
 
 /// `<root>/p.fcproj` with a sequence of `<root>/Media/{Harbour,Night}.mov`; the media folder is
@@ -76,11 +76,11 @@ fn moved_project(root: &Path) -> String {
     let seq = p.new_sequence("Harbour Cut", SequenceSettings { width: 640, height: 360, frame_rate: rate, ..Default::default() }, 1, 1, None);
     let mut at = Tick::ZERO;
     for it in items {
-        let it = filmcraft_engine::project::ItemId(it);
+        let it = studioultra_engine::project::ItemId(it);
         let d = rate.tick_of(24);
         let mut v = p.make_track_item(it, TrackKind::Video, at, TimeRange::new(Tick::ZERO, d), rate).unwrap();
         for e in &mut v.effects {
-            filmcraft_engine::project::resolve_auto_points(e, (640, 360), (640, 360));
+            studioultra_engine::project::resolve_auto_points(e, (640, 360), (640, 360));
         }
         p.sequence_mut(seq).unwrap().video_tracks[0].items.push(v);
         at += d;
@@ -254,7 +254,7 @@ fn zero_tick_frame_duration_source() -> (Driver, Tick) {
         })),
         None,
     );
-    assert_eq!(filmcraft_engine::clip_ops::source_view(&session, item).unwrap().rate, rate);
+    assert_eq!(studioultra_engine::clip_ops::source_view(&session, item).unwrap().rate, rate);
     session.execute("source.open", json!({"item": item.0})).unwrap();
     let mut d = Driver::new(session);
     d.exec("source.setPlayhead", json!({"time": current.0}));
@@ -362,7 +362,7 @@ fn a_browser_locate_asks_the_script_marks_question() {
     s.execute("file.open", json!({"path": path})).unwrap();
     let item = s.project.items.iter().find(|(_, i)| i.name == "Harbour.mov").map(|(id, _)| id.0).expect("Harbour.mov");
     let script = s.execute("script.importText", json!({"name": "Script", "text": "a line"})).unwrap()["item"].as_u64().unwrap();
-    let line = s.project.item(filmcraft_engine::project::ItemId(script)).unwrap().as_script().unwrap().lines[0].id.0;
+    let line = s.project.item(studioultra_engine::project::ItemId(script)).unwrap().as_script().unwrap().lines[0].id.0;
     let take = s.execute("script.addTake", json!({"item": script, "source": item, "startLine": line, "endLine": line})).unwrap()["take"].as_u64().unwrap();
     s.execute("script.addMark", json!({"item": script, "take": take, "line": line, "sourceTime": 0})).unwrap();
     let other = root.join("Other");
@@ -375,20 +375,20 @@ fn a_browser_locate_asks_the_script_marks_question() {
     assert!(d.dialog_id("linkMedia").is_some(), "Link Media is open");
     let ctx = d.harness.ctx.clone();
     let params = json!({"item": item, "force": true, "relinkOthers": false});
-    assert!(filmcraft_ui_egui::panels::media_dialogs::locate_answered(&ctx, params, replacement.clone()).is_ok());
+    assert!(studioultra_ui_egui::panels::media_dialogs::locate_answered(&ctx, params, replacement.clone()).is_ok());
     d.frames(4);
     let question = d.dialog_id("linkMedia.scriptMarks").expect("the Script-marks question");
     d.ok("ui.dialog.confirm", json!({"dialog": question, "choice": "proceed"}));
     d.frames(4);
-    let media = d.app().session.project.item(filmcraft_engine::project::ItemId(item)).and_then(|i| i.as_media()).map(|m| m.media.clone());
+    let media = d.app().session.project.item(studioultra_engine::project::ItemId(item)).and_then(|i| i.as_media()).map(|m| m.media.clone());
     assert_eq!(media, Some(MediaRef::File { path: replacement }), "the confirmed relink goes through");
     let marks = d
         .app()
         .session
         .project
-        .item(filmcraft_engine::project::ItemId(script))
+        .item(studioultra_engine::project::ItemId(script))
         .and_then(|i| i.as_script())
-        .and_then(|doc| doc.take(filmcraft_project::ScriptTakeId(take)))
+        .and_then(|doc| doc.take(studioultra_project::ScriptTakeId(take)))
         .map_or(0, |t| t.marks.len());
     assert_eq!(marks, 1, "the Script marks are kept");
     let _ = std::fs::remove_dir_all(&root);
@@ -495,7 +495,7 @@ fn make_offline_acts_on_the_clips_the_dialog_opened_for() {
     d.exec("project.select", json!({"items": [items[1]]}));
     d.click("makeOffline.ok");
     let offline =
-        |d: &mut Driver, id: u64| d.app().session.project.item(filmcraft_engine::project::ItemId(id)).and_then(|i| i.as_media()).is_some_and(|m| m.offline);
+        |d: &mut Driver, id: u64| d.app().session.project.item(studioultra_engine::project::ItemId(id)).and_then(|i| i.as_media()).is_some_and(|m| m.offline);
     assert!(offline(&mut d, items[0]), "the counted clip goes offline");
     assert!(!offline(&mut d, items[1]), "the clip selected later stays online");
     let _ = std::fs::remove_dir_all(&root);
@@ -511,12 +511,12 @@ fn locate_relinks_instead_of_importing() {
     let file = root.join("Moved/Media/Harbour.mov");
     let files = Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Paths(vec![file])]));
     let (tx, rx) = std::sync::mpsc::channel();
-    let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+    let app = StudioUltraApp::new(s, &egui::Context::default()).with_control(rx);
     let host_files = files.clone();
     let harness = with_snapshots(builder()).build_eframe(move |cc| {
-        let mut services = filmcraft_ui_egui::framework::HostServices::headless();
+        let mut services = studioultra_ui_egui::framework::HostServices::headless();
         services.files = host_files;
-        filmcraft_ui_egui::framework::install_headless_with(&cc.egui_ctx, Arc::new(craft::window::system::NoWindows), services);
+        studioultra_ui_egui::framework::install_headless_with(&cc.egui_ctx, Arc::new(craft::window::system::NoWindows), services);
         app
     });
     let mut d = crate::support::start(Driver::from_parts(harness, tx));
@@ -534,7 +534,7 @@ fn locate_relinks_instead_of_importing() {
 }
 
 /// [`make_movie`]'s ProRes file with its sample entry retyped `icod`: an Apple Intermediate Codec
-/// movie as far as the demuxer can tell, which no FilmCraft decoder reads (#3646).
+/// movie as far as the demuxer can tell, which no Studio Ultra decoder reads (#3646).
 fn aic_movie(path: &Path) {
     make_movie(path, DemoScene::OceanSunset, 64, 32, 2);
     let mut b = std::fs::read(path).unwrap();
@@ -546,7 +546,7 @@ fn aic_movie(path: &Path) {
     std::fs::write(path, b).unwrap();
 }
 
-/// #3646: a movie in a codec FilmCraft cannot decode (Apple Intermediate Codec) imports under the
+/// #3646: a movie in a codec Studio Ultra cannot decode (Apple Intermediate Codec) imports under the
 /// codec's name, and its Unreadable badge says why on hover in Icon and List views.
 #[test]
 fn unreadable_badge_says_why_on_hover() {
@@ -556,7 +556,7 @@ fn unreadable_badge_says_why_on_hover() {
     let mut s = Session::default();
     let r = s.execute("file.import", json!({"paths": [file.to_string_lossy()]})).unwrap();
     let item = r["items"][0].as_u64().expect("imported item");
-    let id = filmcraft_engine::project::ItemId(item);
+    let id = studioultra_engine::project::ItemId(item);
     let codec = s.project.item(id).and_then(|i| i.as_media()).and_then(|m| m.info.video.as_ref()).map(|v| v.codec.clone());
     assert_eq!(codec.as_deref(), Some("Apple Intermediate Codec"));
     let mut d = Driver::new(s);

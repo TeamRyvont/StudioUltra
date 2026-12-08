@@ -5,7 +5,7 @@ use craft::quit::{CloseAnswer, CloseGuard, CloseScope, GuardStep};
 use craft::ui::dialog::{DialogId, HostedUnsavedChangesDialog, UnsavedChangesDialog};
 use serde_json::{Value, json};
 
-use crate::{FilmcraftApp, state::Mode};
+use crate::{StudioUltraApp, state::Mode};
 
 /// The operation waiting for the decision.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,14 +43,14 @@ fn scope_of(after: &After) -> CloseScope {
 }
 
 /// Opens a first prompt for `after`, guarded by the current document epoch.
-fn ask(app: &mut FilmcraftApp, ctx: &egui::Context, after: After) {
+fn ask(app: &mut StudioUltraApp, ctx: &egui::Context, after: After) {
     let guard = CloseGuard::new(scope_of(&after), [app.session.document_epoch]);
     open(app, ctx, after, guard, None);
 }
 
 /// Opens the prompt for `after` with `guard`, replacing any open prompt. The prompt gets a fresh identity, so an
 /// answer to an earlier prompt is rejected; the guard's epoch carries over.
-fn open(app: &mut FilmcraftApp, ctx: &egui::Context, after: After, guard: CloseGuard<u64>, reason: Option<String>) {
+fn open(app: &mut StudioUltraApp, ctx: &egui::Context, after: After, guard: CloseGuard<u64>, reason: Option<String>) {
     let scope = scope_of(&after);
     let name = app.session.project.name.clone();
     let key = match &after {
@@ -82,7 +82,7 @@ fn open(app: &mut FilmcraftApp, ctx: &egui::Context, after: After, guard: CloseG
 }
 
 /// Routes commands that require a save decision.
-pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut StudioUltraApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id == "file.open" {
         return params.get("path").and_then(Value::as_str).and_then(|path| ask_before_open(app, ctx, path, false));
     }
@@ -106,7 +106,7 @@ pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, param
 }
 
 /// Asks before replacing a dirty project, or returns `None` when it is clean.
-pub(crate) fn ask_before_open(app: &mut FilmcraftApp, ctx: &egui::Context, path: &str, edit_after_open: bool) -> Option<Result<Value, String>> {
+pub(crate) fn ask_before_open(app: &mut StudioUltraApp, ctx: &egui::Context, path: &str, edit_after_open: bool) -> Option<Result<Value, String>> {
     if !app.session.is_dirty() {
         return None;
     }
@@ -115,7 +115,7 @@ pub(crate) fn ask_before_open(app: &mut FilmcraftApp, ctx: &egui::Context, path:
 }
 
 /// Holds a window close until the save decision is answered.
-pub(crate) fn intercept_quit(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn intercept_quit(app: &mut StudioUltraApp, ctx: &egui::Context) -> bool {
     if app.quit_confirmed || !app.session.is_dirty() {
         return false;
     }
@@ -125,7 +125,7 @@ pub(crate) fn intercept_quit(app: &mut FilmcraftApp, ctx: &egui::Context) -> boo
     true
 }
 
-fn retry(app: &mut FilmcraftApp, ctx: &egui::Context, mut prompt: SavePrompt, reason: Option<String>) {
+fn retry(app: &mut StudioUltraApp, ctx: &egui::Context, mut prompt: SavePrompt, reason: Option<String>) {
     prompt.guard.retry_after_failure();
     if let Some(ref error) = reason {
         app.ui.status = error.clone();
@@ -133,7 +133,7 @@ fn retry(app: &mut FilmcraftApp, ctx: &egui::Context, mut prompt: SavePrompt, re
     open(app, ctx, prompt.after, prompt.guard, reason);
 }
 
-fn finish(app: &mut FilmcraftApp, ctx: &egui::Context, after: After) {
+fn finish(app: &mut StudioUltraApp, ctx: &egui::Context, after: After) {
     match after {
         After::Close => {
             if let Err(e) = app.session.execute("file.closeProject", json!({"force": true})) {
@@ -159,7 +159,7 @@ fn finish(app: &mut FilmcraftApp, ctx: &egui::Context, after: After) {
 }
 
 /// Takes this pass's answer and advances the pending operation once.
-pub(crate) fn pump(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut StudioUltraApp, ctx: &egui::Context) {
     let Some(mut prompt) = app.save_prompt.take() else { return };
     let host = super::dialogs::host(ctx);
     if prompt.guard.current().is_some_and(|epoch: &u64| *epoch != app.session.document_epoch) {
@@ -198,7 +198,7 @@ pub(crate) fn pump(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 retry(app, ctx, prompt, Some(tl!("A file dialog is already open").into()));
                 return;
             }
-            let request = PickRequest::save("project").file_name(format!("{}.fcproj", app.session.project.name)).filter(tl!("FilmCraft Project"), &["fcproj"]);
+            let request = PickRequest::save("project").file_name(format!("{}.suproj", app.session.project.name)).filter(tl!("Studio Ultra Project"), &["suproj"]);
             let context = ctx.clone();
             app.save_prompt = Some(prompt);
             app.pick_ui(request, move |app, picked| {

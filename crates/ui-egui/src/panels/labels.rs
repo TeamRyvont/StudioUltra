@@ -1,8 +1,8 @@
 //! Label colours as the Project panel and the Timeline show them.
 
 use craft::theme::color::Srgba;
-use filmcraft_engine::settings::LabelPrefs;
-use filmcraft_project::{HexColor, Label};
+use studioultra_engine::settings::LabelPrefs;
+use studioultra_project::{HexColor, Label};
 
 /// The orange of a bin's folder glyph on its tile, in the Project panel and in the Media Browser: data, the one colour
 /// every folder shows in, not a theme surface.
@@ -34,9 +34,9 @@ pub(crate) fn name(labels: &LabelPrefs, label: Label, custom: Option<HexColor>) 
 }
 
 /// The name of `label` in a right-click Label menu (Project panel items, Timeline clips; #786): a name the user typed
-/// is shown as typed, even when it is a word the catalog translates; a name FilmCraft ships (the built-in one, or one
+/// is shown as typed, even when it is a word the catalog translates; a name Studio Ultra ships (the built-in one, or one
 /// from a built-in preset) is translated (#5569).
 pub(crate) fn menu_name(labels: &LabelPrefs, label: Label) -> String {
     let name = labels.name(label);
-    if filmcraft_engine::settings::is_shipped_label_name(label, &name) { crate::i18n::I18N.t(crate::i18n::lang(), &name).to_owned() } else { name }
+    if studioultra_engine::settings::is_shipped_label_name(label, &name) { crate::i18n::I18N.t(crate::i18n::lang(), &name).to_owned() } else { name }
 }

@@ -22,12 +22,12 @@ use craft::behavior::geometry::{BoxAllow, BoxHandles, BoxPart, BoxRules, BoxStat
 use craft::behavior::kurbo::{Point, Rect as DocRect};
 use craft::draw::ui::transform::{ApplyBy, HandlePlacement, RotateZone, TransformBox};
 use craft::ui::contract::{Bind, Props as _, Show as _};
-use filmcraft_geom::{Affine, Vec2};
-use filmcraft_project::{ClipId, EffectDef, EffectInstance, TrackItem};
-use filmcraft_time::Tick;
+use studioultra_geom::{Affine, Vec2};
+use studioultra_project::{ClipId, EffectDef, EffectInstance, TrackItem};
+use studioultra_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::panels::graphics::unscale;
 use crate::state::Tool;
 
@@ -99,18 +99,18 @@ fn offset_through(m: &Affine, d: craft::behavior::kurbo::Vec2) -> Vec2 {
 
 /// Sequence pixels → the Program canvas's document, which is in square units: a sequence with non-square pixels is
 /// its pixel aspect times as wide there. The identity for square pixels.
-fn canvas_square(app: &FilmcraftApp) -> Affine {
+fn canvas_square(app: &StudioUltraApp) -> Affine {
     let par = crate::panels::monitor_view::pixel_aspect(app, crate::panels::monitor::Which::Program);
     Affine::scale(if par.is_finite() && par > 0.0 { par } else { 1.0 }, 1.0)
 }
 
 /// The box of effect `e` (Motion or Transform) of clip `it` at media time `mt`, in Program canvas document units.
-fn placement(app: &FilmcraftApp, it: &TrackItem, e: &EffectInstance, mt: Tick, frame: (u32, u32)) -> Option<Placement> {
+fn placement(app: &StudioUltraApp, it: &TrackItem, e: &EffectInstance, mt: Tick, frame: (u32, u32)) -> Option<Placement> {
     let seq = app.session.active_sequence()?;
     let project = &app.session.project;
-    let size = filmcraft_render::source_size(project, it.item).unwrap_or(frame);
+    let size = studioultra_render::source_size(project, it.item).unwrap_or(frame);
     let square = canvas_square(app);
-    let motion = filmcraft_render::motion_matrix(seq, it, size, filmcraft_render::source_par(project, it.item), mt);
+    let motion = studioultra_render::motion_matrix(seq, it, size, studioultra_render::source_par(project, it.item), mt);
     // "auto" points (NaN) are where the render puts them
     let point = |id: &str, auto: Vec2| {
         let v = e.param(id).map_or(auto, |p| p.vec2_at(mt));
@@ -122,7 +122,7 @@ fn placement(app: &FilmcraftApp, it: &TrackItem, e: &EffectInstance, mt: Tick, f
     let (outer, to_doc, position, anchor) = if e.effect == "transform" {
         let (anchor, position) = (point("anchor", centre), point("position", centre));
         let (sh, sw) = (height / 100.0, if uniform { height } else { width } / 100.0);
-        // as the render places it (`filmcraft_render::gpufx`, "transform")
+        // as the render places it (`studioultra_render::gpufx`, "transform")
         let axis = e.f64_at("skew_axis", mt);
         let shear = Affine { c: e.f64_at("skew", mt).to_radians().tan(), ..Affine::IDENTITY };
         let skew = Affine::rotate_deg(axis).then_apply(&shear).then_apply(&Affine::rotate_deg(-axis));
@@ -157,7 +157,7 @@ fn placement(app: &FilmcraftApp, it: &TrackItem, e: &EffectInstance, mt: Tick, f
 
 /// The selected effect (its clip and index), its clip and its definition, while it is an enabled
 /// effect of a selected clip under the playhead.
-fn selected_effect(app: &FilmcraftApp) -> Option<(Target, &TrackItem, &EffectInstance, &'static EffectDef)> {
+fn selected_effect(app: &StudioUltraApp) -> Option<(Target, &TrackItem, &EffectInstance, &'static EffectDef)> {
     let sel = app.session.state.selected_effect.as_ref()?;
     if !app.session.state.selection.contains(&sel.clip) {
         return None;
@@ -174,7 +174,7 @@ fn selected_effect(app: &FilmcraftApp) -> Option<(Target, &TrackItem, &EffectIns
 
 /// The selected effect (its clip and index) and its box in document units, while it is Motion or
 /// Transform of a selected clip under the playhead.
-pub(crate) fn selected_placement(app: &FilmcraftApp, frame: (u32, u32)) -> Option<(Target, &'static EffectDef, Placement)> {
+pub(crate) fn selected_placement(app: &StudioUltraApp, frame: (u32, u32)) -> Option<(Target, &'static EffectDef, Placement)> {
     let (sel, it, e, def) = selected_effect(app).filter(|s| s.3.id == "motion" || s.3.id == "transform")?;
     let pl = placement(app, it, e, it.effect_time_at(app.session.playhead()), frame)?;
     Some((sel, def, pl))
@@ -182,7 +182,7 @@ pub(crate) fn selected_placement(app: &FilmcraftApp, frame: (u32, u32)) -> Optio
 
 /// The selected effect's box (or Corner Pin's corners) on the Program canvas, while the Selection
 /// tool is on and neither the mask pen nor the eyedropper holds the canvas.
-pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, frame: (u32, u32)) {
+pub(crate) fn canvas_controls(app: &mut StudioUltraApp, ui: &mut egui::Ui, frame: (u32, u32)) {
     if app.ui.tool != Tool::Selection || app.mask_pen.is_some() || crate::panels::eyedropper::tool(app).is_some() {
         return;
     }
@@ -197,7 +197,7 @@ pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, frame: 
 
 /// The Motion or Transform box of `sel`: its drags set the effect's parameters, a click outside
 /// lets go of it and a double click inside selects the Motion of the clip under the pointer.
-fn motion_box(app: &mut FilmcraftApp, ui: &mut egui::Ui, room: egui::Rect, sel: Target, def: &'static EffectDef, pl: Placement) {
+fn motion_box(app: &mut StudioUltraApp, ui: &mut egui::Ui, room: egui::Rect, sel: Target, def: &'static EffectDef, pl: Placement) {
     let state = pl.state();
     // no skew or distort gesture: Transform's skew is drawn, not dragged
     let rules = BoxRules::default().with_scale_origin(ScaleOrigin::Reference).with_aspect_linked(pl.uniform).with_allow(BoxAllow::new(true, false, false));
@@ -281,7 +281,7 @@ fn changes_for(pl: &Placement, effect: &str, part: BoxPart, start: &BoxState, no
 /// Runs `changes` (parameter and value) on `target` as the edit `event`: the event goes with the
 /// first change and the others join its gesture as updates, so a drag is one undo step under
 /// `merge`. A `Set` (an arrow key) is no gesture, so each of its changes is a step of its own.
-fn run_changes(app: &mut FilmcraftApp, event: EditEvent<()>, target: &Value, changes: Vec<(&'static str, Value)>, merge: &str) {
+fn run_changes(app: &mut StudioUltraApp, event: EditEvent<()>, target: &Value, changes: Vec<(&'static str, Value)>, merge: &str) {
     let id = event.id();
     let mut first = Some(event.clone());
     for (param, value) in changes {
@@ -301,7 +301,7 @@ fn run_changes(app: &mut FilmcraftApp, event: EditEvent<()>, target: &Value, cha
 }
 
 /// Runs a command that is not a value edit, with an error on the status line.
-fn execute(app: &mut FilmcraftApp, command: &str, params: Value) {
+fn execute(app: &mut StudioUltraApp, command: &str, params: Value) {
     if let Err(err) = app.session.execute(command, params) {
         app.ui.status = err.to_string();
     }
@@ -309,7 +309,7 @@ fn execute(app: &mut FilmcraftApp, command: &str, params: Value) {
 
 /// Selects the topmost clip whose picture is under the document point `doc` and its Motion, as a
 /// double click on the Program picture does; false when there is none.
-pub(crate) fn select_clip_at(app: &mut FilmcraftApp, doc: Vec2) -> bool {
+pub(crate) fn select_clip_at(app: &mut StudioUltraApp, doc: Vec2) -> bool {
     let Some(clip) = clip_under(app, doc) else { return false };
     if !app.session.state.selection.contains(&clip)
         && let Err(err) = app.session.execute("timeline.select", json!({"clips": [clip.0]}))
@@ -335,19 +335,19 @@ struct Pins {
 }
 
 /// The selected Corner Pin's corners, in Program canvas document units.
-fn selected_pins(app: &FilmcraftApp, frame: (u32, u32)) -> Option<(Target, Pins)> {
+fn selected_pins(app: &StudioUltraApp, frame: (u32, u32)) -> Option<(Target, Pins)> {
     let (sel, it, e, _) = selected_effect(app).filter(|s| s.3.id == "corner_pin")?;
     let seq = app.session.active_sequence()?;
     let project = &app.session.project;
     let mt = it.effect_time_at(app.session.playhead());
-    let size = filmcraft_render::source_size(project, it.item).unwrap_or(frame);
-    // Corner Pin warps the clip's own pixels before Motion places them (`filmcraft_render::vfx::corner_pin`)
-    let to_doc = canvas_square(app).then_apply(&filmcraft_render::motion_matrix(seq, it, size, filmcraft_render::source_par(project, it.item), mt));
+    let size = studioultra_render::source_size(project, it.item).unwrap_or(frame);
+    // Corner Pin warps the clip's own pixels before Motion places them (`studioultra_render::vfx::corner_pin`)
+    let to_doc = canvas_square(app).then_apply(&studioultra_render::motion_matrix(seq, it, size, studioultra_render::source_par(project, it.item), mt));
     let (w, h) = (f64::from(size.0), f64::from(size.1));
     let points = PIN_CORNERS.map(|id| {
         let v = e.param(id).map_or(Vec2::new(f64::NAN, f64::NAN), |p| p.vec2_at(mt));
         // "auto" points (NaN) are the clip's corners, where the render puts them
-        let (fx, fy) = filmcraft_project::effect::auto_point("corner_pin", id).unwrap_or((0.5, 0.5));
+        let (fx, fy) = studioultra_project::effect::auto_point("corner_pin", id).unwrap_or((0.5, 0.5));
         Vec2::new(if v.x.is_nan() { w * fx } else { v.x }, if v.y.is_nan() { h * fy } else { v.y })
     });
     let at = points.map(|p| to_doc.apply(p));
@@ -356,7 +356,7 @@ fn selected_pins(app: &FilmcraftApp, frame: (u32, u32)) -> Option<(Target, Pins)
 
 /// Corner Pin's distort box: a corner moves its pin, the inside moves all four. Outside the box the
 /// canvas's tool keeps the pointer.
-fn pin_box(app: &mut FilmcraftApp, ui: &mut egui::Ui, room: egui::Rect, sel: Target, pins: Pins) {
+fn pin_box(app: &mut StudioUltraApp, ui: &mut egui::Ui, room: egui::Rect, sel: Target, pins: Pins) {
     let quad = pins.at.map(doc_point);
     // The reference point is where the clip's centre lands, as the box carries it while a corner distorts the box.
     // The corners' mean drifts from it, and a given state other than the one the box emitted cancels its drag.
@@ -408,14 +408,14 @@ fn pin_changes(pins: &Pins, part: BoxPart, start: &BoxState, now: &BoxState) -> 
 }
 
 /// The top-most clip at the playhead whose picture is under the document point `p`.
-fn clip_under(app: &FilmcraftApp, p: Vec2) -> Option<ClipId> {
+fn clip_under(app: &StudioUltraApp, p: Vec2) -> Option<ClipId> {
     let seq = app.session.active_sequence()?;
     let t = app.session.playhead();
     let frame = (seq.settings.width, seq.settings.height);
     let project = &app.session.project;
     seq.video_tracks.iter().rev().filter(|tr| tr.enabled).filter_map(|tr| tr.item_at(t)).filter(|it| it.enabled).find_map(|it| {
-        let size = filmcraft_render::source_size(project, it.item).unwrap_or(frame);
-        let m = filmcraft_render::motion_matrix(seq, it, size, filmcraft_render::source_par(project, it.item), it.effect_time_at(t));
+        let size = studioultra_render::source_size(project, it.item).unwrap_or(frame);
+        let m = studioultra_render::motion_matrix(seq, it, size, studioultra_render::source_par(project, it.item), it.effect_time_at(t));
         let at = m.inverse()?.apply(p);
         (at.x >= 0.0 && at.y >= 0.0 && at.x <= f64::from(size.0) && at.y <= f64::from(size.1)).then_some(it.id)
     })

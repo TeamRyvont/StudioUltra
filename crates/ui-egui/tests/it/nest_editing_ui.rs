@@ -2,7 +2,7 @@
 //! and the clip menu's Multi-Camera submenu.
 
 use crate::support::{Drive, Launch, current_crumb, disclosure_click, driver};
-use filmcraft_ui_egui::dock::PanelKind;
+use studioultra_ui_egui::dock::PanelKind;
 use serde_json::json;
 
 driver! {
@@ -22,7 +22,7 @@ fn the_nest_button_toggles_how_sequences_are_edited_in() {
 
 #[test]
 fn reveal_in_project_shows_the_clips_item_in_the_project_panel() {
-    use filmcraft_engine::project_panel::ViewMode;
+    use studioultra_engine::project_panel::ViewMode;
     for mode in [ViewMode::List, ViewMode::Icon, ViewMode::Freeform] {
         let mut d = Driver::demo();
         d.app().session.prefs.project_panel.view.mode = mode;
@@ -31,7 +31,7 @@ fn reveal_in_project_shows_the_clips_item_in_the_project_panel() {
             (it.id.0, it.item)
         };
         let bin = d.app().session.project.root.parent_of(item).expect("the demo keeps its footage in a bin").0;
-        let bin_name = d.app().session.project.root.find_bin(filmcraft_project::BinId(bin)).unwrap().name.clone();
+        let bin_name = d.app().session.project.root.find_bin(studioultra_project::BinId(bin)).unwrap().name.clone();
         // A search hides the item before the Project panel is closed.
         d.ok("ui.panel.show", json!({"panel": "Project"}));
         d.click("project.search");
@@ -42,7 +42,7 @@ fn reveal_in_project_shows_the_clips_item_in_the_project_panel() {
         d.frames(2);
         d.exec("clip.revealInProject", json!({"clip": clip}));
         d.frames(3);
-        assert!(filmcraft_ui_egui::dock::LayoutExt::is_visible(&d.app().ui.dock, PanelKind::Project), "{mode:?}");
+        assert!(studioultra_ui_egui::dock::LayoutExt::is_visible(&d.app().ui.dock, PanelKind::Project), "{mode:?}");
         let tree = craft::ui::runtime::windows::WindowHost::of(&d.harness.ctx).access_tree_view(egui::ViewportId::ROOT).expect("project access tree");
         let search = tree.find_key("project.search").into_iter().next().expect("search field");
         assert!(tree.value_of(search).expect("search value").is_empty());
@@ -75,7 +75,7 @@ fn revealed_on_show(d: &mut Driver, item: u64) -> bool {
 fn reveal_in_project_scrolls_to_and_selects_a_clip_in_an_open_folder() {
     // #4760: with the folder already open, Reveal in Project selected the source item but left the
     // panel where it was, so a row or card out of sight never showed as selected
-    use filmcraft_engine::project_panel::ViewMode;
+    use studioultra_engine::project_panel::ViewMode;
     for mode in [ViewMode::List, ViewMode::Icon] {
         let mut d = Driver::demo();
         d.app().session.prefs.project_panel.view.mode = mode;
@@ -94,7 +94,7 @@ fn reveal_in_project_scrolls_to_and_selects_a_clip_in_an_open_folder() {
                 .root
                 .children
                 .iter()
-                .filter_map(|c| if let filmcraft_project::BinEntry::Bin(b) = c { Some(b.id.0) } else { None })
+                .filter_map(|c| if let studioultra_project::BinEntry::Bin(b) = c { Some(b.id.0) } else { None })
                 .collect();
             d.frames(3);
             // the last folder first: an opened folder pushes only the rows below it down
@@ -147,8 +147,8 @@ fn the_clip_menu_offers_multi_camera_and_reveal_in_project() {
 /// a selected bin all give way, so the project's own tab shows the item alone selected.
 #[test]
 fn reveal_in_project_leaves_another_bins_tab_list_root_and_selection() {
-    use filmcraft_engine::project_panel::ViewMode;
-    use filmcraft_ui_egui::panels::project::ProjectKey;
+    use studioultra_engine::project_panel::ViewMode;
+    use studioultra_ui_egui::panels::project::ProjectKey;
     let mut d = Driver::demo();
     d.app().session.prefs.project_panel.view.mode = ViewMode::List;
     let (clip, item) = {

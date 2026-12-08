@@ -1,4 +1,4 @@
-use super::{DEFAULT_PRESET, FilmcraftApp, NonBlank, builtin_presets, is_export_busy, json, preset_key};
+use super::{DEFAULT_PRESET, StudioUltraApp, NonBlank, builtin_presets, is_export_busy, json, preset_key};
 use craft::behavior::overlay::{Align, Side};
 use craft::behavior::{DisplayOrder, IconId, ItemSource, Selection, SelectionChange};
 use craft::host::PickRequest;
@@ -22,7 +22,7 @@ use std::borrow::Cow;
 const QUICK_PRESET_ROWS: u16 = 9;
 
 /// Presets offered by Quick Export: favourites first, then the common delivery presets.
-fn quick_presets(app: &FilmcraftApp) -> Vec<String> {
+fn quick_presets(app: &StudioUltraApp) -> Vec<String> {
     let mut v: Vec<String> =
         app.session.export_presets.all().iter().filter(|p| app.session.export_presets.is_favorite(&p.name)).map(|p| p.name.clone()).collect();
     for p in builtin_presets().into_iter().filter(|p| p.category == "Match Source" || p.category == "Web & Social").map(|p| p.name) {
@@ -36,7 +36,7 @@ fn quick_presets(app: &FilmcraftApp) -> Vec<String> {
 /// The Quick Export path for the preset's extension `ext`, or None when `path` already fits. No
 /// folder means the default one and no file name the sequence's; another format's extension is
 /// swapped and any other kept, so a typed or chosen name survives a preset change.
-fn quick_file(app: &FilmcraftApp, path: &str, seq_name: &str, ext: &str) -> Option<String> {
+fn quick_file(app: &StudioUltraApp, path: &str, seq_name: &str, ext: &str) -> Option<String> {
     let p = std::path::Path::new(path);
     let folder = path.ends_with(['/', '\\']);
     let dir = if folder { Some(p) } else { p.parent() }.filter(|d| !d.as_os_str().is_empty());
@@ -48,14 +48,14 @@ fn quick_file(app: &FilmcraftApp, path: &str, seq_name: &str, ext: &str) -> Opti
     let file = match name {
         // Sequence names come from the project, not from this Quick Export interaction. Keep
         // metadata in one filename component before joining it to the selected/default folder.
-        None => format!("{}.{}", filmcraft_engine::export_tools::file_safe(seq_name), ext),
+        None => format!("{}.{}", studioultra_engine::export_tools::file_safe(seq_name), ext),
         Some(n) if cur.eq_ignore_ascii_case(ext) => n.to_string(),
         Some(n) if !cur.is_empty() && app.session.export_presets.all().iter().any(|x| x.settings.extension().eq_ignore_ascii_case(cur)) => {
             std::path::Path::new(n).with_extension(ext).to_string_lossy().to_string()
         }
         Some(n) => format!("{n}.{ext}"),
     };
-    let dir = dir.map(std::path::Path::to_path_buf).unwrap_or_else(|| filmcraft_engine::export_tools::default_export_dir(&app.session));
+    let dir = dir.map(std::path::Path::to_path_buf).unwrap_or_else(|| studioultra_engine::export_tools::default_export_dir(&app.session));
     Some(dir.join(file).to_string_lossy().to_string())
 }
 
@@ -74,7 +74,7 @@ impl DisplayOrder<String> for Rows<'_> {
 impl ItemSource<String> for Rows<'_> {}
 
 /// Shows the Quick Export popover at its header button.
-pub fn quick_export(app: &mut FilmcraftApp, ui: &mut egui::Ui, opener: &egui::Response) {
+pub fn quick_export(app: &mut StudioUltraApp, ui: &mut egui::Ui, opener: &egui::Response) {
     if opener.clicked() {
         app.ui.export.quick_open = !app.ui.export.quick_open;
     }
@@ -149,7 +149,7 @@ pub fn quick_export(app: &mut FilmcraftApp, ui: &mut egui::Ui, opener: &egui::Re
             .max_rows(QUICK_PRESET_ROWS)
             .show_items(ui, &rows, &mut |_, cx| {
                 let name = &presets[cx.at];
-                // Options of a picker: the chosen preset takes FilmCraft's chosen-option fill, production's accent row.
+                // Options of a picker: the chosen preset takes Studio Ultra's chosen-option fill, production's accent row.
                 ListRow::new(crate::i18n::t(name).to_owned()).option().automation_key(format!("quickExport.preset.{name}"))
             });
         for event in out.events {

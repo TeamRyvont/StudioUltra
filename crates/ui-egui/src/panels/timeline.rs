@@ -12,10 +12,10 @@ use craft::timeline::ui::stack;
 use craft::timeline::ui::view::WheelScroll;
 use craft::timeline::ui::{Timeline, TimelineTool};
 use egui::Rect;
-use filmcraft_project::{ItemId, Label, Sequence};
-use filmcraft_time::TimeRange;
+use studioultra_project::{ItemId, Label, Sequence};
+use studioultra_time::TimeRange;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::panels::labels;
 use crate::state::Tool;
 
@@ -98,7 +98,7 @@ pub(super) fn timeline_tool(tool: Tool) -> TimelineTool {
 }
 
 /// The user's label colours in `Label::ALL` order, which tracks and clips tint with.
-fn label_palette(app: &FilmcraftApp) -> LabelPalette {
+fn label_palette(app: &StudioUltraApp) -> LabelPalette {
     let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     let prefs = &app.session.prefs.labels;
     LabelPalette::new(std::array::from_fn(|i| {
@@ -122,15 +122,15 @@ fn refit_after_first_clip(v: &mut crate::state::TimelineView, empty: bool) {
 fn work_area_tip(seq: &Sequence) -> String {
     let Some(area) = seq.work_area else { return tl!("Work Area Bar").into() };
     let settings = &seq.settings;
-    let fmt = |tick| filmcraft_time::format_time(tick, settings.frame_rate, settings.drop_frame, settings.display, 48000);
+    let fmt = |tick| studioultra_time::format_time(tick, settings.frame_rate, settings.drop_frame, settings.display, 48000);
     [tlf!("Start: {tc}", tc = fmt(area.start)), tlf!("End: {tc}", tc = fmt(area.end())), tlf!("Duration: {tc}", tc = fmt(area.duration))].join("\n")
 }
 
 /// The render bar under the ruler: the engine's render state of each stretch of `seq` (or the one a control hold
 /// set), green for a rendered preview, yellow for one that should play in real time and red for one that needs
 /// rendering. A stretch that plays natively draws nothing.
-fn render_bar(app: &FilmcraftApp, seq: ItemId) -> Vec<RenderSpan> {
-    use filmcraft_engine::previews::BarState;
+fn render_bar(app: &StudioUltraApp, seq: ItemId) -> Vec<RenderSpan> {
+    use studioultra_engine::previews::BarState;
     let bar = app.holds.render_bar.clone().unwrap_or_else(|| app.session.previews.bar(&app.session.project, seq));
     bar.iter()
         .filter_map(|span| {
@@ -147,7 +147,7 @@ fn render_bar(app: &FilmcraftApp, seq: ItemId) -> Vec<RenderSpan> {
 
 /// Draw the Timeline over `rect` and apply what the user did. With no (or a damaged) active
 /// sequence it shows the empty state.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     let ctx = ui.ctx().clone();
     clips::pump(app, &ctx);
     // The project snapshot is an `Arc` clone: the sequence stays readable while commands mutate the session.
@@ -162,7 +162,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let palette = label_palette(app);
     let storage = model::Storage::new(app, seq);
     let (output, (view, v_scroll, a_scroll)) = {
-        let shared: &FilmcraftApp = app;
+        let shared: &StudioUltraApp = app;
         let mut model = model::SequenceModel::new(shared, seq, &storage);
         let tv = &shared.ui.timeline;
         let prefs = &shared.session.prefs;

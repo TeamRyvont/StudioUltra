@@ -98,8 +98,8 @@ impl LabelPrefs {
         self.colors.get(&label_id(l)).map(|c| c.name.trim()).filter(|n| !n.is_empty()).unwrap_or(l.name()).to_string()
     }
     /// The label a new media item of `kind` gets.
-    pub fn for_media(&self, kind: filmcraft_media::MediaKind, has_video: bool, has_audio: bool) -> Label {
-        use filmcraft_media::MediaKind as K;
+    pub fn for_media(&self, kind: studioultra_media::MediaKind, has_video: bool, has_audio: bool) -> Label {
+        use studioultra_media::MediaKind as K;
         match kind {
             K::AudioOnly => self.defaults.audio,
             K::Still | K::ImageSequence => self.defaults.still,
@@ -121,7 +121,7 @@ impl LabelPrefs {
     }
 }
 
-/// The label colour preset FilmCraft ships with: the labels' own names and colours.
+/// The label colour preset Studio Ultra ships with: the labels' own names and colours.
 pub const DEFAULT_LABEL_PRESET: &str = "Default";
 
 /// The folder of label colour presets, beside `preferences.json`.
@@ -200,7 +200,7 @@ const BUILTIN_LABEL_PRESETS: [(&str, [(&str, &str); 16]); 2] = [
     ),
 ];
 
-/// Whether `name` is a name FilmCraft ships for label `l`: its built-in name, or the name a
+/// Whether `name` is a name Studio Ultra ships for label `l`: its built-in name, or the name a
 /// built-in preset gives it ("Music" for label 9 in "Roles"). A shipped name has a translation; a
 /// name the user typed is shown as typed (#5569).
 pub fn is_shipped_label_name(l: Label, name: &str) -> bool {
@@ -286,7 +286,7 @@ impl LabelPreset {
 
     pub fn write(&self, path: &Path) -> std::result::Result<(), String> {
         let bytes = serde_json::to_vec_pretty(self).map_err(|e| e.to_string())?;
-        filmcraft_format::atomic_write(path, &bytes).map_err(|e| format!("{}: {e}", path.display()))
+        studioultra_format::atomic_write(path, &bytes).map_err(|e| format!("{}: {e}", path.display()))
     }
 
     /// Save `labels`' names and colours to `path` as a preset named after the file.

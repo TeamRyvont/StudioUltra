@@ -4,7 +4,7 @@
 //! buffer, and the GPU decodes one picture's slice data at a time into a surface. [`h264`] does the
 //! host side with the software decoder's own parsers and DPB (so the two decide alike), [`va`]
 //! drives libva (loaded at run time; no libva means no hardware decoder, never a failure to start),
-//! and [`VaDecoder`] puts them together as a [`filmcraft_codecs::VideoDecoder`]. H.264 8-bit 4:2:0 progressive
+//! and [`VaDecoder`] puts them together as a [`studioultra_codecs::VideoDecoder`]. H.264 8-bit 4:2:0 progressive
 //! (Constrained Baseline / Main / High) and HEVC 4:2:0 (Main, Main 10, Main Still Picture), the
 //! latter through [`hevc`] the same way; everything else stays in software.
 //!
@@ -25,7 +25,7 @@ mod tests;
 #[cfg(target_os = "linux")]
 pub use linux::VaDecoder;
 
-use filmcraft_frame::VideoFrame;
+use studioultra_frame::VideoFrame;
 
 /// The hardware a front end ([`h264::Front`], [`hevc::Front`]) drives: a fixed set of surfaces,
 /// picture decoding into one of them, and reading one back or filling it.
@@ -60,9 +60,9 @@ pub trait Accel: Send {
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use filmcraft_bitstream::unescape_rbsp;
-    use filmcraft_codecs::hw::{NalCodec, NalStreamInfo};
-    use filmcraft_codecs::{CodecError, DecodedFrame, Result, VideoDecoder};
+    use studioultra_bitstream::unescape_rbsp;
+    use studioultra_codecs::hw::{NalCodec, NalStreamInfo};
+    use studioultra_codecs::{CodecError, DecodedFrame, Result, VideoDecoder};
 
     use super::va::Session;
     use super::{ffi, h264, hevc};

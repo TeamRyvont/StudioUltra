@@ -1,7 +1,7 @@
 //! Dialog dispatch and Audio Gain.
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::{Dialog, FilmcraftApp};
+use crate::{Dialog, StudioUltraApp};
 use craft::ui::contract::Bind;
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use craft::ui::runtime::{
@@ -52,7 +52,7 @@ fn dialog_looks(ctx: &egui::Context) {
 }
 
 /// Show the windows that need the shell body UI.
-pub(crate) fn windows(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn windows(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     let open = match app.dialog {
         Some(Dialog::About) => Some(super::about::show(app, ui)),
         Some(Dialog::Preferences) => Some(super::settings::show(app, ui)),
@@ -68,7 +68,7 @@ pub(crate) fn windows(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
 struct AudioGain;
 
 impl FormOwner for AudioGain {
-    fn accept(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut StudioUltraApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
         let mode = result.fields.text("mode").unwrap_or("adjust");
         let db = result.fields.number(&format!("{mode}.value")).unwrap_or(0.0);
         match app.session.execute("clip.audioGain", json!({"mode": mode, "db": db})) {
@@ -80,7 +80,7 @@ impl FormOwner for AudioGain {
 }
 
 /// Open the remembered Audio Gain form.
-pub(crate) fn open_audio_gain(app: &mut FilmcraftApp, ctx: &egui::Context) -> Result<Value, String> {
+pub(crate) fn open_audio_gain(app: &mut StudioUltraApp, ctx: &egui::Context) -> Result<Value, String> {
     let peak = app.session.execute("clip.audioPeak", json!({})).ok().and_then(|value| value["peakDb"].as_f64());
     let peak = peak.map(|value| format!("{value:.1} dB")).unwrap_or_else(|| "—".into());
     let form = HostedParamDialog::new(ctx, "audioGain", DialogFields::new(), move |fields| {
@@ -110,7 +110,7 @@ pub(crate) fn open_audio_gain(app: &mut FilmcraftApp, ctx: &egui::Context) -> Re
         rows.push(Param::read_only_text("peak", tl!("Peak Amplitude:"), peak.clone()));
         ParamDialog::new("audioGain", tl!("Audio Gain"), rows)
             .values(Bind::bound(fields))
-            .remember(SaveKey::new("filmcraft.audioGain"))
+            .remember(SaveKey::new("studioultra.audioGain"))
             .remember_for(Lifetime::Saved)
             // Production accented Audio Gain's OK, in a window 340 px wide.
             .accent_ok(true)
@@ -120,7 +120,7 @@ pub(crate) fn open_audio_gain(app: &mut FilmcraftApp, ctx: &egui::Context) -> Re
 }
 
 /// Route dialog events once per pass; queued events are consumed only on the pass that receives them.
-pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn show(app: &mut StudioUltraApp, ctx: &egui::Context) {
     dialog_looks(ctx);
     crate::appearance::follow_mode_pref(app, ctx);
     if std::mem::take(&mut app.offer_recovery) {

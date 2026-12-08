@@ -1,8 +1,8 @@
-//! Conversion between FilmCraft effect values and the shared timeline model.
+//! Conversion between Studio Ultra effect values and the shared timeline model.
 
 use craft_timeline::interchange as shared;
-use filmcraft_project as film;
-use filmcraft_time::Tick;
+use studioultra_project as film;
+use studioultra_time::Tick;
 
 fn to_value(value: &film::ParamValue) -> Result<shared::ParamValue, serde_json::Error> {
     Ok(match value {
@@ -19,7 +19,7 @@ fn to_value(value: &film::ParamValue) -> Result<shared::ParamValue, serde_json::
 fn from_value(value: &shared::ParamValue) -> Result<film::ParamValue, serde_json::Error> {
     Ok(match value {
         shared::ParamValue::Float(v) => film::ParamValue::Float(*v),
-        shared::ParamValue::Vec2(v) => film::ParamValue::Vec2(filmcraft_geom::Vec2::new(v.x, v.y)),
+        shared::ParamValue::Vec2(v) => film::ParamValue::Vec2(studioultra_geom::Vec2::new(v.x, v.y)),
         shared::ParamValue::Color(v) => film::ParamValue::Color(*v),
         shared::ParamValue::Bool(v) => film::ParamValue::Bool(*v),
         shared::ParamValue::Choice(v) => film::ParamValue::Choice(*v),
@@ -73,7 +73,7 @@ fn to_effect(effect: &film::EffectInstance) -> Result<shared::EffectInstance, se
             Ok((name.clone(), shared::Param { value: to_value(&param.value)?, keyframes }))
         })
         .collect::<Result<_, serde_json::Error>>()?;
-    // Shared OTIO emits extension fields after the shared fields; retain FilmCraft's effect-only data.
+    // Shared OTIO emits extension fields after the shared fields; retain Studio Ultra's effect-only data.
     let ext = serde_json::json!({"masks": effect.masks, "post_fader": effect.post_fader, "essential": effect.essential, "layer": effect.layer});
     Ok(shared::EffectInstance { effect: effect.effect.clone(), enabled: effect.enabled, params, ext: Some(serde_json::to_string(&ext)?) })
 }
@@ -128,7 +128,7 @@ fn to_marker(marker: &film::Marker) -> Result<shared::Marker, serde_json::Error>
         color: shared::Label::from_name(marker.color.name()).unwrap_or(shared::Label::Green),
         url: marker.url.clone(),
         author: marker.author.clone(),
-        ext: Some(serde_json::to_string(&serde_json::json!({"custom_color": marker.custom_color, "filmcraft_marker_id": marker.id.0}))?),
+        ext: Some(serde_json::to_string(&serde_json::json!({"custom_color": marker.custom_color, "studioultra_marker_id": marker.id.0}))?),
     })
 }
 
@@ -158,7 +158,7 @@ fn from_marker(marker: &shared::Marker) -> Result<film::Marker, serde_json::Erro
 }
 
 // The neutral interchange model carries only the settings common to timeline formats.
-// The complete FilmCraft value is retained separately in item metadata by the adapter.
+// The complete Studio Ultra value is retained separately in item metadata by the adapter.
 fn to_settings(settings: &film::SequenceSettings) -> shared::SequenceSettings {
     shared::SequenceSettings {
         width: settings.width,
@@ -197,7 +197,7 @@ fn from_channels(channels: shared::AudioChannels) -> film::AudioChannels {
         shared::AudioChannels::Stereo => film::AudioChannels::Stereo,
         shared::AudioChannels::Surround51 => film::AudioChannels::Surround51,
         shared::AudioChannels::Adaptive => film::AudioChannels::Adaptive,
-        // FilmCraft has no 7.1 track layout yet, although craft-fcproj-format's schema 22 already allows one in a
+        // Studio Ultra has no 7.1 track layout yet, although craft-fcproj-format's schema 22 already allows one in a
         // project file. Before the shared model learned it, a 7.1 layout was unknown and the track kept the default,
         // Stereo; keep that, and say so in the import report ([`report_surround71`]).
         shared::AudioChannels::Surround71 => film::AudioChannels::Stereo,
@@ -354,7 +354,7 @@ fn from_track(t: &shared::Track, builder: &mut crate::common::Builder) -> Result
 fn from_sequence(seq: &shared::Sequence, ext: &shared::Ext, builder: &mut crate::common::Builder) -> Result<film::Sequence, serde_json::Error> {
     let mut out = crate::common::empty_sequence(from_settings(&seq.settings));
     if let Some(meta) = legacy_or_ext(ext) {
-        if let Some(settings) = meta.get("filmcraft_settings").or_else(|| meta.get("settings")).and_then(|v| serde_json::from_value(v.clone()).ok()) {
+        if let Some(settings) = meta.get("studioultra_settings").or_else(|| meta.get("settings")).and_then(|v| serde_json::from_value(v.clone()).ok()) {
             out.settings = settings;
         }
         out.master_volume_db = meta.get("master_volume_db").and_then(serde_json::Value::as_f64).unwrap_or(out.master_volume_db);
@@ -375,8 +375,8 @@ fn from_sequence(seq: &shared::Sequence, ext: &shared::Ext, builder: &mut crate:
     Ok(out)
 }
 
-fn to_generator(g: &filmcraft_media::Generator) -> Result<shared::Generator, serde_json::Error> {
-    use filmcraft_media::Generator as F;
+fn to_generator(g: &studioultra_media::Generator) -> Result<shared::Generator, serde_json::Error> {
+    use studioultra_media::Generator as F;
     Ok(match g {
         F::BarsAndTone => shared::Generator::BarsAndTone,
         F::BlackVideo => shared::Generator::BlackVideo,
@@ -386,8 +386,8 @@ fn to_generator(g: &filmcraft_media::Generator) -> Result<shared::Generator, ser
         _ => shared::Generator::Other { name: g.label(), data: serde_json::to_string(g)? },
     })
 }
-fn from_generator(g: &shared::Generator) -> filmcraft_media::Generator {
-    use filmcraft_media::Generator as F;
+fn from_generator(g: &shared::Generator) -> studioultra_media::Generator {
+    use studioultra_media::Generator as F;
     match g {
         shared::Generator::BarsAndTone => F::BarsAndTone,
         shared::Generator::BlackVideo => F::BlackVideo,
@@ -398,7 +398,7 @@ fn from_generator(g: &shared::Generator) -> filmcraft_media::Generator {
     }
 }
 fn to_media(m: &film::MediaClip) -> Result<shared::MediaClip, serde_json::Error> {
-    use filmcraft_media::MediaKind as F;
+    use studioultra_media::MediaKind as F;
     let info = &m.info;
     let kind = match info.kind {
         F::Movie => shared::MediaKind::Movie,
@@ -444,7 +444,7 @@ fn from_media(m: &shared::MediaClip, ext: &shared::Ext) -> Result<film::MediaCli
     };
     let mut out = crate::common::media_clip(media.clone(), crate::common::media_info(&m.info.name, &spec));
     if let Some(info) =
-        legacy_or_ext(ext).and_then(|meta| meta.get("filmcraft_info").or_else(|| meta.get("info")).and_then(|v| serde_json::from_value(v.clone()).ok()))
+        legacy_or_ext(ext).and_then(|meta| meta.get("studioultra_info").or_else(|| meta.get("info")).and_then(|v| serde_json::from_value(v.clone()).ok()))
     {
         out.info = info;
     }
@@ -452,11 +452,11 @@ fn from_media(m: &shared::MediaClip, ext: &shared::Ext) -> Result<film::MediaCli
     out.info.name = m.info.name.clone();
     out.info.duration = m.info.duration;
     out.info.kind = match m.info.kind {
-        shared::MediaKind::Movie => filmcraft_media::MediaKind::Movie,
-        shared::MediaKind::AudioOnly => filmcraft_media::MediaKind::AudioOnly,
-        shared::MediaKind::Still => filmcraft_media::MediaKind::Still,
-        shared::MediaKind::ImageSequence => filmcraft_media::MediaKind::ImageSequence,
-        shared::MediaKind::Synthetic => filmcraft_media::MediaKind::Synthetic,
+        shared::MediaKind::Movie => studioultra_media::MediaKind::Movie,
+        shared::MediaKind::AudioOnly => studioultra_media::MediaKind::AudioOnly,
+        shared::MediaKind::Still => studioultra_media::MediaKind::Still,
+        shared::MediaKind::ImageSequence => studioultra_media::MediaKind::ImageSequence,
+        shared::MediaKind::Synthetic => studioultra_media::MediaKind::Synthetic,
     };
     if let Some(source) = &m.info.video {
         if out.info.video.is_none() {
@@ -477,7 +477,7 @@ fn from_media(m: &shared::MediaClip, ext: &shared::Ext) -> Result<film::MediaCli
         .iter()
         .enumerate()
         .map(|(index, a)| {
-            let mut out = out.info.audio_streams.get(index).cloned().unwrap_or(filmcraft_media::AudioStreamInfo {
+            let mut out = out.info.audio_streams.get(index).cloned().unwrap_or(studioultra_media::AudioStreamInfo {
                 sample_rate: a.sample_rate,
                 channels: a.channels,
                 codec: String::new(),
@@ -529,11 +529,11 @@ fn to_project(project: &film::Project, root: film::ItemId) -> Result<shared::Pro
         }
         let (kind, ext) = match &item.kind {
             film::ItemKind::Media(m) => {
-                (shared::ItemKind::Media(Box::new(to_media(m)?)), serde_json::json!({"filmcraft_info":m.info,"custom_label_color":item.custom_label_color}))
+                (shared::ItemKind::Media(Box::new(to_media(m)?)), serde_json::json!({"studioultra_info":m.info,"custom_label_color":item.custom_label_color}))
             }
             film::ItemKind::Sequence(seq) => (
                 shared::ItemKind::Sequence(Box::new(to_sequence(seq)?)),
-                serde_json::json!({"filmcraft_settings":seq.settings,"custom_label_color":item.custom_label_color,"master_volume_db":seq.master_volume_db,"master_effects":seq.master_effects,"custom_colors":project.custom_colors,"custom_color_names":project.custom_color_names}),
+                serde_json::json!({"studioultra_settings":seq.settings,"custom_label_color":item.custom_label_color,"master_volume_db":seq.master_volume_db,"master_effects":seq.master_effects,"custom_colors":project.custom_colors,"custom_color_names":project.custom_color_names}),
             ),
             film::ItemKind::Subclip { parent, range, .. } => {
                 (shared::ItemKind::Subclip { parent: shared::ItemId(parent.0), range: *range }, serde_json::json!({}))
@@ -563,7 +563,7 @@ fn to_project(project: &film::Project, root: film::ItemId) -> Result<shared::Pro
     }
     Ok(out)
 }
-/// Warns about the 7.1 audio tracks of `project`: FilmCraft has no 7.1 track, so each becomes a stereo track, the
+/// Warns about the 7.1 audio tracks of `project`: Studio Ultra has no 7.1 track, so each becomes a stereo track, the
 /// layout an unknown one got before.
 fn report_surround71(project: &shared::Project, report: &mut crate::Report) {
     let tracks = project
@@ -577,7 +577,7 @@ fn report_surround71(project: &shared::Project, report: &mut crate::Report) {
     if tracks > 0 {
         report.push_n(
             crate::Level::Warning,
-            "FilmCraft has no 7.1 audio track: a 7.1 track was imported as a stereo track.",
+            "Studio Ultra has no 7.1 audio track: a 7.1 track was imported as a stereo track.",
             u32::try_from(tracks).unwrap_or(u32::MAX),
         );
     }
@@ -649,8 +649,8 @@ impl shared::Catalog for FilmCatalog {
         film::effect::find_effect_by_name(name).and_then(Self::convert)
     }
     fn generator_by_name(&self, name: &str) -> Option<shared::Generator> {
-        let scene = filmcraft_media::DemoScene::ALL.iter().find(|scene| scene.file_name().eq_ignore_ascii_case(name))?;
-        to_generator(&filmcraft_media::Generator::Demo(*scene)).ok()
+        let scene = studioultra_media::DemoScene::ALL.iter().find(|scene| scene.file_name().eq_ignore_ascii_case(name))?;
+        to_generator(&studioultra_media::Generator::Demo(*scene)).ok()
     }
     fn intrinsic(&self, kind: shared::TrackKind) -> Vec<shared::EffectInstance> {
         let values = match kind {
@@ -664,11 +664,11 @@ impl shared::Catalog for FilmCatalog {
 fn preserve_legacy_metadata(value: &mut serde_json::Value) {
     match value {
         serde_json::Value::Object(map) => {
-            if let Some(meta) = map.get_mut("metadata").and_then(|v| v.get_mut("filmcraft")).and_then(serde_json::Value::as_object_mut) {
+            if let Some(meta) = map.get_mut("metadata").and_then(|v| v.get_mut("studioultra")).and_then(serde_json::Value::as_object_mut) {
                 // Keep the old application's object before the shared reader consumes known keys.
                 let mut original = meta.clone();
-                original.remove("filmcraft_legacy_metadata");
-                meta.insert("filmcraft_legacy_metadata".into(), serde_json::Value::Object(original));
+                original.remove("studioultra_legacy_metadata");
+                meta.insert("studioultra_legacy_metadata".into(), serde_json::Value::Object(original));
             }
             for (key, child) in map.iter_mut() {
                 if key != "metadata" {
@@ -687,11 +687,11 @@ fn preserve_legacy_metadata(value: &mut serde_json::Value) {
 fn restore_legacy_output(value: &mut serde_json::Value) {
     match value {
         serde_json::Value::Object(map) => {
-            if let Some(meta) = map.get_mut("metadata").and_then(|v| v.get_mut("filmcraft")).and_then(serde_json::Value::as_object_mut) {
-                if let Some(settings) = meta.remove("filmcraft_settings") {
+            if let Some(meta) = map.get_mut("metadata").and_then(|v| v.get_mut("studioultra")).and_then(serde_json::Value::as_object_mut) {
+                if let Some(settings) = meta.remove("studioultra_settings") {
                     meta.insert("settings".into(), settings);
                 }
-                if let Some(info) = meta.remove("filmcraft_info") {
+                if let Some(info) = meta.remove("studioultra_info") {
                     meta.insert("info".into(), info);
                 }
             }
@@ -711,7 +711,7 @@ fn restore_legacy_output(value: &mut serde_json::Value) {
 }
 fn legacy_or_ext(ext: &shared::Ext) -> Option<serde_json::Value> {
     let outer: serde_json::Value = serde_json::from_str(ext.as_deref()?).ok()?;
-    Some(outer.get("filmcraft_legacy_metadata").cloned().unwrap_or(outer))
+    Some(outer.get("studioultra_legacy_metadata").cloned().unwrap_or(outer))
 }
 fn merge_report(dst: &mut crate::Report, src: craft_timeline::Report) {
     for entry in src.entries {
@@ -734,7 +734,7 @@ fn merge_otio_palette(project: &mut film::Project, meta: Option<&serde_json::Val
     use serde_json::Value;
     if let Some(colors) = meta.and_then(|m| m.get("custom_colors")).and_then(Value::as_array) {
         let mut overflow = false;
-        for color in colors.iter().filter_map(Value::as_str).filter_map(filmcraft_project::HexColor::parse) {
+        for color in colors.iter().filter_map(Value::as_str).filter_map(studioultra_project::HexColor::parse) {
             if project.custom_colors.contains(&color) {
                 continue;
             }
@@ -750,7 +750,7 @@ fn merge_otio_palette(project: &mut film::Project, meta: Option<&serde_json::Val
     }
     if let Some(names) = meta.and_then(|m| m.get("custom_color_names")).and_then(Value::as_object) {
         for (key, value) in names {
-            if let (Some(color), Some(name)) = (filmcraft_project::HexColor::parse(key), value.as_str())
+            if let (Some(color), Some(name)) = (studioultra_project::HexColor::parse(key), value.as_str())
                 && project.custom_colors.contains(&color)
                 && name.len() <= 128
                 && !name.chars().any(char::is_control)
@@ -767,7 +767,7 @@ pub(crate) fn import_otio(text: &str, opts: &crate::ImportOptions, report: &mut 
     drop(value);
     let catalog = FilmCatalog;
     let shared_opts =
-        craft_timeline::ImportOptions { base_dir: opts.base_dir.as_deref(), name: opts.name.as_deref(), catalog: &catalog, namespace: "filmcraft" };
+        craft_timeline::ImportOptions { base_dir: opts.base_dir.as_deref(), name: opts.name.as_deref(), catalog: &catalog, namespace: "studioultra" };
     let mut shared_report = craft_timeline::Report::default();
     let result = craft_timeline::otio::import_with_report_limit(&normalized, &shared_opts, &mut shared_report, Some(crate::MAX_REPORT_ENTRIES));
     merge_report(report, shared_report);
@@ -786,7 +786,7 @@ pub(crate) fn export_otio(project: &film::Project, seq: film::ItemId, opts: &cra
         relative_to: opts.relative_to.as_deref(),
         name: opts.name.as_deref(),
         catalog: &catalog,
-        namespace: "filmcraft",
+        namespace: "studioultra",
         xmeml_version: opts.xmeml_version,
         fcpxml_version: Default::default(),
     };
@@ -806,11 +806,11 @@ type SharedImport = fn(&str, &craft_timeline::ImportOptions, &mut craft_timeline
 type SharedExport =
     fn(&shared::Project, shared::ItemId, &craft_timeline::ExportOptions, &mut craft_timeline::Report, Option<usize>) -> craft_timeline::Result<String>;
 
-/// Read `text` with a shared timeline reader, keeping its report notes, into FilmCraft's model.
+/// Read `text` with a shared timeline reader, keeping its report notes, into Studio Ultra's model.
 fn import_shared(text: &str, opts: &crate::ImportOptions, report: &mut crate::Report, import: SharedImport) -> crate::Result<crate::Imported> {
     let catalog = FilmCatalog;
     let shared_opts =
-        craft_timeline::ImportOptions { base_dir: opts.base_dir.as_deref(), name: opts.name.as_deref(), catalog: &catalog, namespace: "filmcraft" };
+        craft_timeline::ImportOptions { base_dir: opts.base_dir.as_deref(), name: opts.name.as_deref(), catalog: &catalog, namespace: "studioultra" };
     let mut shared_report = craft_timeline::Report::default();
     let result = import(text, &shared_opts, &mut shared_report, Some(crate::MAX_REPORT_ENTRIES));
     merge_report(report, shared_report);
@@ -836,7 +836,7 @@ fn export_shared(
         relative_to: opts.relative_to.as_deref(),
         name: opts.name.as_deref(),
         catalog: &catalog,
-        namespace: "filmcraft",
+        namespace: "studioultra",
         xmeml_version: opts.xmeml_version,
         fcpxml_version,
     };
@@ -849,7 +849,7 @@ fn export_shared(
 /// Warn when a connected clip's `lane` is not an `i32`.
 ///
 /// `craft-timeline` still does `attribute("lane").and_then(|l| l.parse::<i32>().ok())` and
-/// `continue`, so those clips vanish with a clean report. #2255 added the warning to FilmCraft's
+/// `continue`, so those clips vanish with a clean report. #2255 added the warning to Studio Ultra's
 /// legacy parser, but `import()` goes through this wrapper, and the pin cannot pick up a
 /// craft-libs fix without jumping hundreds of commits. Scan the document here so the
 /// already-landed interchange test, and a lossy import, see the warning.
@@ -1048,7 +1048,7 @@ fn insert_adjust_conform_none(text: &mut String, range: std::ops::Range<usize>) 
 
 /// After the live exporter, write `adjust-conform type="none"` for clips that are not fitted.
 ///
-/// An absent element means fit, so a FilmCraft clip that keeps its native pixels must say `none`
+/// An absent element means fit, so a Studio Ultra clip that keeps its native pixels must say `none`
 /// or a later import would scale it into the frame. The pin does not write the element.
 fn write_fcpxml_adjust_conform(project: &film::Project, seq: film::ItemId, text: &mut String) {
     let Some(doc) = parse_fcpxml_doc(text) else {
@@ -1227,7 +1227,7 @@ mod tests {
         };
         effect.post_fader = true;
         let mut param = film::Param::new(film::ParamValue::Curve(vec![[0.25, 0.75]]));
-        let mut key = film::Keyframe::new(Tick(123), film::ParamValue::Vec2(filmcraft_geom::Vec2::new(1.0, 2.0)));
+        let mut key = film::Keyframe::new(Tick(123), film::ParamValue::Vec2(studioultra_geom::Vec2::new(1.0, 2.0)));
         key.interp = film::Interpolation::Bezier;
         key.out_influence = 0.6;
         param.keyframes.push(key);
@@ -1263,7 +1263,7 @@ mod tests {
     #[test]
     fn an_otio_seven_one_audio_track_imports_as_an_unknown_layout_did() {
         let track = |channels: &str| {
-            let meta = if channels.is_empty() { String::new() } else { format!(r#","metadata":{{"filmcraft":{{"channels":"{channels}"}}}}"#) };
+            let meta = if channels.is_empty() { String::new() } else { format!(r#","metadata":{{"studioultra":{{"channels":"{channels}"}}}}"#) };
             let doc = format!(
                 r#"{{"OTIO_SCHEMA":"Timeline.1","name":"T","tracks":{{"OTIO_SCHEMA":"Stack.1","children":[{{"OTIO_SCHEMA":"Track.1","kind":"Audio","children":[]{meta}}}]}}}}"#
             );
@@ -1305,11 +1305,11 @@ mod tests {
     }
     #[test]
     fn exported_metadata_keeps_legacy_settings_and_media_info() {
-        let mut value = serde_json::json!({"metadata":{"filmcraft":{"settings":{"width":1},"filmcraft_settings":{"width":2,"preset":"legacy"},"info":{"name":"shared"},"filmcraft_info":{"name":"original","container":"mov"}}}});
+        let mut value = serde_json::json!({"metadata":{"studioultra":{"settings":{"width":1},"studioultra_settings":{"width":2,"preset":"legacy"},"info":{"name":"shared"},"studioultra_info":{"name":"original","container":"mov"}}}});
         restore_legacy_output(&mut value);
-        let meta = &value["metadata"]["filmcraft"];
+        let meta = &value["metadata"]["studioultra"];
         assert_eq!(meta["settings"]["preset"], "legacy");
         assert_eq!(meta["info"]["container"], "mov");
-        assert!(meta.get("filmcraft_settings").is_none() && meta.get("filmcraft_info").is_none());
+        assert!(meta.get("studioultra_settings").is_none() && meta.get("studioultra_info").is_none());
     }
 }

@@ -5,11 +5,11 @@ use craft::ui::sections::DropAction;
 use egui::Rect;
 #[cfg(test)]
 use egui::vec2;
-use filmcraft_project::{ClipId, EffectInstance, ParamDef, ParamValue, TrackItem, TrackKind};
-use filmcraft_time::Tick;
+use studioultra_project::{ClipId, EffectInstance, ParamDef, ParamValue, TrackItem, TrackKind};
+use studioultra_time::Tick;
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::state::KeyframeRef;
 
 pub(crate) mod graphs;
@@ -48,7 +48,7 @@ mod timeline_time_tests {
 
     #[test]
     fn keyframe_timeline_coordinates_follow_trim_speed_and_reverse() {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = studioultra_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let mut it = session.active_sequence().unwrap().video_tracks[0].items[0].clone();
         it.start += Tick::from_seconds_f64(4.0);
@@ -73,7 +73,7 @@ pub(crate) fn effect_time_now(it: &TrackItem, ph: Tick) -> Tick {
 
 /// Edit ▸ Select All (⌘A) with Effect Controls focused selects every keyframe the panel shows
 /// instead of the Timeline's clips (#1241). False when the panel is not focused or shows none.
-pub(crate) fn select_all_keyframes(app: &mut FilmcraftApp) -> bool {
+pub(crate) fn select_all_keyframes(app: &mut StudioUltraApp) -> bool {
     if app.ui.focused != crate::dock::PanelKind::EffectControls {
         return false;
     }
@@ -88,7 +88,7 @@ pub(crate) fn select_all_keyframes(app: &mut FilmcraftApp) -> bool {
                 keys.extend(p.keyframes.iter().map(|kf| key(param, None, kf.time)));
             }
             for (m, mask) in e.masks.iter().enumerate() {
-                for param in filmcraft_project::mask::MASK_PARAMS {
+                for param in studioultra_project::mask::MASK_PARAMS {
                     keys.extend(mask.param(param).into_iter().flat_map(|p| &p.keyframes).map(|kf| key(param, Some(m), kf.time)));
                 }
             }
@@ -103,7 +103,7 @@ pub(crate) fn select_all_keyframes(app: &mut FilmcraftApp) -> bool {
 
 /// The selected clip (video first) and the audio linked to it when that audio is selected or
 /// linked selection is on — so clip audio FX (Parametric EQ, Custom Setup) stay visible on A/V pairs.
-pub(crate) fn selected_clips(app: &FilmcraftApp) -> Vec<(ClipId, TrackItem, TrackKind)> {
+pub(crate) fn selected_clips(app: &StudioUltraApp) -> Vec<(ClipId, TrackItem, TrackKind)> {
     let Some(seq) = app.session.active_sequence() else { return Vec::new() };
     let picked: Vec<(ClipId, &TrackItem, TrackKind)> = app
         .session
@@ -135,9 +135,9 @@ pub(crate) fn selected_clips(app: &FilmcraftApp) -> Vec<(ClipId, TrackItem, Trac
 /// An effect (or preset) dragged from the Effects panel and released over this panel is applied to
 /// the clip shown here, so it need not be aimed at the clip in the Timeline (#2326). Transitions
 /// need an edge, so they stay Timeline drops.
-fn drop_effect(app: &mut FilmcraftApp, effect: &str, clips: &[(ClipId, TrackItem, TrackKind)]) {
+fn drop_effect(app: &mut StudioUltraApp, effect: &str, clips: &[(ClipId, TrackItem, TrackKind)]) {
     // the video clip first; its linked audio clip takes audio effects the video clip refuses
-    let mut result = Err(filmcraft_engine::EngineError::NoSequence);
+    let mut result = Err(studioultra_engine::EngineError::NoSequence);
     for (clip, _, _) in clips {
         let params_clips = json!([clip.0]);
         result = if let Some(name) = effect.strip_prefix("preset:") {
@@ -156,14 +156,14 @@ fn drop_effect(app: &mut FilmcraftApp, effect: &str, clips: &[(ClipId, TrackItem
     }
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     let clips = selected_clips(app);
     let has_clip = !clips.is_empty();
     let shown = DropAction::<crate::drag::DragPayload>::new(move |payload| {
         let crate::drag::DragPayload::Effect(effect) = payload else { return false };
         has_clip
-            && !filmcraft_project::find_effect(effect)
-                .is_some_and(|d| matches!(d.kind, filmcraft_project::EffectKind::VideoTransition | filmcraft_project::EffectKind::AudioTransition))
+            && !studioultra_project::find_effect(effect)
+                .is_some_and(|d| matches!(d.kind, studioultra_project::EffectKind::VideoTransition | studioultra_project::EffectKind::AudioTransition))
     })
     .sizing(Sizing::Fill)
     .automation_key("effectControls.dropTarget")
@@ -173,7 +173,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     }
 }
 
-fn show_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, clips: &[(ClipId, TrackItem, TrackKind)]) {
+fn show_body(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect, clips: &[(ClipId, TrackItem, TrackKind)]) {
     use craft::behavior::IconId;
     use craft::theme::ControlSize;
     use craft::timeline::ui::{
@@ -330,7 +330,7 @@ fn show_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, clips: &[(Cl
                             rows::RowContent::Param { effect, mask, param } | rows::RowContent::Detail { effect, mask, param, .. } => {
                                 let Some(e) = item.effects.get(*effect) else { continue };
                                 let pd = if mask.is_some() {
-                                    filmcraft_project::mask::mask_param_defs().iter().find(|p| p.id == *param)
+                                    studioultra_project::mask::mask_param_defs().iter().find(|p| p.id == *param)
                                 } else {
                                     e.def().and_then(|d| d.param(param))
                                 };
@@ -376,13 +376,13 @@ fn show_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, clips: &[(Cl
     app.ui.key_drag = drag;
 }
 
-fn seq_name(app: &FilmcraftApp) -> String {
+fn seq_name(app: &StudioUltraApp) -> String {
     app.session.state.active_sequence.and_then(|s| app.session.project.item(s)).map(|i| i.name.clone()).unwrap_or_default()
 }
 
-pub(super) fn param_text(project: &filmcraft_project::Project, id: &str, value: &ParamValue) -> String {
+pub(super) fn param_text(project: &studioultra_project::Project, id: &str, value: &ParamValue) -> String {
     match value {
-        ParamValue::Text(s) if id.ends_with("_lut") => filmcraft_render::luts::label(Some(project), s),
+        ParamValue::Text(s) if id.ends_with("_lut") => studioultra_render::luts::label(Some(project), s),
         ParamValue::Text(s) if s.is_empty() => tl!("None").into(),
         ParamValue::Text(s) => s.clone(),
         ParamValue::Curve(pts) if pts.is_empty() || *pts == [[0.0, 0.0], [1.0, 1.0]] => tl!("Default").into(),
@@ -397,13 +397,13 @@ pub(super) fn param_text(project: &filmcraft_project::Project, id: &str, value: 
 #[cfg(test)]
 fn ui_harness(
     size: egui::Vec2,
-    app: FilmcraftApp,
-    mut show: impl FnMut(&mut egui::Ui, &mut FilmcraftApp) + 'static,
-) -> egui_kittest::Harness<'static, FilmcraftApp> {
+    app: StudioUltraApp,
+    mut show: impl FnMut(&mut egui::Ui, &mut StudioUltraApp) + 'static,
+) -> egui_kittest::Harness<'static, StudioUltraApp> {
     let installed = std::rc::Rc::new(std::cell::Cell::new(false));
     let shows = installed.clone();
     let harness = egui_kittest::Harness::builder().with_size(size).build_ui_state(
-        move |ui, app: &mut FilmcraftApp| {
+        move |ui, app: &mut StudioUltraApp| {
             if shows.get() {
                 show(ui, app);
             }
@@ -426,20 +426,20 @@ mod lane_tests {
 
         // the headless fonts cover English only; another test may have left another language on
         let _english = crate::i18n::English::hold();
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = studioultra_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let clip = session.active_sequence().unwrap().video_tracks[0].items[0].id;
         session.execute("timeline.select", json!({"clips": [clip.0]})).unwrap();
         session.execute("effects.toggleAnimation", json!({"clip": clip.0, "effect": "motion", "param": "scale"})).unwrap();
         let seq = session.state.active_sequence.unwrap();
-        let app = FilmcraftApp::new(session, &egui::Context::default());
+        let app = StudioUltraApp::new(session, &egui::Context::default());
         let mut harness = ui_harness(vec2(1400.0, 500.0), app, |ui, app| {
             let rect = ui.available_rect_before_wrap();
             let (left, right) = rect.split_left_right_at_x(rect.center().x);
             show(app, ui, left);
             properties_panel(app, ui, right);
         });
-        for duration in [0, -5 * filmcraft_time::TICKS_PER_SECOND] {
+        for duration in [0, -5 * studioultra_time::TICKS_PER_SECOND] {
             let project = std::sync::Arc::make_mut(&mut harness.state_mut().session.project);
             project.sequence_mut(seq).unwrap().find_item_mut(clip).unwrap().1.duration = Tick(duration);
             let ctx = harness.ctx.clone();
@@ -458,13 +458,13 @@ mod graph_drag_tests {
     use craft::timeline::{TimeFormat, TimeRange, TimeView};
     use craft::ui::contract::Bind;
     use egui_kittest::kittest::Queryable as _;
-    use filmcraft_geom::Vec2;
-    use filmcraft_project::{Interpolation, Keyframe, Param};
+    use studioultra_geom::Vec2;
+    use studioultra_project::{Interpolation, Keyframe, Param};
 
     /// Dragging one curve of a point keyframe changes that coordinate only (#239).
     #[test]
     fn position_graph_drags_one_coordinate_of_a_point_keyframe() {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = studioultra_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let seq = session.state.active_sequence.unwrap();
         let clip = session.active_sequence().unwrap().video_tracks[0].items[0].id;
@@ -475,7 +475,7 @@ mod graph_drag_tests {
         second.interp = Interpolation::Bezier;
         let index = item.effects.iter().position(|effect| effect.effect == "motion").unwrap();
         item.effects[index].params.insert("position".into(), Param { value: first.value.clone(), keyframes: vec![first.clone(), second.clone()] });
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = StudioUltraApp::new(session, &egui::Context::default());
         app.ui.keyframe_selection = vec![KeyframeRef { clip: clip.0, effect: index, param: "position".into(), mask: None, time: first.time }];
         let mut harness = ui_harness(vec2(800.0, 300.0), app, move |ui, app| {
             let item = app.session.active_sequence().unwrap().find_item(clip).unwrap().1.clone();
@@ -520,7 +520,7 @@ mod graph_drag_tests {
     /// A double-click on the empty value graph keys the parameter there; a scalar takes the pointer's value.
     #[test]
     fn a_double_click_on_the_value_graph_adds_a_keyframe() {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = studioultra_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let seq = session.state.active_sequence.unwrap();
         let clip = session.active_sequence().unwrap().video_tracks[0].items[0].id;
@@ -529,7 +529,7 @@ mod graph_drag_tests {
         let second = Keyframe::new(item.source_in + Tick(item.duration.0 * 3 / 4), ParamValue::Float(80.0));
         let index = item.effects.iter().position(|effect| effect.effect == "motion").unwrap();
         item.effects[index].params.insert("rotation".into(), Param { value: first.value.clone(), keyframes: vec![first, second] });
-        let app = FilmcraftApp::new(session, &egui::Context::default());
+        let app = StudioUltraApp::new(session, &egui::Context::default());
         let mut harness = ui_harness(vec2(800.0, 300.0), app, move |ui, app| {
             let item = app.session.active_sequence().unwrap().find_item(clip).unwrap().1.clone();
             let effect = &item.effects[index];
@@ -572,8 +572,8 @@ mod frame_hold_tests {
     //! Controls does, and not on the held frame.
     use super::*;
     use crate::panels::audio_fx_editor::FxTarget;
-    use filmcraft_geom::Vec2;
-    use filmcraft_project::{Keyframe, Param};
+    use studioultra_geom::Vec2;
+    use studioultra_project::{Keyframe, Param};
 
     #[derive(Clone, Copy, Debug)]
     enum Panel {
@@ -591,8 +591,8 @@ mod frame_hold_tests {
 
     /// A V1 clip and an A1 clip under the playhead, their effects animated from
     /// their In to their Out, each held on its In (`Some(hold_filters)`) or not held.
-    fn app(hold: Option<bool>) -> FilmcraftApp {
-        let mut s = filmcraft_engine::Session::default();
+    fn app(hold: Option<bool>) -> StudioUltraApp {
+        let mut s = studioultra_engine::Session::default();
         s.execute("file.openDemoProject", json!({})).unwrap();
         let v = s.active_sequence().unwrap().video_tracks[0].items[0].clone();
         // away from the In, where the held and the moving times meet
@@ -618,11 +618,11 @@ mod frame_hold_tests {
         if let Some(hold_filters) = hold {
             (it.frame_hold, it.hold_filters) = (Some(it.source_in), hold_filters);
         }
-        FilmcraftApp::new(s, &egui::Context::default())
+        StudioUltraApp::new(s, &egui::Context::default())
     }
 
     /// Reads the values exposed by each panel at its actual display time.
-    fn observe(mut app: FilmcraftApp, panel: Panel) -> String {
+    fn observe(mut app: StudioUltraApp, panel: Panel) -> String {
         use craft::behavior::{CanvasView, kurbo::Point};
         use craft::ui::canvas::Canvas;
         use craft::ui::contract::ShowContainer as _;
@@ -679,7 +679,7 @@ mod frame_hold_tests {
     }
 
     /// The value of the node with automation id `key`.
-    fn keyed_value(harness: &egui_kittest::Harness<'_, FilmcraftApp>, key: &str) -> String {
+    fn keyed_value(harness: &egui_kittest::Harness<'_, StudioUltraApp>, key: &str) -> String {
         use egui_kittest::kittest::Queryable as _;
         harness.query_by(|node| node.author_id() == Some(key)).and_then(|node| node.value()).unwrap_or_else(|| panic!("{key} has a value"))
     }
@@ -706,7 +706,7 @@ mod uniform_scale_tests {
     /// once it's on: dragging a selected Scale keyframe doesn't move them, and Select All skips them.
     #[test]
     fn scale_width_keyframes_leave_the_selection_while_uniform_scale_is_on() {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = studioultra_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let clip = session.active_sequence().unwrap().video_tracks[0].items[0].id;
         for param in ["scale", "scale_width"] {
@@ -714,7 +714,7 @@ mod uniform_scale_tests {
         }
         session.execute("effects.setParam", json!({"clip": clip.0, "effect": "motion", "param": "uniform_scale", "value": false})).unwrap();
         session.execute("timeline.select", json!({"clips": [clip.0]})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = StudioUltraApp::new(session, &egui::Context::default());
         app.ui.focused = crate::dock::PanelKind::EffectControls;
         assert!(select_all_keyframes(&mut app));
         assert!(app.ui.keyframe_selection.iter().any(|k| k.param == "scale_width"));
@@ -730,7 +730,7 @@ mod uniform_scale_tests {
     /// Width's, which were in the drag when it began.
     #[test]
     fn scale_width_keyframes_leave_a_drag_when_uniform_scale_turns_on_during_it() {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = studioultra_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let it = &session.active_sequence().unwrap().video_tracks[0].items[0];
         let (clip, time) = (it.id, it.start + Tick(it.duration.0 / 2));
@@ -739,11 +739,11 @@ mod uniform_scale_tests {
         }
         session.execute("effects.setParam", json!({"clip": clip.0, "effect": "motion", "param": "uniform_scale", "value": false})).unwrap();
         session.execute("timeline.select", json!({"clips": [clip.0]})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = StudioUltraApp::new(session, &egui::Context::default());
         app.ui.focused = crate::dock::PanelKind::EffectControls;
         assert!(select_all_keyframes(&mut app));
         let refs = app.ui.keyframe_selection.clone();
-        let times = |app: &FilmcraftApp, param: &str| {
+        let times = |app: &StudioUltraApp, param: &str| {
             let it = app.session.active_sequence().unwrap().find_item(clip).unwrap().1;
             let effect = it.effects.iter().find(|e| e.effect == "motion").unwrap();
             effect.params[param].keyframes.iter().map(|k| k.time).collect::<Vec<_>>()
@@ -763,7 +763,7 @@ mod uniform_scale_tests {
 
     #[test]
     fn deleting_selected_keys_skips_rows_that_became_disabled() {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = studioultra_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let clip = session.active_sequence().unwrap().video_tracks[0].items[0].id;
         for param in ["scale", "scale_width"] {
@@ -771,12 +771,12 @@ mod uniform_scale_tests {
         }
         session.execute("effects.setParam", json!({"clip": clip.0, "effect": "motion", "param": "uniform_scale", "value": false})).unwrap();
         session.execute("timeline.select", json!({"clips": [clip.0]})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = StudioUltraApp::new(session, &egui::Context::default());
         app.ui.focused = crate::dock::PanelKind::EffectControls;
         assert!(select_all_keyframes(&mut app));
         let refs = app.ui.keyframe_selection.clone();
         app.session.execute("effects.setParam", json!({"clip": clip.0, "effect": "motion", "param": "uniform_scale", "value": true})).unwrap();
-        let times = |app: &FilmcraftApp, param: &str| {
+        let times = |app: &StudioUltraApp, param: &str| {
             let it = app.session.active_sequence().unwrap().find_item(clip).unwrap().1;
             it.effect("motion").unwrap().params[param].keyframes.iter().map(|key| key.time).collect::<Vec<_>>()
         };
@@ -793,16 +793,16 @@ mod uniform_scale_tests {
 
     /// Whether the render ignores the Scale Width of effect `idx` of `it` at media time `mt`: the
     /// result is the same with Scale Width at 50 % as at 200 %. Motion through
-    /// `filmcraft_render::motion_matrix`, graphic layers through `item_layer_specs`.
-    fn render_ignores_scale_width(seq: &filmcraft_project::Sequence, it: &TrackItem, idx: usize, mt: Tick) -> bool {
+    /// `studioultra_render::motion_matrix`, graphic layers through `item_layer_specs`.
+    fn render_ignores_scale_width(seq: &studioultra_project::Sequence, it: &TrackItem, idx: usize, mt: Tick) -> bool {
         let with = |width: f64| {
             let mut it = it.clone();
             let p = it.effects[idx].params.get_mut("scale_width").unwrap();
             (p.value, p.keyframes) = (ParamValue::Float(width), Vec::new());
             if it.effects[idx].effect == "motion" {
-                format!("{:?}", filmcraft_render::motion_matrix(seq, &it, (1920, 1080), None, mt))
+                format!("{:?}", studioultra_render::motion_matrix(seq, &it, (1920, 1080), None, mt))
             } else {
-                let specs = filmcraft_render::graphic_clip::item_layer_specs(&it, mt, (1920, 1080));
+                let specs = studioultra_render::graphic_clip::item_layer_specs(&it, mt, (1920, 1080));
                 format!("{:?}", specs.iter().find(|(i, _)| *i == idx).unwrap().1.transform)
             }
         };
@@ -815,7 +815,7 @@ mod uniform_scale_tests {
     /// missing or non-boolean Uniform Scale (an older or damaged project) counts as each reads it.
     #[test]
     fn uniform_scale_counts_as_the_render_reads_it() {
-        let mut s = filmcraft_engine::Session::default();
+        let mut s = studioultra_engine::Session::default();
         s.execute("file.openDemoProject", json!({})).unwrap();
         let (clip, start) = {
             let it = &s.active_sequence().unwrap().video_tracks[0].items[0];
@@ -833,8 +833,8 @@ mod uniform_scale_tests {
         assert_eq!(uniform(&it, motion).value_at(mt), ParamValue::Bool(false), "the keyframe differs from the stored value");
         // the same on a graphic layer and on Transform, each also with Uniform Scale missing and non-boolean
         let mut it = it;
-        it.effects.push(filmcraft_project::graphic::new_text_layer("A", Default::default(), 20.0));
-        it.effects.push(filmcraft_project::find_effect("transform").unwrap().instance());
+        it.effects.push(studioultra_project::graphic::new_text_layer("A", Default::default(), 20.0));
+        it.effects.push(studioultra_project::find_effect("transform").unwrap().instance());
         let (layer, transform) = (it.effects.len() - 2, it.effects.len() - 1);
         for idx in [layer, transform] {
             let p = it.effects[idx].params.get_mut("uniform_scale").unwrap();

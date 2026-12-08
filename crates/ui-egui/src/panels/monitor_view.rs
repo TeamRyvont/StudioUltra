@@ -17,10 +17,10 @@
 //! `program.compare.<prev|next|set>`, `source.waveform`, and in the dialogs `guides.add.*`,
 //! `guides.save.*`, `guides.manage.*`.
 
-use filmcraft_time::Tick;
+use studioultra_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::dock::PanelKind;
 use crate::frames::Rgba;
 use crate::panels::monitor::Which;
@@ -51,11 +51,11 @@ const DISPLAY_NAMES: [(&str, DisplayMode); 8] = [
 pub fn prefix(w: Which) -> &'static str {
     if w == Which::Program { "program" } else { "source" }
 }
-pub fn view(app: &FilmcraftApp, w: Which) -> &MonitorView {
+pub fn view(app: &StudioUltraApp, w: Which) -> &MonitorView {
     if w == Which::Program { &app.ui.program } else { &app.ui.source }
 }
 
-pub fn view_mut(app: &mut FilmcraftApp, w: Which) -> &mut MonitorView {
+pub fn view_mut(app: &mut StudioUltraApp, w: Which) -> &mut MonitorView {
     if w == Which::Program { &mut app.ui.program } else { &mut app.ui.source }
 }
 
@@ -77,7 +77,7 @@ pub(crate) fn app_guides(guides: &[craft::ui::canvas::Guide]) -> Vec<Guide> {
 }
 
 /// The monitor a `view.*` command acts on: `params.monitor`, else the focused monitor.
-fn which_of(app: &FilmcraftApp, params: &Value) -> Which {
+fn which_of(app: &StudioUltraApp, params: &Value) -> Which {
     match params.get("monitor").and_then(Value::as_str) {
         Some("source") => Which::Source,
         Some("program") => Which::Program,
@@ -91,14 +91,14 @@ fn toggled(cur: bool, params: &Value) -> bool {
 }
 
 /// Frame size of a monitor's picture (sequence or source item), if it shows video.
-pub(crate) fn frame_size(app: &FilmcraftApp, w: Which) -> Option<(u32, u32)> {
+pub(crate) fn frame_size(app: &StudioUltraApp, w: Which) -> Option<(u32, u32)> {
     match w {
         Which::Program => app.session.active_sequence().map(|q| (q.settings.width, q.settings.height)),
         Which::Source => {
             let pi = app.session.project.item(app.session.state.source_item?)?;
             match &pi.kind {
-                filmcraft_project::ItemKind::Media(m) => m.info.video.as_ref().map(|v| (v.width, v.height)),
-                filmcraft_project::ItemKind::Sequence(s) => Some((s.settings.width, s.settings.height)),
+                studioultra_project::ItemKind::Media(m) => m.info.video.as_ref().map(|v| (v.width, v.height)),
+                studioultra_project::ItemKind::Sequence(s) => Some((s.settings.width, s.settings.height)),
                 _ => Some((1920, 1080)),
             }
         }
@@ -108,16 +108,16 @@ pub(crate) fn frame_size(app: &FilmcraftApp, w: Which) -> Option<(u32, u32)> {
 /// Width over height of one pixel of a monitor's picture: the active sequence's pixel aspect
 /// ratio (Program) or the Source item's (Interpret Footage first). Monitors show the picture at
 /// its display aspect, so a 1440 x 1080 frame with 4:3 pixels is drawn 16:9.
-pub fn pixel_aspect(app: &FilmcraftApp, w: Which) -> f64 {
+pub fn pixel_aspect(app: &StudioUltraApp, w: Which) -> f64 {
     let par = match w {
         Which::Program => app.session.active_sequence().map(|q| q.settings.par),
         Which::Source => app.session.state.source_item.and_then(|i| app.session.project.source_par(i)),
     };
-    par.map_or(1.0, filmcraft_project::par_ratio)
+    par.map_or(1.0, studioultra_project::par_ratio)
 }
 
 /// Handle a `view.*` command (None for other ids).
-pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut StudioUltraApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let rest = id.strip_prefix("view.")?;
     let w = which_of(app, params);
     let pfx = prefix(w);
@@ -253,7 +253,7 @@ pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, param
     Some(r)
 }
 
-fn set_display(app: &mut FilmcraftApp, w: Which, d: &str) -> Result<Value, String> {
+fn set_display(app: &mut StudioUltraApp, w: Which, d: &str) -> Result<Value, String> {
     if d == "multicam" {
         app.ui.program.multicam = true;
         return Ok(json!({"monitor": "program", "display": "multicam"}));
@@ -277,7 +277,7 @@ fn set_display(app: &mut FilmcraftApp, w: Which, d: &str) -> Result<Value, Strin
     Ok(json!({"monitor": prefix(w), "display": d}))
 }
 
-fn save_template(app: &mut FilmcraftApp, w: Which, name: &str) -> Result<Value, String> {
+fn save_template(app: &mut StudioUltraApp, w: Which, name: &str) -> Result<Value, String> {
     let name = name.trim();
     if name.is_empty() {
         return Err("the template needs a name".into());
@@ -285,12 +285,12 @@ fn save_template(app: &mut FilmcraftApp, w: Which, name: &str) -> Result<Value, 
     let guides = view(app, w).guides.clone();
     let mut next = app.session.prefs.clone();
     next.guides.templates.retain(|t| t.name != name);
-    next.guides.templates.push(filmcraft_engine::autosave::GuideTemplate { name: name.to_string(), guides });
+    next.guides.templates.push(studioultra_engine::autosave::GuideTemplate { name: name.to_string(), guides });
     app.session.set_prefs(next).map_err(|e| format!("saving preferences: {e}"))?;
     Ok(json!({"saved": name}))
 }
 
-fn open_new_guide(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which) {
+fn open_new_guide(app: &mut StudioUltraApp, ctx: &egui::Context, which: Which) {
     use craft::ui::patterns::form_dialogs::{GuideColoring, GuideUnits, HostedNewGuideDialog, NewGuideDialog, NewGuideValues};
     let (width, height) = frame_size(app, which).unwrap_or((1920, 1080));
     let units = GuideUnits::new(craft::ui::runtime::env::UnitKind::Pixels, f64::from(width), f64::from(height), 72.0);
@@ -305,7 +305,7 @@ fn open_new_guide(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which) {
 struct SaveGuidesOwner(Which);
 
 impl super::command_forms::FormOwner for SaveGuidesOwner {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &craft::ui::patterns::form_dialogs::ParamResult) -> super::command_forms::Accepted {
+    fn accept(&mut self, app: &mut StudioUltraApp, _: &egui::Context, result: &craft::ui::patterns::form_dialogs::ParamResult) -> super::command_forms::Accepted {
         match save_template(app, self.0, result.fields.text("name").unwrap_or("")) {
             Ok(_) => super::command_forms::Accepted::Close,
             Err(error) => super::command_forms::Accepted::Refused(error),
@@ -313,7 +313,7 @@ impl super::command_forms::FormOwner for SaveGuidesOwner {
     }
 }
 
-fn open_save_guide(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which) -> Result<Value, String> {
+fn open_save_guide(app: &mut StudioUltraApp, ctx: &egui::Context, which: Which) -> Result<Value, String> {
     use craft::ui::contract::Bind;
     use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
     let fields = DialogFields::from_pairs([("name", tl!("Guides").to_string())]);
@@ -323,7 +323,7 @@ fn open_save_guide(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which) ->
     super::command_forms::open(app, ctx, form, Box::new(SaveGuidesOwner(which)))
 }
 
-fn guide_entries(app: &FilmcraftApp) -> Vec<craft::ui::patterns::form_dialogs::ListManagerEntry> {
+fn guide_entries(app: &StudioUltraApp) -> Vec<craft::ui::patterns::form_dialogs::ListManagerEntry> {
     app.session
         .prefs
         .guides
@@ -335,7 +335,7 @@ fn guide_entries(app: &FilmcraftApp) -> Vec<craft::ui::patterns::form_dialogs::L
         .collect()
 }
 
-fn open_manage_guides(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which) {
+fn open_manage_guides(app: &mut StudioUltraApp, ctx: &egui::Context, which: Which) {
     use craft::ui::patterns::form_dialogs::{HostedListManager, ListManagerAction, ListManagerLayout, ListManagerWords};
     let words = ListManagerWords::default();
     let mut apply = ListManagerAction::run(&words).keeps_open();
@@ -353,7 +353,7 @@ fn open_manage_guides(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which)
 }
 
 /// Route answers from the monitor's hosted guide dialogs.
-pub(crate) fn poll_guides(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll_guides(app: &mut StudioUltraApp, ctx: &egui::Context) {
     use craft::ui::dialog::dialog_id;
     use craft::ui::patterns::form_dialogs::{HostedListManager, HostedNewGuideDialog};
     let Some(which) = app.ui.guide_dialog else { return };
@@ -402,7 +402,7 @@ pub(crate) fn poll_guides(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Menu checkmark state of a `view.*` command (None = not a toggle / radio item).
-pub fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
+pub fn checked(app: &StudioUltraApp, id: &str) -> Option<bool> {
     let rest = id.strip_prefix("view.")?;
     let w = which_of(app, &Value::Null);
     let v = view(app, w);
@@ -441,7 +441,7 @@ pub fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
 }
 
 /// Menu enablement of a `view.*` command.
-pub fn enabled(app: &FilmcraftApp, id: &str) -> bool {
+pub fn enabled(app: &StudioUltraApp, id: &str) -> bool {
     let v = view(app, which_of(app, &Value::Null));
     match id {
         "view.lockGuides" | "view.clearGuides" | "view.guideTemplates.save" => !v.guides.is_empty(),

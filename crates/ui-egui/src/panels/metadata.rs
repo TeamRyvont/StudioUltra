@@ -14,16 +14,16 @@ use craft::ui::patterns::panels::Inspector;
 use craft::ui::pickers::Select;
 use craft::ui::sections::Section;
 use craft::ui::text::{SelectableText, TextField};
-use filmcraft_engine::panels::metadata_fields;
-use filmcraft_project::{ItemId, Label};
+use studioultra_engine::panels::metadata_fields;
+use studioultra_project::{ItemId, Label};
 use serde_json::json;
 
 use super::{labels, panel_state::InspectorSource};
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::dock::PanelKind;
 
 /// Remember the selection source even when both item inspectors are hidden.
-pub(crate) fn follow_selection(app: &mut FilmcraftApp, _ctx: &egui::Context) {
+pub(crate) fn follow_selection(app: &mut StudioUltraApp, _ctx: &egui::Context) {
     // The focused Project or Timeline names the source on every pass, as production does; any other focused
     // panel keeps the last source.
     match app.ui.focused {
@@ -35,7 +35,7 @@ pub(crate) fn follow_selection(app: &mut FilmcraftApp, _ctx: &egui::Context) {
 
 /// The item Metadata and Info show. Keep the preferred source while entering either inspector;
 /// an empty selection falls back to the other panel, as Metadata did before source retention.
-pub fn target(app: &FilmcraftApp) -> Option<ItemId> {
+pub fn target(app: &StudioUltraApp) -> Option<ItemId> {
     let s = &app.session;
     let exists = |id: &ItemId| s.project.item(*id).is_some();
     let project = s.state.project_selection.first().copied().filter(exists);
@@ -47,11 +47,11 @@ pub fn target(app: &FilmcraftApp) -> Option<ItemId> {
 }
 
 pub fn field_id(name: &str) -> String {
-    if filmcraft_project::find::metadata_key(name).is_some() { format!("metadata.field.{name}") } else { format!("metadata.field.{}", name.replace(' ', "")) }
+    if studioultra_project::find::metadata_key(name).is_some() { format!("metadata.field.{name}") } else { format!("metadata.field.{}", name.replace(' ', "")) }
 }
 
 /// Shows the selected item's metadata and commits edits as commands.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub(crate) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: egui::Rect) {
     // Production's metadata form stood inside the panel padding, off the panel's edges.
     let mut child = super::padded_body(ui, rect);
     let ui = &mut child;
@@ -80,7 +80,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) 
                     for f in &fields[start..end] {
                         // A field is known by its id (#2535): a custom metadata field keeps the exact name it
                         // was given, untranslated, and its edits and automation key follow the id.
-                        let label = if filmcraft_project::find::metadata_key(&f.id).is_some() { f.name.clone() } else { crate::i18n::t(&f.name).to_owned() };
+                        let label = if studioultra_project::find::metadata_key(&f.id).is_some() { f.name.clone() } else { crate::i18n::t(&f.name).to_owned() };
                         let mut row = Field::new(label.clone());
                         if !f.editable || f.id == "Label" {
                             row = row.automation_key(field_id(&f.id)).value(f.value.clone());

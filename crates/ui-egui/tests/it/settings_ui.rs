@@ -2,7 +2,7 @@
 //! with `ui.set {settings}`, the footer's OK / Cancel / Reset Section by their automation keys, and the
 //! settings that change the UI right away (tooltips, label names in the Edit ▸ Label menu).
 //!
-//! With `FILMCRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu.
+//! With `STUDIOULTRA_UI_SHOTS=<dir>` the test also renders the UI with wgpu.
 
 use std::sync::Arc;
 
@@ -10,8 +10,8 @@ use crate::support::{Drive, Launch, builder, demo_session, driver, save_shot, st
 use craft::host::ScriptedFiles;
 use craft::window::system::NoWindows;
 use egui_kittest::kittest::Queryable;
-use filmcraft_ui_egui::{
-    FilmcraftApp,
+use studioultra_ui_egui::{
+    StudioUltraApp,
     control::ControlRequest,
     framework::{HostServices, install_headless_with},
 };
@@ -34,7 +34,7 @@ impl Driver {
         let services = HostServices { files: Arc::new(ScriptedFiles::held()), ..HostServices::headless() };
         let harness = with_shots(builder()).build_eframe(move |cc| {
             install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), services);
-            FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+            StudioUltraApp::new(session, &cc.egui_ctx).with_control(rx)
         });
         start(Driver { harness, tx })
     }
@@ -53,7 +53,7 @@ impl Driver {
         self.ok("ui.set", json!({"settings": {"values": values}}));
         self.frames(2);
     }
-    /// With `FILMCRAFT_UI_SHOTS` set, writes `settings-<name>.png` there.
+    /// With `STUDIOULTRA_UI_SHOTS` set, writes `settings-<name>.png` there.
     fn shot(&mut self, name: &str) {
         save_shot(self, 4, &format!("settings-{name}.png"));
     }
@@ -67,7 +67,7 @@ fn checkbox_edits_apply_on_ok_and_not_on_cancel() {
     // The General page's Interface Language row measures every language's own name (日本語, 简体中文, 한국어), which
     // only craft-fonts' CJK faces draw here (the harness has no system fonts). Without them this test lets those
     // glyphs draw as boxes, as the app does, instead of panicking on them.
-    if !filmcraft_text::fonts::CRAFT_FONTS.iter().any(|font| font.scripts.contains(&"Jpan")) {
+    if !studioultra_text::fonts::CRAFT_FONTS.iter().any(|font| font.scripts.contains(&"Jpan")) {
         d.harness.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
     }
     d.menu("app.settings.trim");
@@ -252,7 +252,7 @@ fn a_label_swatch_opens_a_colour_dialog_whose_ok_sets_the_draft() {
 #[test]
 fn label_color_presets() {
     let mut d = Driver::demo_picking();
-    let dir = std::env::temp_dir().join(format!("filmcraft-label-presets-ui-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("studioultra-label-presets-ui-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let folder = dir.join("Label Presets");
@@ -383,7 +383,7 @@ fn reset_appearance_saves_and_drops_a_pending_pick() {
     let shown = |d: &mut Driver| {
         d.frames(3);
         let system = craft::ui::runtime::env::system_appearance(&d.harness.ctx);
-        filmcraft_ui_egui::appearance::app_root_env(d.harness.state(), &system).mode
+        studioultra_ui_egui::appearance::app_root_env(d.harness.state(), &system).mode
     };
     assert_eq!(shown(&mut d), ModeChoice::Dark, "the premise: the default appearance");
     // a pick that OK applies, then the same pick discarded by Reset

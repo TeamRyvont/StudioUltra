@@ -21,7 +21,7 @@
 use std::cell::Cell;
 
 use craft_media_source::cancel as shared;
-use filmcraft_time::Tick;
+use studioultra_time::Tick;
 
 pub use shared::{cancelled, with_cancel};
 

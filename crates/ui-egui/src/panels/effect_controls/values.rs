@@ -14,10 +14,10 @@ use craft::ui::pickers::Select;
 use craft::ui::primitives::IconSpec;
 use craft::ui::runtime::env::UnitKind;
 use craft::ui::text::{FieldLook, NumberField, NumberFit, TextField};
-use filmcraft_project::{ClipId, ParamDef, ParamKind, ParamValue, TransitionId};
+use studioultra_project::{ClipId, ParamDef, ParamKind, ParamValue, TransitionId};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// What a value cell edits: a parameter of an effect (or of one of its masks), or of a transition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +39,7 @@ pub(crate) enum ParamTarget {
 }
 
 /// The value cell for `pd` showing `value`.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, target: &ParamTarget, pd: &ParamDef, value: &ParamValue) {
+pub(crate) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, target: &ParamTarget, pd: &ParamDef, value: &ParamValue) {
     let effect = match target {
         ParamTarget::Effect { clip, idx, .. } => {
             app.session.active_sequence().and_then(|s| s.find_item(*clip)).and_then(|(_, it)| it.effects.get(*idx)).map(|e| {
@@ -64,7 +64,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, target: &ParamTarg
     };
     let label = crate::i18n::t(pd.label).to_owned();
     let text_key = match target {
-        ParamTarget::Effect { idx, .. } if effect.as_ref().is_some_and(|(name, _)| name == filmcraft_project::graphic::TEXT_LAYER) => {
+        ParamTarget::Effect { idx, .. } if effect.as_ref().is_some_and(|(name, _)| name == studioultra_project::graphic::TEXT_LAYER) => {
             format!("effectControls.text.{idx}.{}", pd.id)
         }
         _ => key.clone(),
@@ -191,17 +191,17 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, target: &ParamTarg
             }
         }
         (ParamKind::Text, ParamValue::Text(current))
-            if effect.as_ref().is_some_and(|(name, _)| name == filmcraft_project::graphic::TEXT_LAYER) && pd.id == "font" =>
+            if effect.as_ref().is_some_and(|(name, _)| name == studioultra_project::graphic::TEXT_LAYER) && pd.id == "font" =>
         {
             let mut shown = current.clone();
             let output = FontPicker::new(label, Bind::bound(&mut shown), Catalog::global()).automation_key(text_key).show(ui);
             apply(app, target, pd.id, output.edit.events.map(|v| json!(v)), json!(current));
         }
         (ParamKind::Text, ParamValue::Text(current))
-            if effect.as_ref().is_some_and(|(name, _)| name == filmcraft_project::graphic::TEXT_LAYER) && pd.id == "font_style" =>
+            if effect.as_ref().is_some_and(|(name, _)| name == studioultra_project::graphic::TEXT_LAYER) && pd.id == "font_style" =>
         {
             let family = effect.as_ref().and_then(|(_, family)| family.as_deref()).unwrap_or("");
-            let mut styles: Vec<String> = filmcraft_text::families().into_iter().find(|(name, _)| name == family).map(|(_, styles)| styles).unwrap_or_default();
+            let mut styles: Vec<String> = studioultra_text::families().into_iter().find(|(name, _)| name == family).map(|(_, styles)| styles).unwrap_or_default();
             for extra in ["Bold", "Italic", "Bold Italic"] {
                 if !styles.iter().any(|s| s == extra) {
                     styles.push(extra.to_owned());
@@ -259,7 +259,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, target: &ParamTarg
     }
 }
 
-fn apply(app: &mut FilmcraftApp, target: &ParamTarget, param: &str, events: EditEvents<Value>, before: Value) {
+fn apply(app: &mut StudioUltraApp, target: &ParamTarget, param: &str, events: EditEvents<Value>, before: Value) {
     let (command, key) = match target {
         ParamTarget::Effect { clip, idx, .. } => ("effects.setParam", format!("param:{}:{idx}:{param}", clip.0)),
         ParamTarget::Transition { id } => ("sequence.setTransition", format!("transition:{}", id.0)),
@@ -282,12 +282,12 @@ fn apply(app: &mut FilmcraftApp, target: &ParamTarget, param: &str, events: Edit
     }
 }
 
-fn browse_lut(app: &mut FilmcraftApp, target: &ParamTarget, pd: &ParamDef) {
+fn browse_lut(app: &mut StudioUltraApp, target: &ParamTarget, pd: &ParamDef) {
     let ParamTarget::Effect { clip, idx, mask } = *target else { return };
     let (param, label) = (pd.id.to_owned(), pd.label);
     // The picker answers on a later pass: the LUT goes to slot `idx` only while the clip still has the effects it had
     // when the picker opened, so an effect that moved into the slot meanwhile is not the one that gets it.
-    let effects_of = move |app: &FilmcraftApp| {
+    let effects_of = move |app: &StudioUltraApp| {
         app.session.active_sequence().and_then(|q| q.find_item(clip)).map(|(_, it)| it.effects.iter().map(|e| e.effect.clone()).collect::<Vec<_>>())
     };
     let opened = effects_of(app);

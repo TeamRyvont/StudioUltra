@@ -3,7 +3,7 @@
 
 use crate::support::{Drive, Launch, driver};
 use egui_kittest::kittest::Queryable;
-use filmcraft_ui_egui::state::PlaybackRes;
+use studioultra_ui_egui::state::PlaybackRes;
 use serde_json::json;
 
 driver! {
@@ -39,12 +39,12 @@ fn the_timeline_settings_menu_stays_open_while_options_are_toggled() {
 }
 
 /// The track sizes the window's tokens give, as the Timeline menu reads them (`TrackSizes::of(&Env::of(ui).tokens)`):
-/// the theme the app's suite selection shows, resolved under its appearance and FilmCraft's `sizes.json`.
+/// the theme the app's suite selection shows, resolved under its appearance and Studio Ultra's `sizes.json`.
 fn track_sizes(d: &Driver) -> craft::timeline::ui::stack::TrackSizes {
     let ctx = &d.harness.ctx;
     let app = d.harness.state();
     let system = craft::ui::runtime::env::system_appearance(ctx);
-    let root = filmcraft_ui_egui::appearance::app_root_env(app, &system);
+    let root = studioultra_ui_egui::appearance::app_root_env(app, &system);
     let themes = craft::theme::builtins();
     let theme = themes.iter().find(|theme| &theme.id == root.theme_id()).expect("the app shows a built-in theme");
     // the headless window installs no app id, so no app's pins

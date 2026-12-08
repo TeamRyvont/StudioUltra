@@ -3,7 +3,7 @@
 //! A project file is UTF-8 JSON with an explicit schema version:
 //!
 //! ```json
-//! { "format": "filmcraft.project", "schema_version": 2, "generator": "FilmCraft 0.1.0", "project": { … } }
+//! { "format": "studioultra.project", "schema_version": 2, "generator": "Studio Ultra 0.1.0", "project": { … } }
 //! ```
 //!
 //! - **Versioning.** [`SCHEMA_VERSION`] is the version this build writes. Older files are upgraded on
@@ -54,13 +54,33 @@
 pub mod atomic;
 pub mod autosave;
 
-use filmcraft_project::{Project, ProjectView};
+use studioultra_project::{Project, ProjectView};
 #[cfg(test)]
 use serde_json::Value;
 
 pub use atomic::{atomic_write, atomic_write_new, atomic_write_no_follow};
 
 pub use craft_fcproj_format::{FORMAT_ID, FormatError, MIGRATIONS, Migration, OLDEST_SCHEMA, SCHEMA_VERSION, detect_version, migrate_with};
+
+/// The extension Studio Ultra saves projects with (no dot).
+pub const PROJECT_EXT: &str = "suproj";
+/// The FilmCraft project extension, which Studio Ultra still opens (same file format).
+pub const LEGACY_PROJECT_EXT: &str = "fcproj";
+
+/// Whether `ext` (no dot, any case) names a project Studio Ultra opens.
+pub fn is_project_ext(ext: &str) -> bool {
+    ext.eq_ignore_ascii_case(PROJECT_EXT) || ext.eq_ignore_ascii_case(LEGACY_PROJECT_EXT)
+}
+
+/// Whether `path` ends in a project extension (any case).
+pub fn is_project_path(path: &str) -> bool {
+    std::path::Path::new(path).extension().and_then(|e| e.to_str()).is_some_and(is_project_ext)
+}
+
+/// `path` without its project extension, if it has one.
+pub fn strip_project_ext(path: &str) -> &str {
+    path.strip_suffix(".suproj").or_else(|| path.strip_suffix(".fcproj")).unwrap_or(path)
+}
 
 /// Largest project file this build will read (256 MiB). Project JSON is read whole, so
 /// larger files would commit several times their size in memory before validation.
@@ -88,7 +108,7 @@ impl Loaded {
 
 /// Writer identification stored in the envelope.
 pub fn generator() -> String {
-    format!("FilmCraft {}", env!("CARGO_PKG_VERSION"))
+    format!("Studio Ultra {}", env!("CARGO_PKG_VERSION"))
 }
 
 fn loaded(env: craft_fcproj_format::EnvelopeIn<Project>, schema_version: u32) -> Loaded {
@@ -127,7 +147,7 @@ fn validate_loaded(mut loaded: Loaded) -> Result<Loaded, FormatError> {
     // Embedded LUT text is rendered on the hot path. Drop oversize entries at load time so a
     // hostile project cannot retain an unrenderable multi-megabyte source or repeatedly offer it
     // to renderers. Clips that refer to one simply have no LUT, like a deleted library entry.
-    let max_lut = filmcraft_project::MAX_LUT_TEXT_BYTES;
+    let max_lut = studioultra_project::MAX_LUT_TEXT_BYTES;
     loaded.project.luts.retain(|lut| {
         let keep = lut.text.len() <= max_lut;
         if !keep {
@@ -138,22 +158,22 @@ fn validate_loaded(mut loaded: Loaded) -> Result<Loaded, FormatError> {
     // Out-of-range audio stream data is repaired, not refused: failing the load would lose the
     // whole project over one bad index. A media item keeps its first `MAX_AUDIO_STREAMS` streams; a
     // clip pointing past that plays stream 0.
-    let max = filmcraft_media::MAX_AUDIO_STREAMS;
+    let max = studioultra_media::MAX_AUDIO_STREAMS;
     for item in loaded.project.items.values_mut() {
         let name = item.name.clone();
         match &mut item.kind {
-            filmcraft_project::ItemKind::Media(m) => {
+            studioultra_project::ItemKind::Media(m) => {
                 if let Some(video) = &m.info.video
                     && (video.width, video.height) != (0, 0)
                 {
-                    filmcraft_project::validate_frame_size(video.width, video.height).map_err(|e| FormatError::Corrupt(format!("media `{name}`: {e}")))?;
+                    studioultra_project::validate_frame_size(video.width, video.height).map_err(|e| FormatError::Corrupt(format!("media `{name}`: {e}")))?;
                 }
                 if m.info.audio_streams.len() > max {
                     log::warn!("media `{name}`: {} audio streams, keeping the first {max}", m.info.audio_streams.len());
                     m.info.audio_streams.truncate(max);
                 }
             }
-            filmcraft_project::ItemKind::Sequence(sequence) => {
+            studioultra_project::ItemKind::Sequence(sequence) => {
                 let sequence = std::sync::Arc::make_mut(sequence);
                 for clip in sequence.audio_tracks.iter_mut().flat_map(|t| t.items.iter_mut()) {
                     if clip.audio_stream >= max {
@@ -166,12 +186,12 @@ fn validate_loaded(mut loaded: Loaded) -> Result<Loaded, FormatError> {
         }
     }
     for item in loaded.project.sequences() {
-        if let filmcraft_project::ItemKind::Sequence(sequence) = &item.kind {
+        if let studioultra_project::ItemKind::Sequence(sequence) = &item.kind {
             sequence.check_bounds().map_err(|e| FormatError::Corrupt(format!("sequence `{}`: {e}", item.name)))?;
         }
     }
     for item in loaded.project.items.values() {
-        if let filmcraft_project::ItemKind::Script(doc) = &item.kind {
+        if let studioultra_project::ItemKind::Script(doc) = &item.kind {
             doc.validate().map_err(|e| FormatError::Corrupt(format!("script `{}`: {e}", item.name)))?;
         }
     }
@@ -183,9 +203,9 @@ fn validate_loaded(mut loaded: Loaded) -> Result<Loaded, FormatError> {
         .copied()
         .filter(|source| {
             loaded.project.item(*source).is_some_and(|linked| match &linked.kind {
-                filmcraft_project::ItemKind::Media(_) => true,
-                filmcraft_project::ItemKind::Subclip { .. } => loaded.project.resolve_media(*source).is_some(),
-                filmcraft_project::ItemKind::Sequence(sequence) => sequence.multicam.is_some(),
+                studioultra_project::ItemKind::Media(_) => true,
+                studioultra_project::ItemKind::Subclip { .. } => loaded.project.resolve_media(*source).is_some(),
+                studioultra_project::ItemKind::Sequence(sequence) => sequence.multicam.is_some(),
                 _ => false,
             })
         })
@@ -240,7 +260,7 @@ mod tests {
     #[test]
     fn a_7_1_audio_master_is_refused_rather_than_dropped() {
         let mut p = Project::new("Surround");
-        let id = p.new_sequence("Mix", filmcraft_project::SequenceSettings::default(), 1, 1, None);
+        let id = p.new_sequence("Mix", studioultra_project::SequenceSettings::default(), 1, 1, None);
         let mut file: Value = serde_json::from_slice(&encode(&p, false)).unwrap();
         assert!(decode(&serde_json::to_vec(&file).unwrap()).is_ok());
         let settings = &mut file["project"]["items"][id.0.to_string()]["kind"]["Sequence"]["settings"];
@@ -252,7 +272,7 @@ mod tests {
     #[test]
     fn damaged_sequence_settings_are_rejected_before_rendering() {
         let mut p = Project::new("Invalid sequence");
-        let id = p.new_sequence("Bad", filmcraft_project::SequenceSettings::default(), 1, 1, None);
+        let id = p.new_sequence("Bad", studioultra_project::SequenceSettings::default(), 1, 1, None);
         for (width, height, sample_rate) in [(0, 90, 48000), (160, 0, 48000), (160, 90, 0), (65536, 90, 48000), (32768, 16384, 48000)] {
             let settings = &mut p.sequence_mut(id).unwrap().settings;
             (settings.width, settings.height, settings.sample_rate) = (width, height, sample_rate);
@@ -265,13 +285,13 @@ mod tests {
     /// opens, as it did before; and 16K sequences are not "too large".
     #[test]
     fn structural_rule_breaks_still_open() {
-        use filmcraft_project::{ItemKind, SequenceSettings, TrackKind};
-        use filmcraft_time::{FrameRate, Tick, TimeRange};
+        use studioultra_project::{ItemKind, SequenceSettings, TrackKind};
+        use studioultra_time::{FrameRate, Tick, TimeRange};
         let mut p = Project::new("Legacy");
         let rate = FrameRate::FPS_24;
         let layer = p.add_item(
             "Layer",
-            filmcraft_project::Label::Iris,
+            studioultra_project::Label::Iris,
             ItemKind::AdjustmentLayer { width: 1920, height: 1080, rate, duration: rate.tick_of(48) },
             None,
         );
@@ -293,20 +313,20 @@ mod tests {
     /// geometry, different text) can no longer be confused after a reorder.
     #[test]
     fn opening_a_legacy_project_assigns_unique_graphic_layer_uids() {
-        use filmcraft_project::graphic::{layer_indices, new_text_layer};
-        use filmcraft_project::{ItemKind, SequenceSettings, TrackKind};
-        use filmcraft_time::{FrameRate, Tick, TimeRange};
+        use studioultra_project::graphic::{layer_indices, new_text_layer};
+        use studioultra_project::{ItemKind, SequenceSettings, TrackKind};
+        use studioultra_time::{FrameRate, Tick, TimeRange};
         let mut p = Project::new("Legacy graphics");
         let rate = FrameRate::FPS_25;
         let seq = p.new_sequence("Sequence 01", SequenceSettings::default(), 1, 1, None);
-        let graphic = p.add_item("Graphic", filmcraft_project::Label::Rose, ItemKind::Graphic { width: 1920, height: 1080, rate }, None);
+        let graphic = p.add_item("Graphic", studioultra_project::Label::Rose, ItemKind::Graphic { width: 1920, height: 1080, rate }, None);
         let mut item = p.make_track_item(graphic, TrackKind::Video, Tick::ZERO, TimeRange::new(Tick::ZERO, rate.tick_of(100)), rate).unwrap();
         item.effects = vec![new_text_layer("one", Default::default(), 100.0), new_text_layer("two", Default::default(), 100.0)];
-        assert!(item.effects.iter().all(|e| filmcraft_project::gtemplate::layer_uid(e) == 0));
+        assert!(item.effects.iter().all(|e| studioultra_project::gtemplate::layer_uid(e) == 0));
         p.sequence_mut(seq).unwrap().video_tracks[0].items = vec![item];
         let loaded = decode(&encode(&p, false)).expect("an old project still opens");
         let item = &loaded.project.sequence(seq).unwrap().video_tracks[0].items[0];
-        let uids: Vec<u64> = layer_indices(&item.effects).into_iter().map(|i| filmcraft_project::gtemplate::layer_uid(&item.effects[i])).collect();
+        let uids: Vec<u64> = layer_indices(&item.effects).into_iter().map(|i| studioultra_project::gtemplate::layer_uid(&item.effects[i])).collect();
         assert_eq!(uids.len(), 2);
         assert!(uids.iter().all(|uid| *uid != 0), "opening assigned uids: {uids:?}");
         assert_ne!(uids[0], uids[1], "identical geometry and different text still get distinct identities");
@@ -329,7 +349,7 @@ mod tests {
 
     #[test]
     fn damaged_script_ids_are_rejected_and_missing_links_are_unbound_on_load() {
-        use filmcraft_project::{ItemId, ItemKind, Label, ScriptColor, ScriptDocument, ScriptSlate, ScriptSlateId, ScriptTake, ScriptTakeId};
+        use studioultra_project::{ItemId, ItemKind, Label, ScriptColor, ScriptDocument, ScriptSlate, ScriptSlateId, ScriptTake, ScriptTakeId};
         use std::sync::Arc;
         let mut p = Project::new("script validation");
         let doc = ScriptDocument::from_text("one\ntwo").unwrap();
@@ -390,12 +410,12 @@ mod tests {
     #[test]
     fn oversized_embedded_luts_are_dropped_on_load() {
         let mut p = Project::new("LUT limit");
-        p.luts.push(filmcraft_project::ProjectLut {
+        p.luts.push(studioultra_project::ProjectLut {
             id: "huge".into(),
             name: "huge".into(),
             source_path: None,
             format: "cube".into(),
-            text: "#".repeat(filmcraft_project::MAX_LUT_TEXT_BYTES + 1).into(),
+            text: "#".repeat(studioultra_project::MAX_LUT_TEXT_BYTES + 1).into(),
         });
         let loaded = decode(&encode(&p, false)).unwrap();
         assert!(loaded.project.luts.is_empty());
@@ -405,7 +425,7 @@ mod tests {
     /// read, opens all the same.
     #[test]
     fn the_view_is_kept_beside_the_project_and_never_stops_a_file_from_opening() {
-        use filmcraft_project::{ItemId, SequenceSettings, SequenceView};
+        use studioultra_project::{ItemId, SequenceSettings, SequenceView};
         let mut p = Project::new("Tabs");
         let seq = p.new_sequence("Sequence 01", SequenceSettings::default(), 1, 1, None);
         let view = ProjectView {
@@ -413,7 +433,7 @@ mod tests {
             open_sequences: vec![seq],
             active_sequence: Some(seq),
             sequences: [(seq, SequenceView { pps: 80.0, scroll: 1.5, v_scroll: 0.0, a_scroll: 4.0, video_track_h: 60.0, audio_track_h: 56.0 })].into(),
-            playheads: [(seq, filmcraft_time::Tick(3 * filmcraft_time::TICKS_PER_SECOND))].into(),
+            playheads: [(seq, studioultra_time::Tick(3 * studioultra_time::TICKS_PER_SECOND))].into(),
         };
         for pretty in [true, false] {
             let l = decode(&encode_with_view(&p, Some(&view), pretty)).unwrap();
@@ -438,12 +458,12 @@ mod tests {
     /// used to be refused as damaged; it opens, and the points are still "auto".
     #[test]
     fn auto_points_written_as_null_open_again() {
-        use filmcraft_project::{ItemKind, SequenceSettings, TrackKind};
-        use filmcraft_time::{FrameRate, Tick, TimeRange};
+        use studioultra_project::{ItemKind, SequenceSettings, TrackKind};
+        use studioultra_time::{FrameRate, Tick, TimeRange};
         let mut p = Project::new("Imported");
         let layer = p.add_item(
             "Layer",
-            filmcraft_project::Label::Iris,
+            studioultra_project::Label::Iris,
             ItemKind::AdjustmentLayer { width: 3840, height: 2160, rate: FrameRate::FPS_24, duration: FrameRate::FPS_24.tick_of(48) },
             None,
         );
@@ -481,7 +501,7 @@ mod tests {
         v["schema_version"] = Value::from(SCHEMA_VERSION + 1);
         let e = decode(&serde_json::to_vec(&v).unwrap()).unwrap_err();
         assert!(matches!(e, FormatError::TooNew { .. }));
-        assert!(e.to_string().contains("newer version of FilmCraft"), "{e}");
+        assert!(e.to_string().contains("newer version of Studio Ultra"), "{e}");
     }
 
     #[test]
@@ -516,5 +536,21 @@ mod tests {
         assert!(matches!(migrate_with(table, serde_json::json!({}), 5), Err(FormatError::TooNew { found: 5, supported: 4 })));
         let e = migrate_with(&[a, fail], serde_json::json!({}), 1).unwrap_err();
         assert!(matches!(e, FormatError::Migration { from: 2, .. }), "{e}");
+    }
+}
+
+#[cfg(test)]
+mod project_ext_tests {
+    use super::*;
+
+    #[test]
+    fn studio_ultra_and_filmcraft_projects_both_open() {
+        for p in ["cut.suproj", "CUT.SUPROJ", "cut.fcproj", "Cut.FcProj"] {
+            assert!(is_project_path(p), "{p}");
+        }
+        for p in ["cut.mp4", "suproj", "a.suproj.mov", ""] {
+            assert!(!is_project_path(p), "{p}");
+        }
+        assert_eq!(strip_project_ext("a/cut.fcproj"), strip_project_ext("a/cut.suproj"));
     }
 }

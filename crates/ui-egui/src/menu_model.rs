@@ -8,7 +8,7 @@ use craft::menu::{
 
 use craft::ui::contract::Tracked;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::dock::PanelKind;
 use crate::menus::{self, UI_COMMANDS};
 
@@ -61,9 +61,9 @@ pub fn list(bar: &MenuBar) -> Vec<MenuEntry> {
 pub fn shipped() -> Vec<MenuEntry> {
     // English whatever language this thread's interface shows
     crate::i18n::in_english(|| {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = studioultra_engine::Session::default();
         session.prefs.general.interface_language = "en".into();
-        let app = FilmcraftApp::new(session, &egui::Context::default());
+        let app = StudioUltraApp::new(session, &egui::Context::default());
         list(&build(&app))
     })
 }
@@ -73,8 +73,8 @@ fn translate(text: &str) -> String {
 }
 
 /// The rows of every menu but the language and appearance submenus.
-fn rows(app: &FilmcraftApp) -> Vec<Row> {
-    use filmcraft_project::Label;
+fn rows(app: &StudioUltraApp) -> Vec<Row> {
+    use studioultra_project::Label;
     let prefs = &app.session.prefs;
     let hint = |row: Row| match crate::links::menu_hint(&row.command.id) {
         Some(text) => row.tooltip(text),
@@ -88,7 +88,7 @@ fn rows(app: &FilmcraftApp) -> Vec<Row> {
         _ => false,
     };
     let mut rows: Vec<Row> = Vec::new();
-    for c in filmcraft_engine::command_specs() {
+    for c in studioultra_engine::command_specs() {
         if c.menu.is_empty() {
             continue;
         }
@@ -99,7 +99,7 @@ fn rows(app: &FilmcraftApp) -> Vec<Row> {
                 Row::new(c.menu, c.id, translate(&name)).english(name.clone()).swatch(crate::panels::labels::rgba(&prefs.labels, l, None))
             }
             // Clip ▸ Link says what Cmd+L will do, as the Timeline's clip menu does (#1103)
-            None if c.id == "clip.link" && filmcraft_engine::commands::link_unlinks(&app.session, &app.session.state.selection) => {
+            None if c.id == "clip.link" && studioultra_engine::commands::link_unlinks(&app.session, &app.session.state.selection) => {
                 Row::new(c.menu, c.id, translate("Unlink")).english("Unlink")
             }
             None => Row::new(c.menu, c.id, translate(c.label)).english(c.label),
@@ -136,7 +136,7 @@ fn rows(app: &FilmcraftApp) -> Vec<Row> {
 }
 
 /// The Appearance choice the theme client shows: the system mode, or the theme of the shown mode's slot.
-fn current_theme(app: &FilmcraftApp) -> ThemeChoice {
+fn current_theme(app: &StudioUltraApp) -> ThemeChoice {
     use craft::theme::ModeChoice;
     let shown = app.theme.shown();
     let dark = match shown.mode {
@@ -149,7 +149,7 @@ fn current_theme(app: &FilmcraftApp) -> ThemeChoice {
 }
 
 /// The menu bar of the app's current state.
-pub fn build(app: &FilmcraftApp) -> MenuBar {
+pub fn build(app: &StudioUltraApp) -> MenuBar {
     let mut bar = from_items(&MENUS, &rows(app));
     for (title, role) in [("File", MenuRole::File), ("Edit", MenuRole::Edit), ("View", MenuRole::View), ("Window", MenuRole::Window), ("Help", MenuRole::Help)]
     {
@@ -230,7 +230,7 @@ fn theme_rows() -> Vec<ThemeRow> {
 /// Runs the keymap, command states and text-editing gate into the menu bar, syncs the held
 /// native menu on every OS (creating one on macOS when none is held) and invokes the clicked
 /// rows through `menus::invoke`.
-pub(crate) fn sync(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn sync(app: &mut StudioUltraApp, ctx: &egui::Context) {
     let field = ctx.text_edit_focused();
     let editing = field || app.ui.gfx_edit.is_some();
     // The rows read the preferences, the workspaces and the theme client, which carry no revision to key on, so the
@@ -267,7 +267,7 @@ pub(crate) fn sync(app: &mut FilmcraftApp, ctx: &egui::Context) {
         let bar = &app.menu_bar;
         let clashes = native.sync_with(&(revision.source, revision.count, generation), || {
             let label = |english: &'static str| translate(english);
-            mac_layout(&native_quit(bar), &LayoutOptions::new("FilmCraft").label(&label))
+            mac_layout(&native_quit(bar), &LayoutOptions::new("Studio Ultra").label(&label))
         });
         for clash in clashes {
             log::warn!("the {} shortcut clashes with {}: {}", clash.shortcut.portable(), clash.system, clash.resolution);
@@ -312,8 +312,8 @@ mod tests {
 
     use super::*;
 
-    fn default_app() -> FilmcraftApp {
-        FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default())
+    fn default_app() -> StudioUltraApp {
+        StudioUltraApp::new(studioultra_engine::Session::default(), &egui::Context::default())
     }
 
     /// A native backend that keeps the last bar it was synced with.
@@ -409,10 +409,10 @@ mod tests {
     #[test]
     fn edit_label_menu_swatch_uses_current_custom_palette() {
         let mut app = default_app();
-        let iris = |app: &FilmcraftApp| build(app).find(&CommandRef::new("edit.label.iris")).map(|it| it.swatch);
+        let iris = |app: &StudioUltraApp| build(app).find(&CommandRef::new("edit.label.iris")).map(|it| it.swatch);
         let before = iris(&app);
         assert!(before.is_some_and(|s| s.is_some()), "the premise: Iris has a row and a swatch");
-        let key = filmcraft_engine::settings::label_id(filmcraft_project::Label::Iris);
+        let key = studioultra_engine::settings::label_id(studioultra_project::Label::Iris);
         app.session.prefs.labels.colors.get_mut(&key).expect("Iris has a colour").color = "#12ab34".into();
         let after = iris(&app);
         assert!(after.is_some_and(|s| s.is_some()) && after != before, "{before:?} -> {after:?}");
@@ -428,7 +428,7 @@ mod tests {
         let _english = crate::i18n::English::hold();
         let mut app = default_app();
         app.session.execute("file.openDemoProject", json!({})).unwrap();
-        let label = |app: &FilmcraftApp| build(app).find(&CommandRef::new("clip.link")).map(|it| it.label.clone()).unwrap_or_default();
+        let label = |app: &StudioUltraApp| build(app).find(&CommandRef::new("clip.link")).map(|it| it.label.clone()).unwrap_or_default();
         assert_eq!(label(&app), "Link", "nothing selected yet");
         let q = app.session.active_sequence().unwrap().clone();
         let linked = q.all_tracks().flat_map(|t| &t.items).find(|i| i.link.is_some()).unwrap().id;
@@ -448,7 +448,7 @@ mod tests {
         let _english = crate::i18n::English::hold();
         let ctx = egui::Context::default();
         let mut app = default_app();
-        let generation = |app: &FilmcraftApp| menus::catalog(app).expect("the catalog builds").generation();
+        let generation = |app: &StudioUltraApp| menus::catalog(app).expect("the catalog builds").generation();
         let first = generation(&app);
         assert_eq!(generation(&app), first, "nothing changed");
         app.session.shortcuts.notify_changed();

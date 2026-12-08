@@ -1,26 +1,26 @@
 {
-  "id": "filmcraft",
-  "name": "FilmCraft",
-  "upgradeCode": "31E6FB14-9DBC-41DD-B24B-26B71FB31B62",
+  "id": "studioultra",
+  "name": "Studio Ultra",
+  "upgradeCode": "B544CFEC-9C4D-4A36-AE41-D7D371FCA620",
   "sources": [
-    "filmcraft.wxs"
+    "studioultra.wxs"
   ],
-  "icon": "assets/app-icon/filmcraft.ico",
+  "icon": "assets/app-icon/studioultra.ico",
   "localization": [],
   "extensions": [
     "UI"
   ],
   "payloads": [
     "NOTICE",
-    "filmcraft-cli.exe",
-    "filmcraft.exe"
+    "studioultra-cli.exe",
+    "studioultra.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\filmcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\studioultra.exe",
       "",
-      "[#FilmcraftExe]"
+      "[#StudioUltraExe]"
     ]
   ],
   "mode": "dualScope"

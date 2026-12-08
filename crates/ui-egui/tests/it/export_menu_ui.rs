@@ -9,10 +9,10 @@ use crate::support::{Drive, demo_session, driver, start};
 use craft::host::{Picked, ScriptedFiles};
 use craft::window::system::NoWindows;
 use egui_kittest::Harness;
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::state::Mode;
-use filmcraft_ui_egui::{
-    FilmcraftApp,
+use studioultra_engine::Session;
+use studioultra_ui_egui::state::Mode;
+use studioultra_ui_egui::{
+    StudioUltraApp,
     framework::{self, HostServices},
 };
 use serde_json::json;
@@ -26,10 +26,10 @@ impl Driver {
     /// `save_to: None` is a cancelled save panel.
     fn new(session: Session, save_to: Option<std::path::PathBuf>, asked: Asked) -> Self {
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = StudioUltraApp::new(session, &egui::Context::default()).with_control(rx);
         let host_files = asked.clone();
         let mut builder = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000);
-        if std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").is_some() {
+        if std::env::var_os("STUDIOULTRA_UI_SNAPSHOT_DIR").is_some() {
             builder = builder.wgpu();
         }
         let harness = builder.build_eframe(move |cc| {
@@ -144,7 +144,7 @@ fn marker_csv_menu_exports_sequence_review_notes() {
     d.frames(3);
     let elements = d.ok("ui.elements", json!({"prefix":"menu.markers.exportCsv"}));
     assert!(!elements.as_array().unwrap().is_empty(), "the menu command has an automation id");
-    if let Some(dir) = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR") {
+    if let Some(dir) = std::env::var_os("STUDIOULTRA_UI_SNAPSHOT_DIR") {
         let dir = std::path::PathBuf::from(dir);
         std::fs::create_dir_all(&dir).unwrap();
         d.harness.render().unwrap().save(dir.join("marker-csv-menu.png")).unwrap();

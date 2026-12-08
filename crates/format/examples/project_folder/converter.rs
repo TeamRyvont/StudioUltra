@@ -1,7 +1,7 @@
 //! Developer-only project-folder conversion. See docs/project-files.md.
 use craft_fcproj_format::records::ProjectRecords;
-use filmcraft_format::{MAX_PROJECT_BYTES, atomic_write_new};
-use filmcraft_media::reader::read_regular_file_bounded;
+use studioultra_format::{MAX_PROJECT_BYTES, atomic_write_new};
+use studioultra_media::reader::read_regular_file_bounded;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -18,7 +18,7 @@ pub(super) mod recovery;
 pub(super) mod revisions;
 
 pub(super) const ROOT: &str = "project.fcmod";
-const FORMAT: &str = "filmcraft.project-folder";
+const FORMAT: &str = "studioultra.project-folder";
 const MANIFEST_LIMIT: u64 = 16 << 20;
 const RECORD_LIMIT: usize = 100_000;
 
@@ -113,11 +113,11 @@ fn encode_at(folder: &Path, records: ProjectRecords, destination: &Path) -> io::
 
 /// The standard document for `records` at `destination`, and the project the ordinary reader
 /// makes of it (with its repairs, such as a raised `next_id`).
-fn decode_at(folder: &Path, mut records: ProjectRecords, destination: &Path) -> io::Result<(Vec<u8>, filmcraft_project::Project)> {
+fn decode_at(folder: &Path, mut records: ProjectRecords, destination: &Path) -> io::Result<(Vec<u8>, studioultra_project::Project)> {
     paths::rebase(&mut records, &folder.join(ROOT), destination)?;
     let document = records.into_document().map_err(invalid)?;
     let bytes = serde_json::to_vec(&document)?;
-    let project = filmcraft_format::decode(&bytes).map_err(invalid)?.project;
+    let project = studioultra_format::decode(&bytes).map_err(invalid)?.project;
     Ok((bytes, project))
 }
 
@@ -137,7 +137,7 @@ fn write_payload(folder: &Path, value: Value, write_new: &mut impl FnMut(&Path, 
 pub(super) fn records_from(source: &Path, folder: &Path) -> io::Result<ProjectRecords> {
     let mut records = {
         let bytes = read_regular_file_bounded(source, MAX_PROJECT_BYTES)?;
-        filmcraft_format::decode(&bytes).map_err(invalid)?;
+        studioultra_format::decode(&bytes).map_err(invalid)?;
         ProjectRecords::split(&bytes).map_err(invalid)?
     };
     if records.bins.len().saturating_add(records.items.len()) > RECORD_LIMIT {

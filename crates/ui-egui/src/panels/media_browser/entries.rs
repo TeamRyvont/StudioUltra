@@ -3,19 +3,19 @@
 use std::sync::Arc;
 
 use egui::{Color32, Rect, pos2, vec2};
-use filmcraft_engine::media_browser::{self as mb, Entry};
-use filmcraft_project::{ItemId, ItemKind, Label, MediaClip, MediaRef, Project, ProjectItem};
+use studioultra_engine::media_browser::{self as mb, Entry};
+use studioultra_project::{ItemId, ItemKind, Label, MediaClip, MediaRef, Project, ProjectItem};
 
 use super::{PREVIEW_BASE, with_cache};
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::frames::{FrameKey, Target};
 
 /// A preview item for a file's thumbnail (files not in the project), or the project item.
 fn preview_item(
-    app: &mut FilmcraftApp,
+    app: &mut StudioUltraApp,
     ctx: &egui::Context,
     e: &Entry,
-) -> Option<(Arc<Project>, ItemId, filmcraft_time::Tick, filmcraft_time::FrameRate, u32)> {
+) -> Option<(Arc<Project>, ItemId, studioultra_time::Tick, studioultra_time::FrameRate, u32)> {
     if let Some(i) = mb::item_for_path(&app.session, &e.path) {
         let it = app.session.project.item(i)?;
         let w = it.as_media()?.info.video.as_ref()?.width;
@@ -59,9 +59,9 @@ fn preview_item(
     Some((proj, id, dur, rate, w))
 }
 
-pub(super) fn draw_preview(app: &mut FilmcraftApp, painter: &egui::Painter, ctx: &egui::Context, e: &Entry, r: Rect, frac: f32) -> bool {
+pub(super) fn draw_preview(app: &mut StudioUltraApp, painter: &egui::Painter, ctx: &egui::Context, e: &Entry, r: Rect, frac: f32) -> bool {
     let Some((proj, id, dur, rate, src_w)) = preview_item(app, ctx, e) else { return false };
-    let t = filmcraft_time::Tick((dur.0 as f64 * frac as f64) as i64);
+    let t = studioultra_time::Tick((dur.0 as f64 * frac as f64) as i64);
     let frame = rate.frame_at(crate::panels::project::quantize(t));
     let width = craft::ui::primitives::textures::ThumbRequest::for_cell(r.width(), ctx.pixels_per_point()).side;
     let rev = if proj.item(id).is_some() && id.0 < PREVIEW_BASE { app.item_revision(id) } else { 0 };
@@ -98,7 +98,7 @@ impl craft::behavior::DisplayOrder<String> for Rows<'_> {
 }
 impl craft::behavior::ItemSource<String> for Rows<'_> {}
 
-pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, entries: &[Entry]) {
+pub(super) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, entries: &[Entry]) {
     let prefs = app.session.prefs.media_browser.clone();
     if prefs.view == "thumbnails" {
         thumbnails(app, ui, entries);
@@ -109,7 +109,7 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, entries: &[Entry])
 
 /// The collection's selection with its lead and anchor, its keys following the engine's paths: a click order the
 /// engine does not keep (the lead a Shift-click extends from) stays while the paths are the same.
-fn held_selection(app: &mut FilmcraftApp) -> craft::behavior::Selection<String> {
+fn held_selection(app: &mut StudioUltraApp) -> craft::behavior::Selection<String> {
     let paths = &app.session.browser.selection;
     let held = &mut app.ui.media_browser.selection;
     if held.items != *paths {
@@ -120,7 +120,7 @@ fn held_selection(app: &mut FilmcraftApp) -> craft::behavior::Selection<String> 
 }
 
 /// Keeps the selection the collection made and writes its paths to the engine when they changed.
-fn apply_selection(app: &mut FilmcraftApp, ctx: &egui::Context, selection: craft::behavior::Selection<String>) {
+fn apply_selection(app: &mut StudioUltraApp, ctx: &egui::Context, selection: craft::behavior::Selection<String>) {
     if selection.items != app.session.browser.selection {
         super::exec(app, ctx, "mediaBrowser.select", serde_json::json!({"paths": selection.items}));
     }
@@ -130,15 +130,15 @@ fn apply_selection(app: &mut FilmcraftApp, ctx: &egui::Context, selection: craft
 /// The frame a tile's picture shows: the hovered fraction the grid reported with Hover Scrub on, else 0.3.
 const RESTING_FRACTION: f32 = 0.3;
 
-/// The files a drag carries out of the browser: not folders, and not FilmCraft projects (File ▸
+/// The files a drag carries out of the browser: not folders, and not Studio Ultra projects (File ▸
 /// Import or Import from the browser brings a project in; a drag does not).
 fn draggable(entries: &[Entry]) -> std::collections::HashSet<String> {
-    let project = |path: &str| std::path::Path::new(path).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("fcproj"));
+    let project = |path: &str| std::path::Path::new(path).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("suproj") || ext.eq_ignore_ascii_case("fcproj"));
     entries.iter().filter(|entry| !entry.is_dir && !project(&entry.path)).map(|entry| entry.path.clone()).collect()
 }
 
 /// The directory's thumbnail view.
-fn thumbnails(app: &mut FilmcraftApp, ui: &mut egui::Ui, entries: &[Entry]) {
+fn thumbnails(app: &mut StudioUltraApp, ui: &mut egui::Ui, entries: &[Entry]) {
     use crate::drag::DragPayload;
     use craft::behavior::IconId;
     use craft::ui::contract::{Bind, CollectionEvent, DragPayload as Carry, ListDrag, Props as _, ShowCollection as _};
@@ -248,7 +248,7 @@ const NAME_WIDTH: f32 = 220.0;
 const COLUMN_WIDTH: f32 = 110.0;
 
 /// The directory's list view.
-fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, entries: &[Entry], columns: &[String]) {
+fn list(app: &mut StudioUltraApp, ui: &mut egui::Ui, entries: &[Entry], columns: &[String]) {
     use crate::drag::DragPayload;
     use craft::behavior::IconId;
     use craft::behavior::{ColumnKey, ColumnWidth};
@@ -358,7 +358,7 @@ fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, entries: &[Entry], columns: &
     }
 }
 
-fn entry_menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, response: &egui::Response, entry: &Entry) {
+fn entry_menu(app: &mut StudioUltraApp, ui: &mut egui::Ui, response: &egui::Response, entry: &Entry) {
     use craft::ui::contract::Entry as MenuEntry;
     use craft::ui::menu::Menu;
     use craft::ui::runtime::open::{OpenRequest, request_open};

@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 #[cfg(not(target_arch = "wasm32"))]
 use craft::ui::dialog::DialogHost;
@@ -20,7 +20,7 @@ pub(crate) struct Runtime {
     /// The desktop app turns the check at start on; tests and the web build leave it off.
     #[cfg(not(target_arch = "wasm32"))]
     startup_check: bool,
-    /// The Nightly channel is updated by ArtCraft Launcher, never by this app's updater.
+    /// The Nightly channel is updated by Ryvont Launcher, never by this app's updater.
     #[cfg(not(target_arch = "wasm32"))]
     disabled: bool,
     #[cfg(not(target_arch = "wasm32"))]
@@ -39,7 +39,7 @@ pub(crate) struct Runtime {
 /// `{status: checking|upToDate|failed|rateLimited|installing|ready|managed|updated|installFailed, detail?}`
 /// shows that status in the check result dialog; `{available: {version, tag?, name?, url?}}`
 /// offers a release, which opens the startup prompt.
-pub(crate) fn set_status(app: &mut crate::FilmcraftApp, v: &Value) -> Result<(), String> {
+pub(crate) fn set_status(app: &mut crate::StudioUltraApp, v: &Value) -> Result<(), String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let rt = &mut app.updates_rt;
@@ -54,7 +54,7 @@ pub(crate) fn set_status(app: &mut crate::FilmcraftApp, v: &Value) -> Result<(),
             let release = craft::update::Release {
                 tag: text(available, "tag").unwrap_or_else(|| format!("v{version}")),
                 version: craft::update::parse_version(&version),
-                name: text(available, "name").unwrap_or_else(|| format!("FilmCraft {version}")),
+                name: text(available, "name").unwrap_or_else(|| format!("Studio Ultra {version}")),
                 html_url: text(available, "url").unwrap_or_default(),
                 ..Default::default()
             };
@@ -106,14 +106,14 @@ impl Default for Runtime {
     }
 }
 
-impl FilmcraftApp {
+impl StudioUltraApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
         self.updates_rt.startup_check = on;
     }
 
-    /// Turn the updater off: a Nightly build is updated by ArtCraft Launcher, and offering stable
+    /// Turn the updater off: a Nightly build is updated by Ryvont Launcher, and offering stable
     /// releases here would replace it with a different channel.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn disable_updates(&mut self) {
@@ -122,11 +122,11 @@ impl FilmcraftApp {
     }
 }
 
-pub(crate) fn check(app: &mut FilmcraftApp) -> Result<Value, String> {
+pub(crate) fn check(app: &mut StudioUltraApp) -> Result<Value, String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if app.updates_rt.disabled {
-            return Err("Updates are managed by ArtCraft Launcher.".into());
+            return Err("Updates are managed by Ryvont Launcher.".into());
         }
         app.updates_rt.check_requested = true;
         app.updates_rt.manual_window_open = true;
@@ -142,7 +142,7 @@ pub(crate) fn check(app: &mut FilmcraftApp) -> Result<Value, String> {
     }
 }
 
-pub(crate) fn tick(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut StudioUltraApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let rt = &mut app.updates_rt;
@@ -161,7 +161,7 @@ pub(crate) fn tick(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let _ = (app, ctx);
 }
 
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if app.updates_rt.disabled {
@@ -217,7 +217,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
         use craft::ui::sections::{DialogRole, FooterButton};
 
         let mut still_open = true;
-        let shown = Prompt::new(tl!("FilmCraft Updates"), tl!("Update check is not supported in the web browser."))
+        let shown = Prompt::new(tl!("Studio Ultra Updates"), tl!("Update check is not supported in the web browser."))
             .automation_key("updates.unsupported")
             .opened(Bind::bound(&mut still_open))
             .answers([FooterButton::new(tl!("OK"), DialogRole::Accept)])
@@ -260,7 +260,7 @@ fn sync_check_dialog(rt: &mut Runtime) {
 
 /// Starts an update that waits for the app to exit. Called from `on_exit`; dropping the updater
 /// does the same, and later calls do nothing.
-pub(crate) fn exiting(app: &mut FilmcraftApp) {
+pub(crate) fn exiting(app: &mut StudioUltraApp) {
     #[cfg(not(target_arch = "wasm32"))]
     app.updates_rt.updater.start_pending_update();
     #[cfg(target_arch = "wasm32")]
@@ -296,15 +296,15 @@ mod tests {
     fn update_notes_link_reaches_the_desktop_host() {
         use craft::ui::runtime::open::OpenRequest;
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default(), &ctx);
-        let url = "https://github.com/storytold/filmcraft/releases/tag/v99.0.0";
+        let mut app = StudioUltraApp::new(studioultra_engine::Session::default(), &ctx);
+        let url = "https://github.com/ryvont/studioultra/releases/tag/v99.0.0";
         offer_and_wait(
             &mut app.updates_rt.updater,
             craft::update::Release { tag: "v99.0.0".into(), version: craft::update::parse_version("99.0.0"), html_url: url.into(), ..Default::default() },
         );
         crate::framework::install_headless(&ctx);
         ctx.global_style_mut(|style| style.animation_time = 0.0);
-        let frame = |app: &mut FilmcraftApp, events| {
+        let frame = |app: &mut StudioUltraApp, events| {
             crate::framework::before_input(&ctx, app);
             let mut output = ctx.run_ui(
                 egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 700.0))), events, ..Default::default() },
@@ -368,13 +368,13 @@ mod tests {
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod nightly_tests {
-    /// A Nightly build is updated by ArtCraft Launcher: the stable updater must not run, and a
+    /// A Nightly build is updated by Ryvont Launcher: the stable updater must not run, and a
     /// manual check says so instead of offering a release from another channel.
     #[test]
     fn a_nightly_app_never_asks_the_stable_updater() {
-        let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default());
+        let mut app = crate::StudioUltraApp::new(studioultra_engine::Session::default(), &egui::Context::default());
         app.set_startup_update_check(true);
         app.disable_updates();
-        assert!(super::check(&mut app).unwrap_err().contains("ArtCraft Launcher"));
+        assert!(super::check(&mut app).unwrap_err().contains("Ryvont Launcher"));
     }
 }

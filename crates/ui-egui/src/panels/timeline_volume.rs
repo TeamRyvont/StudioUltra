@@ -6,8 +6,8 @@
 //! (the keyframes).
 
 use craft::timeline::ValueKey;
-use filmcraft_project::{Param, TrackItem};
-use filmcraft_time::Tick;
+use studioultra_project::{Param, TrackItem};
+use studioultra_time::Tick;
 
 use super::mixer::{FADER_RANGE, FADER_SCALE};
 use super::timeline::lines::{LineData, sampled};
@@ -25,7 +25,7 @@ fn level_at(it: &TrackItem, t: Tick) -> f64 {
 /// bypassed, as the mixer plays it).
 pub fn gain_at(it: &TrackItem, t: Tick) -> f32 {
     match it.effect("volume").filter(|e| e.enabled && !e.param("bypass").and_then(|p| p.value.as_bool()).unwrap_or(false)) {
-        Some(e) => filmcraft_render::audio::db_to_gain(e.f64_at("level", it.source_time_at(t))),
+        Some(e) => studioultra_render::audio::db_to_gain(e.f64_at("level", it.source_time_at(t))),
         None => 1.0,
     }
 }
@@ -45,7 +45,7 @@ fn position(db: f64) -> f32 {
 /// The keyframes of `it`'s Volume that play inside the clip, each with the timeline time it plays at. A key trimmed
 /// off (before the clip's In or after its Out) still shapes the line's ends but is not one of its keys: held at the
 /// clip's edge it would stand on the key there, and a pick there could take it instead.
-fn shown_keys(it: &TrackItem) -> impl Iterator<Item = (Tick, &filmcraft_project::Keyframe)> {
+fn shown_keys(it: &TrackItem) -> impl Iterator<Item = (Tick, &studioultra_project::Keyframe)> {
     let end = Tick(it.start.0.saturating_add(it.duration.0.max(0)));
     level(it).into_iter().flat_map(|param| param.keyframes.iter()).filter_map(move |k| {
         let t = timeline_time(it, k.time);
@@ -75,7 +75,7 @@ pub(crate) fn keys_at(it: &TrackItem, at: &[Tick]) -> Vec<(Tick, f64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use filmcraft_project::{ClipId, ItemId, Label};
+    use studioultra_project::{ClipId, ItemId, Label};
 
     fn clip(speed: f64, reverse: bool) -> TrackItem {
         TrackItem {
@@ -92,7 +92,7 @@ mod tests {
             enabled: true,
             link: None,
             group: None,
-            effects: filmcraft_project::effect::intrinsic_audio(),
+            effects: studioultra_project::effect::intrinsic_audio(),
             markers: Vec::new(),
             gain_db: 0.0,
             frame_hold: None,
@@ -125,8 +125,8 @@ mod tests {
         for (speed, reverse) in [(1.0, false), (1e-12, true), (f64::NAN, false), (-3.0, true)] {
             let mut it = clip(speed, reverse);
             let p = it.effect_mut("volume").and_then(|e| e.param_mut("level")).unwrap();
-            p.put_keyframe(Tick(i64::MIN), filmcraft_project::ParamValue::Float(f64::NAN));
-            p.put_keyframe(Tick(i64::MAX), filmcraft_project::ParamValue::Float(1e300));
+            p.put_keyframe(Tick(i64::MIN), studioultra_project::ParamValue::Float(f64::NAN));
+            p.put_keyframe(Tick(i64::MAX), studioultra_project::ParamValue::Float(1e300));
             let line = clip_line(&it).expect("the clip has a Volume effect");
             let end = Tick(it.start.0.saturating_add(it.duration.0));
             assert!(line.keys.iter().all(|k| it.start <= k.at && k.at <= end), "keys far off the clip are not shown, speed {speed}");
@@ -142,9 +142,9 @@ mod tests {
     fn keys_trimmed_off_the_clip_are_not_shown() {
         let mut it = clip(1.0, false);
         let p = it.effect_mut("volume").and_then(|e| e.param_mut("level")).unwrap();
-        p.put_keyframe(Tick(100), filmcraft_project::ParamValue::Float(-20.0));
-        p.put_keyframe(Tick(500), filmcraft_project::ParamValue::Float(-6.0));
-        p.put_keyframe(Tick(2_500), filmcraft_project::ParamValue::Float(0.0));
+        p.put_keyframe(Tick(100), studioultra_project::ParamValue::Float(-20.0));
+        p.put_keyframe(Tick(500), studioultra_project::ParamValue::Float(-6.0));
+        p.put_keyframe(Tick(2_500), studioultra_project::ParamValue::Float(0.0));
         let line = clip_line(&it).unwrap();
         assert_eq!(line.keys.iter().map(|k| k.at).collect::<Vec<_>>(), vec![it.start, Tick(3_000)], "the trimmed-off key is not shown");
         assert_eq!(keys_at(&it, &[it.start]), vec![(Tick(500), -6.0)], "the key at the In, not the one trimmed off");
@@ -155,10 +155,10 @@ mod tests {
         let mut it = clip(1.0, false);
         assert_eq!(gain_at(&it, Tick(2_000)), 1.0);
         let e = it.effect_mut("volume").unwrap();
-        e.param_mut("level").unwrap().value = filmcraft_project::ParamValue::Float(-6.0);
+        e.param_mut("level").unwrap().value = studioultra_project::ParamValue::Float(-6.0);
         assert!((gain_at(&it, Tick(2_000)) - 0.501).abs() < 0.01);
         let e = it.effect_mut("volume").unwrap();
-        e.param_mut("bypass").unwrap().value = filmcraft_project::ParamValue::Bool(true);
+        e.param_mut("bypass").unwrap().value = studioultra_project::ParamValue::Bool(true);
         assert_eq!(gain_at(&it, Tick(2_000)), 1.0, "bypassed");
     }
 }

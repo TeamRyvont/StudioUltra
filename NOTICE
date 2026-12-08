@@ -1,11 +1,16 @@
+Studio Ultra
+Copyright (c) 2026 Ryvont.
+
+Studio Ultra is a modified version of FilmCraft:
 FilmCraft
 Copyright (c) 2026 ArtCraft Team and the FilmCraft contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
 
-The ArtCraft name, wordmark and logos in docs/brand/ are trademarks of the ArtCraft Team. They are
-not open source and are not covered by the license above; their terms are in
-docs/brand/LICENSE-brand.txt.
+Ryvont has modified the original FilmCraft files (renaming, branding and related changes).
+Studio Ultra is not made, sponsored or endorsed by the ArtCraft Team. FilmCraft's ArtCraft
+name, wordmark and logos have been removed. The Ryvont name and marks in docs/brand/ are
+trademarks of Ryvont and are not covered by the license above (docs/brand/LICENSE-brand.txt).
 
 Third-party material
 

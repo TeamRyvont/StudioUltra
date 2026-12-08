@@ -5,16 +5,16 @@ use craft::ui::runtime::motion;
 use craft::ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
 
-use super::FilmcraftApp;
+use super::StudioUltraApp;
 use crate::control;
 
 /// The reason every waiting reply gets when the app quits.
 const QUITTING: &str = "the app is quitting";
 /// The reason the waiting replies of the agent link's channel get when its server stops or restarts.
 #[cfg(not(target_arch = "wasm32"))]
-const AGENTS_STOPPED: &str = "the agent connection closed: the ArtCraft Launcher's switch or Settings › AI Integrations changed";
+const AGENTS_STOPPED: &str = "the agent connection closed: the Ryvont Launcher's switch or Settings › AI Integrations changed";
 
-impl FilmcraftApp {
+impl StudioUltraApp {
     // ---------------------------------------------------------------- control channel
 
     /// Make the UI pass run for a control request without stealing the user's keyboard focus: an
@@ -42,7 +42,7 @@ impl FilmcraftApp {
     /// again runs it again. A request reads the layout of the pass that ran last; the input it
     /// injects is handed to the next frame's first pass, since this pass already took its input.
     pub(super) fn drain_control(&mut self, ctx: &egui::Context) {
-        // While the ArtCraft Launcher's switch lets agents in, the agent link's server is the control channel
+        // While the Ryvont Launcher's switch lets agents in, the agent link's server is the control channel
         // (`LinkUpdate::requests`); when it stops or restarts, the old channel's waiting replies get an error. Under
         // `--control` the link never starts (`Agents::managed_by_launch`) and the launch's channel stays.
         #[cfg(not(target_arch = "wasm32"))]
@@ -216,15 +216,15 @@ fn write_png(_path: &str, _bytes: &[u8]) -> Result<(), String> {
 mod tests {
     use serde_json::json;
 
-    use crate::FilmcraftApp;
+    use crate::StudioUltraApp;
 
     /// A screenshot's document changes with the active sequence and with an edit, so the framework fails a capture
     /// admitted before either; passes that change neither keep it.
     #[test]
     fn the_screenshot_document_follows_the_sequence_and_the_revision() {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = studioultra_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = StudioUltraApp::new(session, &egui::Context::default());
         let first = app.control_document();
         assert!(first.same_document(app.control_document()), "nothing changed");
         let a = app.session.state.active_sequence.unwrap();

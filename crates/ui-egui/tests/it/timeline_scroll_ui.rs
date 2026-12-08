@@ -25,7 +25,7 @@ impl Driver {
     /// Put the view at `start` seconds and `pps` points a second, and let it settle.
     fn set_view(&mut self, start: f64, pps: f64) {
         let v = &mut self.app().ui.timeline.time;
-        v.start = filmcraft_time::Tick::from_seconds_f64(start);
+        v.start = studioultra_time::Tick::from_seconds_f64(start);
         v.points_per_second = pps;
         self.frames(3);
     }

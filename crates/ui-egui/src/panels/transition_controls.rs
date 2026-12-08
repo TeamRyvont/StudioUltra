@@ -30,12 +30,12 @@ use craft::ui::layout_components::Stack;
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamResult};
 use craft::ui::pickers::Select;
 use egui::Rect;
-use filmcraft_edit::transitions::{self as trn, Alignment};
-use filmcraft_project::{Transition, TransitionId};
-use filmcraft_time::Tick;
+use studioultra_edit::transitions::{self as trn, Alignment};
+use studioultra_project::{Transition, TransitionId};
+use studioultra_time::Tick;
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 // the same sizes as the clip view's (`effect_controls.rs`), so the two look alike
 const MIN_LIST_W: f32 = 260.0;
@@ -45,7 +45,7 @@ const BAR_H: f32 = 18.0;
 
 /// The selected transition, when it still exists, with its alignment and how many frames it may
 /// last at most (the clips it joins).
-fn lookup(app: &FilmcraftApp, id: TransitionId) -> Option<(Transition, Alignment, i64)> {
+fn lookup(app: &StudioUltraApp, id: TransitionId) -> Option<(Transition, Alignment, i64)> {
     let seq = app.session.active_sequence()?;
     let rate = seq.settings.frame_rate.sane();
     seq.all_tracks().find_map(|tr| {
@@ -56,12 +56,12 @@ fn lookup(app: &FilmcraftApp, id: TransitionId) -> Option<(Transition, Alignment
     })
 }
 /// The first selected transition that still exists.
-pub fn selected(app: &FilmcraftApp) -> Option<TransitionId> {
+pub fn selected(app: &StudioUltraApp) -> Option<TransitionId> {
     app.session.state.transition_selection.iter().copied().find(|id| lookup(app, *id).is_some())
 }
 
 /// Effect Controls for a selected transition.
-pub fn effect_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, id: TransitionId) {
+pub fn effect_controls(app: &mut StudioUltraApp, ui: &mut egui::Ui, id: TransitionId) {
     let Some(_) = lookup(app, id) else {
         Text::new(tl!("(no clip selected)")).shade(Shade::Faint).show(ui);
         return;
@@ -103,11 +103,11 @@ pub fn effect_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, id: Transition
 }
 
 /// The settings form, a panel's pad in from the panel's edges as production's stood.
-fn settings(app: &mut FilmcraftApp, ui: &mut egui::Ui, id: TransitionId) {
+fn settings(app: &mut StudioUltraApp, ui: &mut egui::Ui, id: TransitionId) {
     Stack::new().pad(craft::ui::contract::Pad::Regular).fill().show(ui, |ui, _| settings_form(app, ui, id));
 }
 
-fn settings_form(app: &mut FilmcraftApp, ui: &mut egui::Ui, id: TransitionId) {
+fn settings_form(app: &mut StudioUltraApp, ui: &mut egui::Ui, id: TransitionId) {
     let Some((x, align, max_frames)) = lookup(app, id) else { return };
     let Some(seq) = app.session.active_sequence() else { return };
     let (rate, drop_frame) = (seq.settings.frame_rate.sane(), seq.settings.drop_frame);
@@ -203,7 +203,7 @@ fn settings_form(app: &mut FilmcraftApp, ui: &mut egui::Ui, id: TransitionId) {
     });
 }
 
-fn clip_info(track: u64, item: &filmcraft_project::TrackItem) -> ClipInfo<'_> {
+fn clip_info(track: u64, item: &studioultra_project::TrackItem) -> ClipInfo<'_> {
     ClipInfo {
         id: TimelineClipId(item.id.0),
         track: TimelineTrackId(track),
@@ -217,7 +217,7 @@ fn clip_info(track: u64, item: &filmcraft_project::TrackItem) -> ClipInfo<'_> {
 }
 
 /// The selected transition's ruler and A/B lane share one time axis.
-fn timeline(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, id: TransitionId) {
+fn timeline(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect, id: TransitionId) {
     let Some(seq) = app.session.active_sequence() else { return };
     let Some(track) = seq.all_tracks().find(|tr| tr.transitions.iter().any(|x| x.id == id)) else { return };
     let Some(x) = track.transitions.iter().find(|x| x.id == id) else { return };
@@ -232,14 +232,14 @@ fn timeline(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, id: Transitio
         _ => TransitionEnds::Both,
     };
     let kind =
-        if x.effect.def().is_some_and(|d| d.kind == filmcraft_project::EffectKind::AudioTransition) { TransitionKind::Audio } else { TransitionKind::Video };
+        if x.effect.def().is_some_and(|d| d.kind == studioultra_project::EffectKind::AudioTransition) { TransitionKind::Audio } else { TransitionKind::Video };
     let name = x.effect.def().map_or(x.effect.effect.as_str(), |d| d.name);
     let (left, right) = (x.from, x.to);
     let roll = match (left, right) {
         (Some(a), Some(b)) => {
             // the roll stays within the clips the transition joins, so their reach bounds the probe
-            let low = filmcraft_engine::commands::roll_delta(&app.session, a, b, lo - cut).unwrap_or(Tick::ZERO);
-            let high = filmcraft_engine::commands::roll_delta(&app.session, a, b, hi - cut).unwrap_or(Tick::ZERO);
+            let low = studioultra_engine::commands::roll_delta(&app.session, a, b, lo - cut).unwrap_or(Tick::ZERO);
+            let high = studioultra_engine::commands::roll_delta(&app.session, a, b, hi - cut).unwrap_or(Tick::ZERO);
             TimeRange::from_bounds(cut + low, cut + high)
         }
         _ => TimeRange::from_bounds(cut, cut),
@@ -313,7 +313,7 @@ fn timeline(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, id: Transitio
 }
 
 /// Double-click a transition in the Timeline: Set Transition Duration.
-pub fn open_duration(app: &mut FilmcraftApp, ctx: &egui::Context, id: TransitionId) {
+pub fn open_duration(app: &mut StudioUltraApp, ctx: &egui::Context, id: TransitionId) {
     let Some((x, _, max_frames)) = lookup(app, id) else { return };
     let Some(seq) = app.session.active_sequence() else { return };
     let rate = seq.settings.frame_rate.sane();
@@ -347,7 +347,7 @@ struct DurationOwner {
 }
 
 impl crate::panels::command_forms::FormOwner for DurationOwner {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> crate::panels::command_forms::Accepted {
+    fn accept(&mut self, app: &mut StudioUltraApp, _: &egui::Context, result: &ParamResult) -> crate::panels::command_forms::Accepted {
         use crate::panels::command_forms::Accepted;
         let Some((transition, _, max_frames)) = lookup(app, self.id) else { return Accepted::Close };
         let Some(seq) = app.session.active_sequence() else { return Accepted::Close };

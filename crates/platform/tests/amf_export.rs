@@ -1,24 +1,24 @@
-//! Export using AMD AMF hardware encoder through FilmCraft's real export pipeline.
+//! Export using AMD AMF hardware encoder through Studio Ultra's real export pipeline.
 #![cfg(target_os = "windows")]
 
 use std::sync::Arc;
 
-use filmcraft_export::{BitrateMode, ExportSettings, Format, HardwareEncoding, Progress, export, hw_encode_stats};
-use filmcraft_media::generators::GeneratorSource;
-use filmcraft_media::{DemoScene, FrameRequest, Generator, MediaSource};
-use filmcraft_platform::amf::{av1_available, hevc_available};
-use filmcraft_project::{ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
-use filmcraft_render::SourceMap;
-use filmcraft_time::{FrameRate, Tick, TimeRange};
+use studioultra_export::{BitrateMode, ExportSettings, Format, HardwareEncoding, Progress, export, hw_encode_stats};
+use studioultra_media::generators::GeneratorSource;
+use studioultra_media::{DemoScene, FrameRequest, Generator, MediaSource};
+use studioultra_platform::amf::{av1_available, hevc_available};
+use studioultra_project::{ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
+use studioultra_render::SourceMap;
+use studioultra_time::{FrameRate, Tick, TimeRange};
 
 static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-fn project(w: u32, h: u32, frames: i64) -> (Arc<Project>, filmcraft_project::ItemId, SourceMap) {
-    project_in(w, h, frames, filmcraft_color::ColorPipeline::REC709)
+fn project(w: u32, h: u32, frames: i64) -> (Arc<Project>, studioultra_project::ItemId, SourceMap) {
+    project_in(w, h, frames, studioultra_color::ColorPipeline::REC709)
 }
 
 /// A sequence in the given colour pipeline (an HDR working space makes the export HDR).
-fn project_in(w: u32, h: u32, frames: i64, color: filmcraft_color::ColorPipeline) -> (Arc<Project>, filmcraft_project::ItemId, SourceMap) {
+fn project_in(w: u32, h: u32, frames: i64, color: studioultra_color::ColorPipeline) -> (Arc<Project>, studioultra_project::ItemId, SourceMap) {
     let rate = FrameRate::FPS_24;
     let mut p = Project::new("amd_proj");
     let g = GeneratorSource::new(Generator::Demo(DemoScene::OceanSunset), w, h, rate, rate.tick_of(frames));
@@ -53,9 +53,9 @@ fn tmp(name: &str) -> String {
     d.join(name).to_string_lossy().to_string()
 }
 
-fn decode(path: &str) -> Vec<Arc<filmcraft_frame::VideoFrame>> {
+fn decode(path: &str) -> Vec<Arc<studioultra_frame::VideoFrame>> {
     let bytes: Arc<[u8]> = std::fs::read(path).unwrap().into();
-    let src = filmcraft_codecs::open_bytes(path, bytes).unwrap();
+    let src = studioultra_codecs::open_bytes(path, bytes).unwrap();
     let rate = src.info().frame_rate();
     let n = rate.frame_at(src.info().duration);
     (0..n).map(|i| src.video_frame(FrameRequest::full(rate.tick_of(i))).unwrap()).collect()
@@ -74,18 +74,18 @@ fn box_payload<'a>(file: &'a [u8], fourcc: &[u8; 4]) -> Option<&'a [u8]> {
 #[test]
 fn test_amf_hevc_hdr_export_signals_its_colour_in_the_stream() {
     let _lock = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if !filmcraft_platform::amf::hevc_hdr_available() {
+    if !studioultra_platform::amf::hevc_hdr_available() {
         eprintln!("No AMD AMF HEVC Main 10 encoder on this system, skipping test.");
         return;
     }
     // the HDR probe as well as the AMF encoder: without the probe an HDR sequence exports
     // tone-mapped to SDR; use `direct_factory` + AMF HDR probe rather than `register()` so NVENC
     // does not intercept HEVC on dual-GPU AMD+NVIDIA test hosts.
-    filmcraft_export::register_encoder(filmcraft_platform::amf::export::direct_factory);
-    filmcraft_export::register_hdr_probe(Format::Hevc, filmcraft_platform::amf::hevc_hdr_available);
-    use filmcraft_color::{ColorPipeline, WorkingSpace};
+    studioultra_export::register_encoder(studioultra_platform::amf::export::direct_factory);
+    studioultra_export::register_hdr_probe(Format::Hevc, studioultra_platform::amf::hevc_hdr_available);
+    use studioultra_color::{ColorPipeline, WorkingSpace};
     for (name, working, signal) in
-        [("pq", WorkingSpace::Rec2100Pq, filmcraft_export::ColorSignal::PQ), ("hlg", WorkingSpace::Rec2100Hlg, filmcraft_export::ColorSignal::HLG)]
+        [("pq", WorkingSpace::Rec2100Pq, studioultra_export::ColorSignal::PQ), ("hlg", WorkingSpace::Rec2100Hlg, studioultra_export::ColorSignal::HLG)]
     {
         // the export's colour comes from the sequence's working space
         let (p, seq, m) = project_in(640, 360, 12, ColorPipeline { working, ..ColorPipeline::REC709 });
@@ -102,9 +102,9 @@ fn test_amf_hevc_hdr_export_signals_its_colour_in_the_stream() {
         let report = export(&p, seq, &settings, &m, &Progress::default()).expect("AMF HEVC HDR export failed");
         assert_eq!(report.encoder.as_deref(), Some("AMD AMF"), "{name}");
         let file = std::fs::read(&out_path).unwrap();
-        let hvcc = filmcraft_isobmff::HevcConfig::parse(box_payload(&file, b"hvcC").expect("an hvcC")).unwrap();
+        let hvcc = studioultra_isobmff::HevcConfig::parse(box_payload(&file, b"hvcC").expect("an hvcC")).unwrap();
         let sps = hvcc.arrays.iter().flat_map(|a| &a.nalus).find(|n| n.first().is_some_and(|h| (h >> 1) & 0x3f == 33)).expect("an SPS");
-        let sps = craft_video::hevc::decode::params::Sps::parse(&filmcraft_bitstream::unescape_rbsp(&sps[2..])).unwrap();
+        let sps = craft_video::hevc::decode::params::Sps::parse(&studioultra_bitstream::unescape_rbsp(&sps[2..])).unwrap();
         let vui = sps.vui.expect("the SPS has a VUI");
         assert_eq!(
             (vui.colour_primaries, vui.transfer_characteristics, vui.matrix_coefficients),
@@ -133,7 +133,7 @@ fn test_amf_hevc_export_and_decode() {
         return;
     }
 
-    filmcraft_export::register_encoder(filmcraft_platform::amf::export::direct_factory);
+    studioultra_export::register_encoder(studioultra_platform::amf::export::direct_factory);
 
     // Match the capability probe: some AMD runtimes reject smaller HEVC pictures.
     let (p, seq, m) = project(640, 360, 24);
@@ -168,7 +168,7 @@ fn test_amf_hevc_export_and_decode() {
 #[test]
 fn test_amf_h264_export_and_decode() {
     let _lock = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let probe_cfg = filmcraft_platform::amf::Config {
+    let probe_cfg = studioultra_platform::amf::Config {
         width: 320,
         height: 240,
         fps: (24, 1),
@@ -176,15 +176,15 @@ fn test_amf_h264_export_and_decode() {
         max_bitrate_kbps: 1500,
         cbr: false,
         keyint: 24,
-        profile: filmcraft_platform::amf::Profile::H264High,
+        profile: studioultra_platform::amf::Profile::H264High,
         signal: Default::default(),
     };
-    if filmcraft_platform::amf::Session::open(&probe_cfg).is_err() {
+    if studioultra_platform::amf::Session::open(&probe_cfg).is_err() {
         eprintln!("No AMD AMF H.264 encoder on this system, skipping test.");
         return;
     }
 
-    filmcraft_export::register_encoder(filmcraft_platform::amf::export::direct_factory);
+    studioultra_export::register_encoder(studioultra_platform::amf::export::direct_factory);
 
     let (p, seq, m) = project(320, 240, 24);
     let out_path = tmp("amf_test_h264.mp4");
@@ -224,7 +224,7 @@ fn test_amf_av1_export_and_decode() {
         return;
     }
 
-    filmcraft_export::register_encoder(filmcraft_platform::amf::export::factory);
+    studioultra_export::register_encoder(studioultra_platform::amf::export::factory);
 
     // Cross two GOP boundaries so delayed output and later keyframes are exercised.
     let (p, seq, m) = project(640, 360, 72);
@@ -254,7 +254,7 @@ fn test_amf_av1_export_and_decode() {
     assert!(frames.iter().all(|frame| frame.width == 640 && frame.height == 360));
 
     let bytes: Arc<[u8]> = std::fs::read(&out_path).unwrap().into();
-    let src = filmcraft_codecs::open_bytes(&out_path, bytes).unwrap();
+    let src = studioultra_codecs::open_bytes(&out_path, bytes).unwrap();
     let rate = src.info().frame_rate();
     // A fresh source must also seek into later GOPs, rather than only decode from frame zero.
     for index in [49, 25, 0, 71] {
@@ -267,13 +267,13 @@ fn test_amf_av1_export_and_decode() {
 
 #[test]
 fn test_amf_factory_defers_h264_and_hevc_to_nvenc_when_present() {
-    if !filmcraft_platform::nvenc::hevc_available() {
+    if !studioultra_platform::nvenc::hevc_available() {
         eprintln!("No NVENC on this system, skipping dual-GPU handoff check.");
         return;
     }
     let rate = FrameRate::FPS_24;
     let h264 = ExportSettings { format: Format::H264, hardware_encoding: HardwareEncoding::Auto, ..Default::default() };
     let hevc = ExportSettings { format: Format::Hevc, ..Default::default() };
-    assert!(filmcraft_platform::amf::export::factory(Format::H264, 320, 240, rate, &h264).is_none());
-    assert!(filmcraft_platform::amf::export::factory(Format::Hevc, 640, 360, rate, &hevc).is_none());
+    assert!(studioultra_platform::amf::export::factory(Format::H264, 320, 240, rate, &h264).is_none());
+    assert!(studioultra_platform::amf::export::factory(Format::Hevc, 640, 360, rate, &hevc).is_none());
 }

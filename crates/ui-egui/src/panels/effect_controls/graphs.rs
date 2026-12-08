@@ -3,12 +3,12 @@
 use craft::timeline::ui::{Cell, DragEvent, GraphCurve, GraphEditor, GraphKey, GraphLayout, GraphMode, GraphRange, GraphScale, HandleSide, KeyframeId};
 use craft::ui::contract::{Bind, Props as _, Show as _};
 use craft::ui::runtime::env::Env;
-use filmcraft_project::{ClipId, Interpolation, ParamDef, ParamKind, ParamValue};
-use filmcraft_time::{TICKS_PER_SECOND, Tick};
+use studioultra_project::{ClipId, Interpolation, ParamDef, ParamKind, ParamValue};
+use studioultra_time::{TICKS_PER_SECOND, Tick};
 use serde_json::{Value, json};
 
 use super::{ParamAt, keys, rows, timeline_time_of};
-use crate::{FilmcraftApp, state::KeyframeRef};
+use crate::{StudioUltraApp, state::KeyframeRef};
 
 fn components(value: &ParamValue) -> Vec<f64> {
     match value {
@@ -43,7 +43,7 @@ fn velocities(vals: &[Vec<f64>], secs: f64, reverse: bool) -> Vec<f64> {
 }
 
 /// Fills one detail cell with the parameter's inline graph or its range labels.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, cell: Cell, at: ParamAt<'_>, speed: bool) {
+pub(crate) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, cell: Cell, at: ParamAt<'_>, speed: bool) {
     let ParamAt { clip, it, idx, e, mask, pd } = at;
     let param = match mask {
         Some(m) => e.masks.get(m).and_then(|m| m.param(pd.id)),
@@ -202,7 +202,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, cell: Cell, at: Pa
 /// inside the clip, so the keyframe navigator reaches it. A point is one keyframe: the curve nearer the pointer takes
 /// the pointer's value, the other coordinate keeps the value sampled at that time.
 fn insert_on_double_click(
-    app: &mut FilmcraftApp,
+    app: &mut StudioUltraApp,
     ui: &egui::Ui,
     double: Option<egui::Pos2>,
     response: &egui::Response,

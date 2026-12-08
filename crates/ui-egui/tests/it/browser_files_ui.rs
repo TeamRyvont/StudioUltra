@@ -10,9 +10,9 @@ use crate::support::{Drive, builder, driver, start};
 use craft::host::{FileHandle, ScriptedFiles, Wake};
 use craft::platform::open::{FileIntake, Intake};
 use craft::window::system::NoWindows;
-use filmcraft_engine::{Services, Session};
-use filmcraft_ui_egui::{
-    FilmcraftApp,
+use studioultra_engine::{Services, Session};
+use studioultra_ui_egui::{
+    StudioUltraApp,
     framework::{self, HostServices},
 };
 use serde_json::json;
@@ -39,7 +39,7 @@ impl Driver {
         session.execute("file.newSequence", json!({"name": "Mix", "audio": 2, "video": 1})).unwrap();
         let (tx, rx) = channel();
         let (intake, sender) = FileIntake::new(Wake::new(|| {}));
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx).with_intake(sender);
+        let app = StudioUltraApp::new(session, &egui::Context::default()).with_control(rx).with_intake(sender);
         let files = Arc::new(ScriptedFiles::held().in_browser());
         let host_files = files.clone();
         let harness = builder().build_eframe(move |cc| {

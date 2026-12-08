@@ -7,7 +7,7 @@ use craft::ui::menu::PanelRow;
 use craft::ui::patterns::panels::{HistoryEvent, HistoryKey, HistoryPanel, HistoryRow};
 use egui::Rect;
 
-use crate::{FilmcraftApp, state::Tool};
+use crate::{StudioUltraApp, state::Tool};
 
 const HISTORY_TOOL_COMMANDS: &[(&[&str], Tool)] = &[
     (&["timeline.move", "timeline.trim", "timeline.place", "timeline.setTrack", "trim.previous", "trim.next"], Tool::Selection),
@@ -16,7 +16,7 @@ const HISTORY_TOOL_COMMANDS: &[(&[&str], Tool)] = &[
     (&["timeline.rateStretch"], Tool::RateStretch),
     (&["clip.remix"], Tool::Remix),
     (&["edit.rippleDelete", "edit.rippleDeleteHead", "sequence.closeGap", "trim.rippleNext", "trim.ripplePrevious"], Tool::Ripple),
-    (&[filmcraft_engine::trim::RIPPLE_TRIM_ORIGIN], Tool::Ripple),
+    (&[studioultra_engine::trim::RIPPLE_TRIM_ORIGIN], Tool::Ripple),
     (&["graphics.newText", "graphics.newVerticalText", "graphics.setText", "graphics.setCharStyle"], Tool::Type),
     (&["graphics.newRectangle"], Tool::Rectangle),
     (&["graphics.newEllipse"], Tool::Ellipse),
@@ -82,7 +82,7 @@ pub(crate) fn history_panel_rows() -> Vec<PanelRow> {
 }
 
 /// Shows the undo and redo states.
-pub fn history(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn history(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     let current = app.session.history.undo.len();
     let mut rows = vec![HistoryRow::state(0, tl!("Open")).automation_key("history.row.0")];
     for (index, entry) in app.session.history.undo.iter().chain(app.session.history.redo.iter().rev()).enumerate() {
@@ -110,7 +110,7 @@ pub fn history(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 }
 
 /// Asks before deleting redoable history when invoked without parameters.
-pub fn route_history(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &serde_json::Value) -> Option<Result<serde_json::Value, String>> {
+pub fn route_history(app: &mut StudioUltraApp, ctx: &egui::Context, id: &str, params: &serde_json::Value) -> Option<Result<serde_json::Value, String>> {
     if id != "history.deleteRedoable" || !params.as_object().is_none_or(|m| m.is_empty()) {
         return None;
     }
@@ -135,7 +135,7 @@ pub fn route_history(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, para
 }
 
 /// Applies the answer to the delete-redoable confirmation.
-pub fn history_dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn history_dialogs(app: &mut StudioUltraApp, ctx: &egui::Context) {
     let Some(id) = app.history_prompt else { return };
     let host = super::dialogs::host(ctx);
     if !app.session.history.can_redo() {
@@ -155,7 +155,7 @@ pub fn history_dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Shows the markers panel.
-pub fn markers(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn markers(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     super::markers_panel::show(app, ui, rect);
 }
 
@@ -165,10 +165,10 @@ mod tests {
     /// A renamed command must not silently lose its History glyph.
     #[test]
     fn history_icon_lists_name_real_commands() {
-        let specs = filmcraft_engine::commands::command_specs();
+        let specs = studioultra_engine::commands::command_specs();
         let ids = HISTORY_TOOL_COMMANDS.iter().flat_map(|(ids, _)| ids.iter()).chain(HISTORY_COMMANDS.iter().flat_map(|(ids, _)| ids.iter()));
-        for id in ids.filter(|id| **id != filmcraft_engine::trim::RIPPLE_TRIM_ORIGIN) {
-            assert!(filmcraft_engine::commands::find(id).is_some(), "{id} is not a command");
+        for id in ids.filter(|id| **id != studioultra_engine::trim::RIPPLE_TRIM_ORIGIN) {
+            assert!(studioultra_engine::commands::find(id).is_some(), "{id} is not a command");
         }
         for (prefix, _) in HISTORY_COMMAND_PREFIXES {
             assert!(specs.iter().any(|c| c.id.starts_with(prefix)), "no command starts with {prefix}");

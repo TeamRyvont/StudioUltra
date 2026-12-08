@@ -12,20 +12,20 @@ use craft::ui::primitives::IconSpec;
 use craft::ui::runtime::env::Env as UiEnv;
 use craft::ui::style::{Span, SurfaceKind, TypeRole};
 use craft::ui::text::{RunWord, TextField, WordRange, WordRun, WordState};
-use filmcraft_time::{TimeDisplay, format_time};
+use studioultra_time::{TimeDisplay, format_time};
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::dock::PanelKind;
 
 /// Whether speech generation is available, including a held availability value.
-pub(crate) fn filmcraft_speech_available(app: &FilmcraftApp) -> bool {
-    app.holds.speech_available.unwrap_or_else(|| app.session.transcriber.is_some() || filmcraft_engine::transcript::speech_available())
+pub(crate) fn studioultra_speech_available(app: &StudioUltraApp) -> bool {
+    app.holds.speech_available.unwrap_or_else(|| app.session.transcriber.is_some() || studioultra_engine::transcript::speech_available())
 }
 
 /// The transcript selection (`app.ui.transcript_sel`), dropped once another sequence or document is shown: its word
 /// indices are the sequence's it was made in, and would pick other words of another.
-pub(crate) fn selection(app: &mut FilmcraftApp) -> Option<(usize, usize)> {
+pub(crate) fn selection(app: &mut StudioUltraApp) -> Option<(usize, usize)> {
     let now = (app.session.document_epoch, app.session.state.active_sequence);
     if app.ui.transcript_sel_of.is_some_and(|of| of != now) {
         app.ui.transcript_sel = None;
@@ -35,7 +35,7 @@ pub(crate) fn selection(app: &mut FilmcraftApp) -> Option<(usize, usize)> {
 }
 
 /// Shows the transcript and its editing actions.
-pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub(super) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: egui::Rect) {
     let selected = selection(app);
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt("text-transcript"));
     if app.session.active_sequence().is_none() {
@@ -45,7 +45,7 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) 
     let content = app.transcript_cache.content(&app.session);
     let words = &content.words;
     if words.is_empty() {
-        let note = if filmcraft_speech_available(app) {
+        let note = if studioultra_speech_available(app) {
             tl!("Speech-to-text turns the dialogue into editable text.")
         } else {
             tl!("This build has no speech-to-text; import a transcript with transcript.set.")
@@ -88,7 +88,7 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) 
             BarItems::new(items).show(ui);
         });
         let highlights = app.transcript_cache.highlights(&app.ui.transcript_search);
-        let current = filmcraft_edit::transcript::word_at(words, app.session.playhead());
+        let current = studioultra_edit::transcript::word_at(words, app.session.playhead());
         let rate = app.session.sequence_rate();
         let df = app.session.active_sequence().is_some_and(|seq| seq.settings.drop_frame);
         // The words sit in a sunken well under the toolbar, as production set them apart from the panel.

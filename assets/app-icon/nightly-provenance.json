@@ -1,21 +1,21 @@
 {
-  "title": "FilmCraft nightly deep-background icons",
+  "title": "Studio Ultra nightly deep-background icons",
   "author": "@skylartaylor",
   "license": "MIT OR Apache-2.0",
   "source_commit": null,
   "inputs": [
     {
-      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.filmcraft.png",
+      "path": "assets/app-icon/hicolor/256x256/apps/com.ryvont.studioultra.png",
       "sha256": "f07f1390c0467ab7e357f7bc102658caed40ec931e3614b255031c6adf555a2b",
       "purpose": "Windows/Linux native256 master"
     },
     {
-      "path": "assets/app-icon/filmcraft-1024.png",
+      "path": "assets/app-icon/studioultra-1024.png",
       "sha256": "c3c301e00618c2ae391815cfaf330488d45bcfc79584b9680c434e4cfb99e13f",
       "purpose": "native 1024 px master for the .icns slots (not an upscale)"
     },
     {
-      "path": "assets/app-icon/filmcraft-macos-512.png",
+      "path": "assets/app-icon/studioultra-macos-512.png",
       "sha256": "7c406fc67a309ad230b748b4e418ec973070572ec054acfd13d72b4a7e09fdb6",
       "purpose": "runtime macOS Dock icon master"
     }
@@ -31,11 +31,11 @@
     "transform": "Fit each pixel as a mixture of the three palette colours (least squares, clamped to the simplex) and change only the background contribution. Foreground detail, alpha and Mac padding are preserved byte for byte. Frame sizes are area-averaged in premultiplied alpha from the unchanged-resolution masters and packed into ICO/ICNS. No crescent, letter or badge."
   },
   "outputs": {
-    "filmcraft-nightly.png": "23c9759a41e11f2b4e55dd51e6eee625fd066ddf245fa87e8f3a094a55aa71bf",
-    "filmcraft-nightly.ico": "f130e590c84d45f98346e4f5dc86ea0eaa52b97138084c296f17c9220c385621",
-    "filmcraft-nightly-1024.png": "8a5b6f246d45256587d8a80881add5dcae3e25aff41ca72ec6530e0e99434d1c",
-    "filmcraft-nightly.icns": "62bf4c076de84a1a4564647441bb4077482afa97658f66a9e2b3883936c910a8",
-    "filmcraft-nightly-macos-512.png": "779fd833b25b40a4a9118f071551ed040dce8c55f186b787426da1bda3f1cb8e"
+    "studioultra-nightly.png": "23c9759a41e11f2b4e55dd51e6eee625fd066ddf245fa87e8f3a094a55aa71bf",
+    "studioultra-nightly.ico": "f130e590c84d45f98346e4f5dc86ea0eaa52b97138084c296f17c9220c385621",
+    "studioultra-nightly-1024.png": "8a5b6f246d45256587d8a80881add5dcae3e25aff41ca72ec6530e0e99434d1c",
+    "studioultra-nightly.icns": "62bf4c076de84a1a4564647441bb4077482afa97658f66a9e2b3883936c910a8",
+    "studioultra-nightly-macos-512.png": "779fd833b25b40a4a9118f071551ed040dce8c55f186b787426da1bda3f1cb8e"
   },
   "ico_frame_sizes": [
     16,

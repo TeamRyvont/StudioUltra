@@ -10,13 +10,13 @@ use egui::Ui;
 use serde_json::json;
 
 use super::drops::{self, EmptyDrop};
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::drag::DragPayload;
 
 /// Shows the empty-state body and registers its drop zones, one per payload type.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut StudioUltraApp, ui: &mut Ui) {
     let room = ui.available_rect_before_wrap();
-    let has_sequence = app.session.project.items.values().any(|i| matches!(i.kind, filmcraft_project::ItemKind::Sequence(_)));
+    let has_sequence = app.session.project.items.values().any(|i| matches!(i.kind, studioultra_project::ItemKind::Sequence(_)));
     let mut open_demo = false;
     {
         let demo = Button::new(tl!("Open Demo Project")).variant(Variant::PRIMARY).automation_key("timeline.openDemo");

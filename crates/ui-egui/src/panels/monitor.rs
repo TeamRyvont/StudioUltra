@@ -12,11 +12,11 @@ use craft_ui::contract::{Props as _, Show as _, ShowContainer as _};
 use craft_ui::display::{Shade, Text};
 use craft_ui::layout_components::Stack;
 use egui::{Rect, pos2, vec2};
-use filmcraft_project::ItemKind;
-use filmcraft_time::{Tick, TimeDisplay, format_time};
+use studioultra_project::ItemKind;
+use studioultra_time::{Tick, TimeDisplay, format_time};
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::frames::{FrameKey, Target};
 use crate::panels::monitor_view;
 use crate::state::DisplayMode;
@@ -28,7 +28,7 @@ pub enum Which {
 }
 
 /// A monitor's transient runtime state in `UiState::monitors`: Source is slot 0, Program slot 1.
-pub(crate) fn runtime(app: &FilmcraftApp, which: Which) -> &crate::state::MonitorRuntime {
+pub(crate) fn runtime(app: &StudioUltraApp, which: Which) -> &crate::state::MonitorRuntime {
     &app.ui.monitors[match which {
         Which::Source => 0,
         Which::Program => 1,
@@ -36,7 +36,7 @@ pub(crate) fn runtime(app: &FilmcraftApp, which: Which) -> &crate::state::Monito
 }
 
 /// [`runtime`], mutable.
-pub(crate) fn runtime_mut(app: &mut FilmcraftApp, which: Which) -> &mut crate::state::MonitorRuntime {
+pub(crate) fn runtime_mut(app: &mut StudioUltraApp, which: Which) -> &mut crate::state::MonitorRuntime {
     &mut app.ui.monitors[match which {
         Which::Source => 0,
         Which::Program => 1,
@@ -47,7 +47,7 @@ pub(crate) fn runtime_mut(app: &mut FilmcraftApp, which: Which) -> &mut crate::s
 struct FrameRequest {
     target: Target,
     frame_size: (u32, u32),
-    rate: filmcraft_time::FrameRate,
+    rate: studioultra_time::FrameRate,
     time: Tick,
     duration: Tick,
     pic: Rect,
@@ -61,7 +61,7 @@ struct PreparedPicture {
 }
 
 /// Request the frame and update playback state before painting the picture.
-fn prepare_picture(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which, mv: &crate::state::MonitorView, pc: &FrameRequest) -> PreparedPicture {
+fn prepare_picture(app: &mut StudioUltraApp, ctx: &egui::Context, which: Which, mv: &crate::state::MonitorView, pc: &FrameRequest) -> PreparedPicture {
     let FrameRequest { target, frame_size, rate, time, duration, pic, prefix, .. } = *pc;
     let ppp = ctx.pixels_per_point();
     let display = mv.display_mode().unwrap_or(DisplayMode::Composite);
@@ -181,7 +181,7 @@ struct PicturePass<'a> {
     name: &'a str,
 }
 
-fn picture_canvas(app: &mut FilmcraftApp, ui: &mut egui::Ui, picture: PicturePass<'_>) {
+fn picture_canvas(app: &mut StudioUltraApp, ui: &mut egui::Ui, picture: PicturePass<'_>) {
     let PicturePass { area, which, mv, frame, texture, reference, cinema, name } = picture;
     use craft::behavior::{
         Axis, PixelSize, ZoomScheme,
@@ -437,7 +437,7 @@ fn picture_canvas(app: &mut FilmcraftApp, ui: &mut egui::Ui, picture: PicturePas
     }
 }
 
-fn reference_bar(app: &mut FilmcraftApp, ui: &mut egui::Ui, rate: filmcraft_time::FrameRate, drop_frame: bool, display: TimeDisplay) {
+fn reference_bar(app: &mut StudioUltraApp, ui: &mut egui::Ui, rate: studioultra_time::FrameRate, drop_frame: bool, display: TimeDisplay) {
     use craft::ui::bars::{Bar, BarKind};
     use craft::ui::buttons::Button;
 
@@ -490,7 +490,7 @@ fn shown_view(saved: &crate::state::MonitorView, cinema: bool) -> crate::state::
 /// The Source panel's menu rows: `source.open {item}` per history entry, `source.close` and
 /// `source.closeAll`, the two Close rows together after the clips as production listed them. The clip's Close is keyed
 /// `closeClip`: a host row keyed `close` stands for Close Panel and the dock lifts it into the closing rows.
-pub fn source_panel_rows(app: &FilmcraftApp) -> Vec<craft_ui::menu::PanelRow> {
+pub fn source_panel_rows(app: &StudioUltraApp) -> Vec<craft_ui::menu::PanelRow> {
     use craft::keymap::CommandRef;
     use craft_ui::menu::PanelRow;
 
@@ -513,7 +513,7 @@ pub fn source_panel_rows(app: &FilmcraftApp) -> Vec<craft_ui::menu::PanelRow> {
 }
 
 /// The In/Out draft in progress on a monitor.
-pub fn range_draft(app: &FilmcraftApp, which: Which) -> Option<filmcraft_time::TimeRange> {
+pub fn range_draft(app: &StudioUltraApp, which: Which) -> Option<studioultra_time::TimeRange> {
     let item = match which {
         Which::Source => app.session.state.source_item,
         Which::Program => app.session.state.active_sequence,
@@ -526,7 +526,7 @@ pub(crate) fn empty_monitor(ui: &mut egui::Ui, rect: Rect, text: &str) {
     super::empty_state(text.to_owned()).show(&mut child);
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, which: Which) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect, which: Which) {
     // The voice-over countdown and recording badge stand at the top of the Program monitor, as production's.
     if which == Which::Program {
         super::voiceover::overlay(app, ui, rect);
@@ -564,7 +564,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, which: Which)
                 return;
             };
             let Some(pi) = app.session.project.item(item) else { return };
-            let Some(view) = filmcraft_engine::clip_ops::source_view(&app.session, item) else { return };
+            let Some(view) = studioultra_engine::clip_ops::source_view(&app.session, item) else { return };
             // a subclip shows its parent media's frames
             let size = match app.session.project.item(view.media).map(|i| &i.kind) {
                 Some(ItemKind::Media(m)) => m.info.video.as_ref().map(|v| (v.width, v.height)).unwrap_or((0, 0)),
@@ -639,7 +639,7 @@ struct PictureContent<'a> {
     which: Which,
     target: Target,
     frame_size: (u32, u32),
-    rate: filmcraft_time::FrameRate,
+    rate: studioultra_time::FrameRate,
     time: Tick,
     duration: Tick,
     drop_frame: bool,
@@ -649,7 +649,7 @@ struct PictureContent<'a> {
     cinema: bool,
 }
 
-fn picture_content(app: &mut FilmcraftApp, ui: &mut egui::Ui, area: Rect, data: &PictureContent<'_>) {
+fn picture_content(app: &mut StudioUltraApp, ui: &mut egui::Ui, area: Rect, data: &PictureContent<'_>) {
     use craft::ui::contract::Gap;
     use craft::ui::layout_components::Row;
 
@@ -670,7 +670,7 @@ fn picture_content(app: &mut FilmcraftApp, ui: &mut egui::Ui, area: Rect, data: 
     });
 }
 
-fn picture_video(app: &mut FilmcraftApp, ui: &mut egui::Ui, video_area: Rect, data: &PictureContent<'_>) {
+fn picture_video(app: &mut StudioUltraApp, ui: &mut egui::Ui, video_area: Rect, data: &PictureContent<'_>) {
     let PictureContent { which, target, frame_size, rate, time, duration, drop_frame, time_display, name, strip, cinema } = *data;
     let prefix = if which == Which::Program { "program" } else { "source" };
     let ctx = ui.ctx().clone();
@@ -757,7 +757,7 @@ const ASKED_KEYS: usize = 64;
 /// is, and showing it keeps the picture one pass behind the mouse instead of frozen until the
 /// mouse rests. Playback has its own schedule and remembers nothing (what was on screen before
 /// Play is no stand-in for where it stopped).
-pub(crate) fn asked_before(app: &mut FilmcraftApp, prefix: &str, key: FrameKey, playing: bool) -> Vec<FrameKey> {
+pub(crate) fn asked_before(app: &mut StudioUltraApp, prefix: &str, key: FrameKey, playing: bool) -> Vec<FrameKey> {
     let asked = app.monitor_asked.entry(prefix.to_string()).or_default();
     if playing {
         asked.clear();
@@ -780,7 +780,7 @@ fn play_direction(speed: f64) -> i64 {
 
 /// While playing, a frame to show when the one due is not ready at the project's revision: the
 /// same frame (or one just played) rendered for one of the last few revisions (#1673).
-fn playing_recent(app: &FilmcraftApp, key: FrameKey, dir: Option<i64>) -> Option<FrameKey> {
+fn playing_recent(app: &StudioUltraApp, key: FrameKey, dir: Option<i64>) -> Option<FrameKey> {
     dir.and_then(|dir| app.frames.recent(key, dir, 6, crate::frames::PLAYING_REVISION_LAG))
 }
 
@@ -789,7 +789,7 @@ fn playing_recent(app: &FilmcraftApp, key: FrameKey, dir: Option<i64>) -> Option
 /// with the display mode's channel mapping. Returns the texture and the frame it shows. The monitor
 /// itself calls [`cpu_texture_as`] with the GPU path's look-back while playing.
 pub(crate) fn cpu_texture(
-    app: &mut FilmcraftApp,
+    app: &mut StudioUltraApp,
     ctx: &egui::Context,
     name: &str,
     key: FrameKey,
@@ -804,7 +804,7 @@ pub(crate) fn cpu_texture(
 /// ones, and keeping the frame's alpha when `alpha` is set (the Transparency Grid).
 #[allow(clippy::too_many_arguments)]
 fn cpu_texture_as(
-    app: &mut FilmcraftApp,
+    app: &mut StudioUltraApp,
     ctx: &egui::Context,
     name: &str,
     key: FrameKey,

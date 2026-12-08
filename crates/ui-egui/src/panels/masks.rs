@@ -10,12 +10,12 @@
 //! (`program.mask.offset.0`) and expansion (`program.mask.offset.1`) handles, and a widget per
 //! roundable corner (`program.mask.widget.<i>`).
 
-use filmcraft_geom::Vec2;
-use filmcraft_project::{ClipId, EffectInstance, MaskPath, MaskVertex, TrackItem};
-use filmcraft_time::Tick;
+use studioultra_geom::Vec2;
+use studioultra_project::{ClipId, EffectInstance, MaskPath, MaskVertex, TrackItem};
+use studioultra_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// The mask pen the Program canvas is drawing a mask with (`app.mask_pen`).
 #[derive(Debug)]
@@ -26,10 +26,10 @@ pub(crate) struct MaskPen {
 }
 
 /// Arms the pen for a mask on an effect.
-pub(crate) fn start_pen(app: &mut FilmcraftApp, clip: ClipId, effect: usize) {
+pub(crate) fn start_pen(app: &mut StudioUltraApp, clip: ClipId, effect: usize) {
     let mut tool = craft::draw::ui::pen::PenTool::new();
     tool.shape(craft::draw::ui::pen::PenShape::closed(3));
-    // production's pen draws a line from the last vertex to the pointer: FilmCraft has no Path Options, so the rubber band
+    // production's pen draws a line from the last vertex to the pointer: Studio Ultra has no Path Options, so the rubber band
     // is always on
     let mut options = craft::draw::ui::pen::PathOptionsSettings::default();
     options.rubber_band = true;
@@ -41,7 +41,7 @@ pub(crate) fn start_pen(app: &mut FilmcraftApp, clip: ClipId, effect: usize) {
 /// Clip pixels to Program document points for the clip's Motion at `time`: square-pixel document coordinates
 /// (frame width × pixel aspect, as `graphics::visible_layers` takes them). `None` without a frame, or while the
 /// Motion collapses the clip, which then takes no edits.
-fn clip_to_doc(app: &FilmcraftApp, item: &TrackItem, time: Tick) -> Option<craft::behavior::kurbo::Affine> {
+fn clip_to_doc(app: &StudioUltraApp, item: &TrackItem, time: Tick) -> Option<craft::behavior::kurbo::Affine> {
     use crate::panels::{monitor::Which, monitor_view};
     use craft::behavior::kurbo::Affine;
 
@@ -51,8 +51,8 @@ fn clip_to_doc(app: &FilmcraftApp, item: &TrackItem, time: Tick) -> Option<craft
         return None;
     }
     let seq = app.session.active_sequence()?;
-    let size = filmcraft_render::source_size(&app.session.project, item.item).unwrap_or(frame);
-    let m = filmcraft_render::motion_matrix(seq, item, size, filmcraft_render::source_par(&app.session.project, item.item), time);
+    let size = studioultra_render::source_size(&app.session.project, item.item).unwrap_or(frame);
+    let m = studioultra_render::motion_matrix(seq, item, size, studioultra_render::source_par(&app.session.project, item.item), time);
     m.inverse()?;
     Some(Affine::scale_non_uniform(par, 1.0) * Affine::new([m.a, m.b, m.c, m.d, m.e, m.f]))
 }
@@ -63,7 +63,7 @@ fn point(v: Vec2) -> craft::behavior::kurbo::Point {
 
 /// The masks' controls on the Program canvas, after the picture and graphics controls. They work in clip
 /// pixels through the clip's Motion, so a drag, an offset and a corner radius are the mask's own numbers.
-pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn canvas_controls(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     use craft::behavior::EditEvent;
     use craft::draw::ui::corner::{CornerKind, CornerPoint, CornerTarget, CornerWidgets};
     use craft::draw::ui::offset::{OffsetHandle, OffsetHandles, OffsetMark, OffsetPlace};
@@ -125,9 +125,9 @@ pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     }
     for event in out.edit.events {
         let event = event
-            .map(|paths| paths.first().and_then(|p| p.subpaths.first()).map_or(Value::Null, |sub| filmcraft_engine::masks::path_to_json(&mask_path_of(sub))));
+            .map(|paths| paths.first().and_then(|p| p.subpaths.first()).map_or(Value::Null, |sub| studioultra_engine::masks::path_to_json(&mask_path_of(sub))));
         let mut params = target.clone();
-        params["path"] = event.value().filter(|v| !v.is_null()).cloned().unwrap_or_else(|| filmcraft_engine::masks::path_to_json(&path));
+        params["path"] = event.value().filter(|v| !v.is_null()).cloned().unwrap_or_else(|| studioultra_engine::masks::path_to_json(&path));
         if let Err(err) = crate::value_edit::run(app, &event, "masks.set", params, &merge) {
             app.ui.status = err;
         }
@@ -152,7 +152,7 @@ pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     if let Some((_, knot, t)) = out.insert
         && let Some(segment) = path.segments().get(knot.knot).copied()
     {
-        let p = filmcraft_project::mask::cubic(segment[0], segment[1], segment[2], segment[3], t);
+        let p = studioultra_project::mask::cubic(segment[0], segment[1], segment[2], segment[3], t);
         let mut params = target.clone();
         params["after"] = json!(knot.knot);
         params["at"] = json!([p.x, p.y]);
@@ -231,7 +231,7 @@ pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
 }
 
 /// The pen tool while `app.mask_pen` is `Some`: the `ToolHost::run` candidate between the eyedropper and the graphics tools.
-pub(crate) fn pen_tool(app: &mut FilmcraftApp) -> Option<&mut craft::draw::ui::pen::PenTool> {
+pub(crate) fn pen_tool(app: &mut StudioUltraApp) -> Option<&mut craft::draw::ui::pen::PenTool> {
     app.mask_pen.as_mut().map(|pen| &mut pen.tool)
 }
 
@@ -239,7 +239,7 @@ pub(crate) fn pen_tool(app: &mut FilmcraftApp) -> Option<&mut craft::draw::ui::p
 /// Timeline's Clear), as production's take-back ran before the shortcuts (prod masks.rs:764); a focused text field
 /// keeps them. Captured for the pen's canvas `canvas` after `ToolHost::run`, so the host hands them to the pen as its
 /// claimed deletes; the capture lapses with the pen's claim.
-pub(crate) fn pen_holds_deletes(app: &mut FilmcraftApp, ctx: &egui::Context, canvas: egui::Id) {
+pub(crate) fn pen_holds_deletes(app: &mut StudioUltraApp, ctx: &egui::Context, canvas: egui::Id) {
     use craft::keymap::{Chord, Key, Mods};
     use craft::ui::canvas::CanvasTool as _;
 
@@ -253,12 +253,12 @@ pub(crate) fn pen_holds_deletes(app: &mut FilmcraftApp, ctx: &egui::Context, can
 }
 
 /// Undo the last anchor of the pen in progress; false when there is none.
-pub(crate) fn pen_undo(app: &mut FilmcraftApp) -> bool {
+pub(crate) fn pen_undo(app: &mut StudioUltraApp) -> bool {
     app.mask_pen.as_mut().is_some_and(|pen| pen.tool.remove_last())
 }
 
 /// Disarm the pen and discard its unfinished draft.
-pub(crate) fn end_pen(app: &mut FilmcraftApp) {
+pub(crate) fn end_pen(app: &mut StudioUltraApp) {
     app.mask_pen = None;
 }
 
@@ -281,7 +281,7 @@ pub(crate) fn mask_path_of(path: &craft::draw::ui::pen::EditSubpath) -> MaskPath
 /// Applies the pen's events of this canvas pass; the host calls it after `ToolHost::run`. A draft that ends
 /// closed (a press on its first anchor, or Enter or Escape with enough anchors) becomes a Bézier mask in one undo
 /// step; any end disarms the pen, as does the clip going.
-pub(crate) fn pen_events(app: &mut FilmcraftApp) {
+pub(crate) fn pen_events(app: &mut StudioUltraApp) {
     use craft::behavior::EditEvent;
     use craft::draw::ui::pen::PenEvent;
 
@@ -316,7 +316,7 @@ pub(crate) fn pen_events(app: &mut FilmcraftApp) {
                     vertex.t_out = clip_point(vertex.p + vertex.t_out) - anchor;
                     vertex.p = anchor;
                 }
-                let params = json!({"clip": clip.0, "effect": effect, "shape": "bezier", "path": filmcraft_engine::masks::path_to_json(&path)});
+                let params = json!({"clip": clip.0, "effect": effect, "shape": "bezier", "path": studioultra_engine::masks::path_to_json(&path)});
                 match app.session.execute("masks.add", params) {
                     Ok(_) => app.ui.status.clear(),
                     Err(error) => app.ui.status = error.to_string(),
@@ -330,12 +330,12 @@ pub(crate) fn pen_events(app: &mut FilmcraftApp) {
 /// Whether an effect instance takes masks (video effects and Opacity; not Motion or graphic layers).
 pub fn maskable(e: &EffectInstance) -> bool {
     let Some(d) = e.def() else { return false };
-    d.kind == filmcraft_project::EffectKind::Video && (!d.intrinsic || e.effect == "opacity") && !filmcraft_project::graphic::is_layer(e)
+    d.kind == studioultra_project::EffectKind::Video && (!d.intrinsic || e.effect == "opacity") && !studioultra_project::graphic::is_layer(e)
 }
 
 /// Adds the mask creation, group and parameter rows of an effect.
 pub(crate) fn mask_rows(
-    app: &mut FilmcraftApp,
+    app: &mut StudioUltraApp,
     b: &mut crate::panels::effect_controls::rows::RowsBuild,
     clip: ClipId,
     it: &TrackItem,
@@ -358,7 +358,7 @@ pub(crate) fn mask_rows(
     b.lanes.push(LaneKeys::default());
     for (k, mask) in e.masks.iter().enumerate() {
         let open = !app.ui.collapsed_fx.contains(&format!("mask:{}:{idx}:{k}", clip.0));
-        let selected = app.session.state.selected_mask == Some(filmcraft_engine::masks::MaskSel { clip, effect: idx, mask: k });
+        let selected = app.session.state.selected_mask == Some(studioultra_engine::masks::MaskSel { clip, effect: idx, mask: k });
         let path = mask.path_at(mt);
         let glyph = if path.vertices.iter().all(|v| v.is_corner()) {
             "rectangle"
@@ -379,7 +379,7 @@ pub(crate) fn mask_rows(
         if !open {
             continue;
         }
-        for pd in filmcraft_project::mask::mask_param_defs() {
+        for pd in studioultra_project::mask::mask_param_defs() {
             rows::param_row(app, b, ParamAt { clip, it, idx, e, mask: Some(k), pd }, mt);
         }
         let content = RowContent::MaskInverted { effect: idx, mask: k };
@@ -390,7 +390,7 @@ pub(crate) fn mask_rows(
 }
 
 /// Shows a mask-specific row cell in the Effect Controls collection.
-pub(crate) fn mask_cell(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, content: &crate::panels::effect_controls::rows::RowContent) {
+pub(crate) fn mask_cell(app: &mut StudioUltraApp, ui: &mut egui::Ui, clip: ClipId, content: &crate::panels::effect_controls::rows::RowContent) {
     use crate::panels::effect_controls::rows::RowContent;
     use craft::behavior::IconId;
     use craft::ui::buttons::{IconButton, ToggleButton};
@@ -440,9 +440,9 @@ pub(crate) fn mask_cell(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId,
         }
         RowContent::MaskGroup { mask, .. } => {
             let Some(m) = effect.masks.get(*mask) else { return };
-            let current = filmcraft_project::MaskMode::ALL.iter().position(|mode| *mode == m.mode).unwrap_or_default() as u32;
+            let current = studioultra_project::MaskMode::ALL.iter().position(|mode| *mode == m.mode).unwrap_or_default() as u32;
             let entries: Vec<_> =
-                filmcraft_project::MaskMode::ALL.iter().enumerate().map(|(i, mode)| Entry::new(i as u32, crate::i18n::t(mode.label()).to_owned())).collect();
+                studioultra_project::MaskMode::ALL.iter().enumerate().map(|(i, mode)| Entry::new(i as u32, crate::i18n::t(mode.label()).to_owned())).collect();
             let select = Select::new(tl!("Mask mode"), Bind::given(current), &entries)
                 .look(craft::ui::pickers::SelectLook::Fitted)
                 .sizing(craft::ui::contract::Sizing::Content)
@@ -450,7 +450,7 @@ pub(crate) fn mask_cell(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId,
                 .size(craft::theme::ControlSize::Sm)
                 .automation_key(format!("{base}.mask{mask}.mode"));
             for event in select.show(ui).events {
-                if let Some(mode) = event.value().and_then(|i| filmcraft_project::MaskMode::ALL.get(*i as usize))
+                if let Some(mode) = event.value().and_then(|i| studioultra_project::MaskMode::ALL.get(*i as usize))
                     && let Err(err) = app.session.execute("masks.set", json!({"clip": clip.0, "effect": idx, "mask": mask, "mode": mode.label()}))
                 {
                     app.ui.status = err.to_string();
@@ -479,7 +479,7 @@ pub(crate) fn mask_cell(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId,
 
 /// The Mask Path row's value area: mask tracking (backward continuously / one frame, forward one
 /// frame / continuously; clicking while a track runs stops it) and the tracking-method menu.
-pub fn path_value(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, effect: usize, mask: Option<usize>) {
+pub fn path_value(app: &mut StudioUltraApp, ui: &mut egui::Ui, clip: ClipId, effect: usize, mask: Option<usize>) {
     use craft::behavior::IconId;
     use craft::theme::ControlSize;
     use craft::ui::buttons::{IconButton, ToggleButton};
@@ -493,7 +493,7 @@ pub fn path_value(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, effec
     let Some(e) = it.effects.get(effect) else { return };
     let Some(m) = e.masks.get(k) else { return };
     let base = format!("effectControls.{}.mask{k}", e.effect);
-    let target = filmcraft_engine::masks::MaskSel { clip, effect, mask: k };
+    let target = studioultra_engine::masks::MaskSel { clip, effect, mask: k };
     let running = app.session.mask_jobs.iter().find(|j| j.target == target).map(|j| j.job);
     // The buttons take the small size of the row's own buttons (its stopwatch, navigator and reset), as production's
     // compact track buttons, so the row keeps room for its name.
@@ -542,7 +542,7 @@ pub fn path_value(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, effec
         .show(ui);
     let mut picked = None;
     Menu::new(tl!("Tracking method")).values().opened_by(&method.response, Trigger::Click).show(ui, |ui, _| {
-        for tm in filmcraft_project::TrackMethod::ALL {
+        for tm in studioultra_project::TrackMethod::ALL {
             let label = craft::keymap::mnemonic::literal(crate::i18n::t(tm.label()));
             if MenuItem::new(label).entry_checked(tm == m.track_method).show(ui).ran {
                 picked = Some(tm);

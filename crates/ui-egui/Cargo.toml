@@ -1,6 +1,6 @@
 [package]
-name = "filmcraft-ui-egui"
-description = "The FilmCraft egui frontend (swappable): panels, docking, timeline, monitors, control channel"
+name = "studioultra-ui-egui"
+description = "The Studio Ultra egui frontend (swappable): panels, docking, timeline, monitors, control channel"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -39,22 +39,22 @@ craft = { workspace = true, features = [
 craft-ui = { workspace = true }
 # Kept for readers not yet migrated: direct `craft_behavior::` paths; remove when they migrate
 craft-behavior = { workspace = true }
-filmcraft-time = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-media = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-tts = { workspace = true }
-filmcraft-edit = { workspace = true }
-filmcraft-render = { workspace = true }
-filmcraft-text = { workspace = true }
-filmcraft-captions = { workspace = true }
-filmcraft-audio-dsp = { workspace = true }
-filmcraft-engine = { workspace = true }
-filmcraft-export = { workspace = true }
-filmcraft-gpu = { workspace = true }
-filmcraft-scopes = { workspace = true }
+studioultra-time = { workspace = true }
+studioultra-geom = { workspace = true }
+studioultra-color = { workspace = true }
+studioultra-frame = { workspace = true }
+studioultra-media = { workspace = true }
+studioultra-project = { workspace = true }
+studioultra-tts = { workspace = true }
+studioultra-edit = { workspace = true }
+studioultra-render = { workspace = true }
+studioultra-text = { workspace = true }
+studioultra-captions = { workspace = true }
+studioultra-audio-dsp = { workspace = true }
+studioultra-engine = { workspace = true }
+studioultra-export = { workspace = true }
+studioultra-gpu = { workspace = true }
+studioultra-scopes = { workspace = true }
 egui = { workspace = true }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard"] }
 serde = { workspace = true }
@@ -73,21 +73,21 @@ cpu-time = "1"
 
 [dev-dependencies]
 craft = { workspace = true, features = ["ui-testing"] }
-filmcraft-speech = { workspace = true }
+studioultra-speech = { workspace = true }
 pollster = "1"
-filmcraft-audio-dsp = { workspace = true, features = ["test-util"] }
-filmcraft-codecs = { workspace = true }
+studioultra-audio-dsp = { workspace = true, features = ["test-util"] }
+studioultra-codecs = { workspace = true }
 # the bench registers OS hardware decoders as the desktop app does (dev-dependency only: ui-egui
 # itself stays OS-independent and web-portable)
-filmcraft-platform = { workspace = true }
-filmcraft-interchange = { workspace = true }
-filmcraft-testkit = { workspace = true }
+studioultra-platform = { workspace = true }
+studioultra-interchange = { workspace = true }
+studioultra-testkit = { workspace = true }
 # A dependency's dev-dependencies do not propagate through egui_kittest: name the fonts this
 # test root needs explicitly so glyph and accessibility assertions run against the bundled faces.
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 egui_kittest = { workspace = true, features = ["eframe", "wgpu"] }
 # synthetic DNG footage for the Source Settings dialog test
-filmcraft-dng = { workspace = true, features = ["writer"] }
+studioultra-dng = { workspace = true, features = ["writer"] }
 tempfile = "3"
 
 # build.rs bakes contributors/contributors.json into the binary (About ▸ Contributors).

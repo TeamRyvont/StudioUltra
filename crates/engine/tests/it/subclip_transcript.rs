@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use filmcraft_engine::Session;
-use filmcraft_project::{ItemId, ItemKind, TrackItem, Transcript, Word};
-use filmcraft_speech::FixedTranscriber;
-use filmcraft_time::{Tick, TimeRange};
+use studioultra_engine::Session;
+use studioultra_project::{ItemId, ItemKind, TrackItem, Transcript, Word};
+use studioultra_speech::FixedTranscriber;
+use studioultra_time::{Tick, TimeRange};
 use serde_json::{Value, json};
 
 struct Setup {

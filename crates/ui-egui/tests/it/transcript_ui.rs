@@ -1,7 +1,7 @@
 //! Headless UI test of the Text panel's Transcript tab: the Transcribe button, the word view,
 //! clicking words (In/Out from the selection) and extracting the selected text.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
+//! Set `STUDIOULTRA_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
 //! `transcript-*.png` there; without it no GPU is needed.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_snapshot, with_snapshots};
@@ -30,7 +30,7 @@ fn transcript_tab_selects_and_extracts_words() {
     // bring a transcript for the first A1 clip's media (as an agent without a speech model would)
     let probe = demo_session();
     let a = probe.active_sequence().unwrap().audio_tracks[0].items[0].clone();
-    let tk = |s: f64| a.source_in.0 + (s * filmcraft_time::TICKS_PER_SECOND as f64) as i64;
+    let tk = |s: f64| a.source_in.0 + (s * studioultra_time::TICKS_PER_SECOND as f64) as i64;
     let words: Vec<Value> = ["Hello", "um", "there", "friend."]
         .iter()
         .enumerate()
@@ -63,7 +63,7 @@ fn another_sequence_drops_the_transcript_selection() {
     d.frames(3);
     let probe = demo_session();
     let a = probe.active_sequence().unwrap().audio_tracks[0].items[0].clone();
-    let tk = |s: f64| a.source_in.0 + (s * filmcraft_time::TICKS_PER_SECOND as f64) as i64;
+    let tk = |s: f64| a.source_in.0 + (s * studioultra_time::TICKS_PER_SECOND as f64) as i64;
     let words: Vec<Value> = ["One", "two", "three", "four", "five", "six", "seven"]
         .iter()
         .enumerate()
@@ -104,7 +104,7 @@ fn long_transcript_runs_only_the_paragraphs_in_view() {
     d.frames(3);
     let probe = demo_session();
     let a = probe.active_sequence().unwrap().audio_tracks[0].items[0].clone();
-    let tk = |s: f64| a.source_in.0 + (s * filmcraft_time::TICKS_PER_SECOND as f64) as i64;
+    let tk = |s: f64| a.source_in.0 + (s * studioultra_time::TICKS_PER_SECOND as f64) as i64;
     let paragraphs = 60usize;
     let words: Vec<Value> = (0..paragraphs * 3)
         .map(|i| json!({"text": format!("w{i}"), "start": tk(0.5 + i as f64 * 0.02), "end": tk(0.51 + i as f64 * 0.02), "speaker": (i / 3) % 2}))

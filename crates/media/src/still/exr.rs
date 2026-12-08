@@ -16,9 +16,9 @@ mod inflate;
 use std::sync::Arc;
 
 use craft_exr::zlib::inflate_exact_without_checksum;
-use filmcraft_color::{ColorInfo, Transfer};
-use filmcraft_frame::VideoFrame;
-use filmcraft_time::FrameRate;
+use studioultra_color::{ColorInfo, Transfer};
+use studioultra_frame::VideoFrame;
+use studioultra_time::FrameRate;
 use image::metadata::Orientation;
 use rayon::prelude::*;
 

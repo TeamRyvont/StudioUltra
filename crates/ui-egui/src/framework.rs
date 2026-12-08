@@ -1,4 +1,4 @@
-//! FilmCraft hosts the craft runtime from its own eframe `App` through the `craft::ui::shell::embed` hooks
+//! Studio Ultra hosts the craft runtime from its own eframe `App` through the `craft::ui::shell::embed` hooks
 //! (craft-libs docs/craft-framework.md, section 2.2): [`install`] once in the app creator, [`before_input`] in
 //! `raw_input_hook`, [`close_path`] last in `logic` and [`before_ui`] first in `ui`.
 //!
@@ -28,7 +28,7 @@ use craft::window::system::SystemWindows;
 use craft::window::system::{NoWindows, WindowSystem};
 use egui::{Context, Id, Key, Modifiers, Ui};
 
-use crate::{FilmcraftApp, appearance, links, menus};
+use crate::{StudioUltraApp, appearance, links, menus};
 
 /// F6 and Shift+F6 stay keys of the app's own shortcut table (the keyboard editor offers them), so the runtime's
 /// pane moves are unbound. The app registers them with its shortcuts, which fold them into the overrides they hand
@@ -41,13 +41,13 @@ pub(crate) fn fixed_overrides() -> Overrides {
 }
 
 /// Installs the app's host (its name and version for the runtime's dialogs and the dock's words, and `files`) on
-/// `ctx` unless the context has one. FilmCraft's own catalogs are not craft-i18n's, so the host carries none and the
+/// `ctx` unless the context has one. Studio Ultra's own catalogs are not craft-i18n's, so the host carries none and the
 /// framework's words are English.
 fn install_host(ctx: &Context, files: Arc<dyn craft::host::Files>) {
     if Host::try_of_ctx(ctx).is_none() {
         // The 128 px app icon: the update dialogs show it beside the name, as production did.
-        Host::builder(AppInfo { id: "filmcraft", name: "FilmCraft", version: env!("CARGO_PKG_VERSION") })
-            .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.filmcraft.png"))
+        Host::builder(AppInfo { id: "studioultra", name: "Studio Ultra", version: env!("CARGO_PKG_VERSION") })
+            .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.ryvont.studioultra.png"))
             .files(files)
             .install(ctx);
     }
@@ -124,20 +124,20 @@ pub fn install_headless(ctx: &Context) {
     install_headless_with(ctx, Arc::new(NoWindows), HostServices::headless());
 }
 
-/// The one start of the global font catalog, with `filmcraft_text`'s bundled faces added.
+/// The one start of the global font catalog, with `studioultra_text`'s bundled faces added.
 pub fn start_font_catalog(fonts: craft::font_catalog::app::AppFonts) -> &'static Arc<craft::font_catalog::Catalog> {
     static STARTED: OnceLock<&'static Arc<craft::font_catalog::Catalog>> = OnceLock::new();
     STARTED.get_or_init(|| {
         let catalog = craft::font_catalog::app::start(fonts);
         let limits = craft::font_catalog::Limits::default();
         for face in [
-            filmcraft_text::fonts::INTER_REGULAR,
-            filmcraft_text::fonts::INTER_MEDIUM,
-            filmcraft_text::fonts::INTER_SEMIBOLD,
-            filmcraft_text::fonts::INTER_BOLD,
-            filmcraft_text::fonts::INTER_ITALIC,
-            filmcraft_text::fonts::JETBRAINS_MONO_REGULAR,
-            filmcraft_text::fonts::NOTO_SERIF_REGULAR,
+            studioultra_text::fonts::INTER_REGULAR,
+            studioultra_text::fonts::INTER_MEDIUM,
+            studioultra_text::fonts::INTER_SEMIBOLD,
+            studioultra_text::fonts::INTER_BOLD,
+            studioultra_text::fonts::INTER_ITALIC,
+            studioultra_text::fonts::JETBRAINS_MONO_REGULAR,
+            studioultra_text::fonts::NOTO_SERIF_REGULAR,
         ] {
             if let Err(error) = catalog.add_bytes(face.to_vec(), craft::font_catalog::Source::Bundled, &limits) {
                 log::warn!("a bundled font face was not added to the catalog: {error}");
@@ -179,12 +179,12 @@ pub fn install_headless_framed(ctx: &Context, system: Arc<dyn WindowSystem>, ser
 /// Scale, View ▸ Increase, Decrease and Reset Interface Zoom); the runtime writes it back unchanged. With
 /// `--control-input-only` the runtime drops the window system's input of the OS windows it hosts (a floated panel);
 /// the app's `raw_input_hook` drops the main window's.
-pub fn before_input(ctx: &Context, app: &mut FilmcraftApp) {
+pub fn before_input(ctx: &Context, app: &mut StudioUltraApp) {
     let host = Host::try_of_ctx(ctx);
     let system = system_appearance(ctx);
     embed::before_input(ctx, |output| {
         app.fired.extend(output.fired);
-        // Paste and Paste Insert stay disabled while FilmCraft's own clipboard is empty, as the menu shows them, but
+        // Paste and Paste Insert stay disabled while Studio Ultra's own clipboard is empty, as the menu shows them, but
         // their keys still paste files or an image from the system clipboard in the Timeline and the Project panel
         // (#611); `menus::route` tries the system clipboard first and otherwise says why nothing was pasted.
         let pastes: Vec<_> = output.declined.into_iter().filter(|fired| menus::pastes_system_media(app, fired.command.id.as_ref())).collect();
@@ -238,7 +238,7 @@ struct PressSuffix {
 struct PressSuffixes([Option<PressSuffix>; 2]);
 
 fn press_suffix_id() -> Id {
-    Id::unique("filmcraft-press-suffix")
+    Id::unique("studioultra-press-suffix")
 }
 
 /// Last in `raw_input_hook`: records how many of the frame's events follow its first pointer press, so
@@ -261,7 +261,7 @@ pub fn note_press_suffix(ctx: &Context, events: &[egui::Event]) {
 struct VDown(bool);
 
 fn v_down_id() -> Id {
-    Id::unique("filmcraft-v-down")
+    Id::unique("studioultra-v-down")
 }
 
 /// With no text on the system clipboard, egui-winit drops the Ctrl+V press but still passes its release: put an
@@ -299,7 +299,7 @@ pub fn restore_dropped_paste_press(ctx: &Context, raw: &mut egui::RawInput) {
 }
 
 fn raw_escape_id() -> Id {
-    Id::unique("filmcraft-raw-escape")
+    Id::unique("studioultra-raw-escape")
 }
 
 /// Last in `raw_input_hook`: records whether the frame's raw input carries an Escape press, before the runtime's key
@@ -336,7 +336,7 @@ pub fn before_ui(ctx: &Context, frame: &eframe::Frame) {
 
 /// Last in `logic`: the root window's close path. Quitting with unsaved changes asks to save them first, and the
 /// window stays open while the question shows.
-pub fn close_path(ctx: &Context, app: &mut FilmcraftApp) {
+pub fn close_path(ctx: &Context, app: &mut StudioUltraApp) {
     embed::logic(ctx, || if crate::panels::save_prompts::intercept_quit(app, ctx) { CloseDecision::Hold } else { CloseDecision::Close });
 }
 

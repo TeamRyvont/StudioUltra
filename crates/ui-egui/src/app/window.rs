@@ -1,6 +1,6 @@
 use super::*;
 
-impl FilmcraftApp {
+impl StudioUltraApp {
     fn workspaces_path(&self) -> Option<std::path::PathBuf> {
         self.session.prefs_path.as_ref().and_then(|p| p.parent()).map(|d| d.join(dock::WORKSPACES_FILE))
     }
@@ -166,16 +166,16 @@ impl FilmcraftApp {
 
     /// Reveal in Project: bring the Project panel forward, showing the bin that holds `item` with
     /// the search cleared, so the item is selected and on show.
-    pub(crate) fn reveal_in_project(&mut self, item: filmcraft_project::ItemId) {
+    pub(crate) fn reveal_in_project(&mut self, item: studioultra_project::ItemId) {
         // the bins on the way down to the item (bounded: a project file can nest bins arbitrarily deep)
-        fn path(b: &filmcraft_project::Bin, item: filmcraft_project::ItemId, depth: usize, out: &mut Vec<u64>) -> bool {
+        fn path(b: &studioultra_project::Bin, item: studioultra_project::ItemId, depth: usize, out: &mut Vec<u64>) -> bool {
             if depth > 256 {
                 return false;
             }
             for c in &b.children {
                 match c {
-                    filmcraft_project::BinEntry::Item(i) if *i == item => return true,
-                    filmcraft_project::BinEntry::Bin(inner) => {
+                    studioultra_project::BinEntry::Item(i) if *i == item => return true,
+                    studioultra_project::BinEntry::Bin(inner) => {
                         out.push(inner.id.0);
                         if path(inner, item, depth + 1, out) {
                             return true;
@@ -191,7 +191,7 @@ impl FilmcraftApp {
         let found = path(&self.session.project.root, item, 0, &mut bins);
         self.session.state.project_selection = vec![item];
         // the list opens the bins on the way down; the icon views go into the bin that holds the item
-        let list = self.session.prefs.project_panel.view.mode == filmcraft_engine::project_panel::ViewMode::List;
+        let list = self.session.prefs.project_panel.view.mode == studioultra_engine::project_panel::ViewMode::List;
         use crate::panels::project::ProjectKey;
         // the project's own tab shows the item (an open bin tab would keep it out of view), and the
         // item alone is selected: a bin selected before would come back beside it

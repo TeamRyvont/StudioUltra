@@ -7,8 +7,8 @@ use crate::support::{Drive, builder, demo_session, driver, start};
 use craft::host::{PickKind, Picked, ScriptedFiles};
 use craft::window::system::NoWindows;
 use egui_kittest::kittest::Queryable;
-use filmcraft_ui_egui::{
-    FilmcraftApp,
+use studioultra_ui_egui::{
+    StudioUltraApp,
     framework::{HostServices, install_headless_with},
 };
 use serde_json::{Value, json};
@@ -26,7 +26,7 @@ impl Driver {
         let services = HostServices { files: files.clone(), ..HostServices::headless() };
         let harness = builder().build_eframe(move |cc| {
             install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), services);
-            FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+            StudioUltraApp::new(session, &cc.egui_ctx).with_control(rx)
         });
         start(Driver { harness, tx, files })
     }
@@ -159,8 +159,8 @@ fn closed_settings(d: &mut Driver) {
     d.harness.get_by_role_and_label(egui::accesskit::Role::Group, "Media Cache Files").get_by_label("Browse…").click();
     d.frames(3);
     assert_eq!(d.files.requests().last().unwrap().kind, PickKind::Folder);
-    d.answer(Picked::Paths(vec![PathBuf::from("/tmp/filmcraft-cache-test")]));
-    assert_eq!(d.app().ui.settings.as_ref().unwrap().values.pointer("/mediaCache/location"), Some(&json!("/tmp/filmcraft-cache-test")));
+    d.answer(Picked::Paths(vec![PathBuf::from("/tmp/studioultra-cache-test")]));
+    assert_eq!(d.app().ui.settings.as_ref().unwrap().values.pointer("/mediaCache/location"), Some(&json!("/tmp/studioultra-cache-test")));
     d.harness.get_by_role_and_label(egui::accesskit::Role::Group, "Media Cache Files").get_by_label("Browse…").click();
     d.frames(3);
     let count = d.files.requests().len();
@@ -475,7 +475,7 @@ fn a_pick_through_the_native_file_service_is_answered() {
         let (service, panels) =
             craft::dialogs::service::FileService::scripted(craft::host::Wake::new(move || ctx.request_repaint()), [craft::dialogs::Answer::Paths(vec![wav()])]);
         install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), HostServices { files: Arc::new(service), ..HostServices::headless() });
-        FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx).with_file_panels(panels)
+        StudioUltraApp::new(session, &cc.egui_ctx).with_control(rx).with_file_panels(panels)
     });
     let mut d: PanelsDriver = start(PanelsDriver { harness, tx });
     let before = d.app().session.project.items.len();

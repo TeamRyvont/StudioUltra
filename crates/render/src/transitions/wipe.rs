@@ -4,7 +4,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
-use filmcraft_project::EffectInstance;
+use studioultra_project::EffectInstance;
 
 use super::{Tx, mix, paint, smoothstep};
 use crate::image::Image;

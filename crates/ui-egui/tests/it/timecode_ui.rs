@@ -3,7 +3,7 @@
 //! turns the timecode into a field where Enter goes to the typed time and Escape cancels.
 
 use crate::support::{Drive, builder, demo_session, driver, launch, start};
-use filmcraft_time::{FrameRate, parse_timecode};
+use studioultra_time::{FrameRate, parse_timecode};
 use serde_json::json;
 
 driver!(Driver);
@@ -37,7 +37,7 @@ impl Driver {
         s.sequence_rate().frame_at(s.playhead())
     }
     fn source_rate(&self) -> FrameRate {
-        filmcraft_engine::clip_ops::source_view(&self.harness.state().session, filmcraft_project::ItemId(5)).unwrap().rate
+        studioultra_engine::clip_ops::source_view(&self.harness.state().session, studioultra_project::ItemId(5)).unwrap().rate
     }
     fn source_frame(&self) -> i64 {
         self.source_rate().frame_at(self.harness.state().session.state.source_playhead)

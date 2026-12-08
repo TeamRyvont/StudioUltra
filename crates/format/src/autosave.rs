@@ -75,7 +75,7 @@ pub fn display_time(unix: i64, offset_secs: i32) -> String {
 /// `<stem>-YYYY-MM-DD_HH-MM-SS-<unix seconds>.fcproj`. The local stamp is for people; the unix time
 /// orders the files (the local clock can go back, or repeat an hour, when daylight saving time ends).
 pub fn auto_save_name(name: &str, unix: i64, offset_secs: i32) -> String {
-    format!("{}-{}-{unix}.fcproj", file_stem(name), timestamp(unix, offset_secs))
+    format!("{}-{}-{unix}.suproj", file_stem(name), timestamp(unix, offset_secs))
 }
 
 fn is_stamp(s: &str) -> bool {
@@ -125,7 +125,8 @@ pub fn list_auto_saves(dir: &Path, name: &str) -> Vec<PathBuf> {
         .filter_map(|e| e.ok())
         .filter_map(|e| {
             let f = e.file_name().to_string_lossy().into_owned();
-            let (stamp, unix, collision) = parse_stamp(f.strip_prefix(&prefix)?.strip_suffix(".fcproj")?)?;
+            let rest = f.strip_prefix(&prefix)?;
+            let (stamp, unix, collision) = parse_stamp(rest.strip_suffix(".suproj").or_else(|| rest.strip_suffix(".fcproj"))?)?;
             Some((unix, stamp.to_string(), collision, e.path()))
         })
         .collect();
@@ -149,7 +150,7 @@ pub fn rotate(dir: &Path, name: &str, max: usize) -> io::Result<Vec<PathBuf>> {
 pub fn write_auto_save(dir: &Path, name: &str, unix: i64, offset_secs: i32, data: &[u8], max: usize) -> io::Result<PathBuf> {
     fs::create_dir_all(dir)?;
     let base = auto_save_name(name, unix, offset_secs);
-    let base_stem = base.trim_end_matches(".fcproj");
+    let base_stem = base.trim_end_matches(".suproj");
     let collision_prefix = format!("{base_stem}-collision-");
     // Continue after the highest collision already on disk: a lower free number (one rotation has
     // removed) would sort before the newer saves and be rotated away as the oldest.
@@ -157,7 +158,7 @@ pub fn write_auto_save(dir: &Path, name: &str, unix: i64, offset_secs: i32, data
         .filter_map(|entry| entry.ok())
         .filter_map(|entry| {
             let file_name = entry.file_name();
-            let digits = file_name.to_str()?.strip_prefix(&collision_prefix)?.strip_suffix(".fcproj")?;
+            let digits = file_name.to_str()?.strip_prefix(&collision_prefix)?.strip_suffix(".suproj")?;
             let n = digits.parse::<u64>().ok()?;
             (n.to_string() == digits).then_some(n)
         })
@@ -169,14 +170,14 @@ pub fn write_auto_save(dir: &Path, name: &str, unix: i64, offset_secs: i32, data
     };
     let mut path = dir.join(&base);
     if highest.is_some() {
-        path = dir.join(format!("{base_stem}-collision-{collision}.fcproj"));
+        path = dir.join(format!("{base_stem}-collision-{collision}.suproj"));
         collision = collision.checked_add(1).ok_or_else(exhausted)?;
     }
     loop {
         match crate::atomic_write_new(&path, data) {
             Ok(()) => break,
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
-                path = dir.join(format!("{base_stem}-collision-{collision}.fcproj"));
+                path = dir.join(format!("{base_stem}-collision-{collision}.suproj"));
                 collision = collision.checked_add(1).ok_or_else(exhausted)?;
             }
             Err(e) => return Err(e),
@@ -221,15 +222,15 @@ mod tests {
 
     #[test]
     fn names_and_stems() {
-        assert_eq!(auto_save_name("My Film", 0, 0), "My Film-1970-01-01_00-00-00-0.fcproj");
+        assert_eq!(auto_save_name("My Film", 0, 0), "My Film-1970-01-01_00-00-00-0.suproj");
         assert_eq!(file_stem("a/b:c"), "a_b_c");
         assert_eq!(file_stem("  "), "Untitled");
-        assert_eq!(auto_save_dir(Path::new("/x/y/p.fcproj")), Path::new("/x/y/Auto-Save"));
+        assert_eq!(auto_save_dir(Path::new("/x/y/p.suproj")), Path::new("/x/y/Auto-Save"));
     }
 
     #[test]
     fn rotation_survives_the_clock_going_back_at_the_end_of_dst() {
-        let d = std::env::temp_dir().join(format!("filmcraft-rotate-dst-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("studioultra-rotate-dst-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         let t0 = 1_792_900_000;
         // 02:30 at +02:00, then 40 minutes later the clock reads 02:10 at +01:00.
@@ -242,7 +243,7 @@ mod tests {
 
     #[test]
     fn repeated_wall_clock_hour_does_not_overwrite_earlier_saves() {
-        let d = std::env::temp_dir().join(format!("filmcraft-rotate-dst2-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("studioultra-rotate-dst2-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         let t0 = 1_792_900_000;
         // The same wall-clock second, one hour apart (+02:00 then +01:00).
@@ -258,7 +259,7 @@ mod tests {
     #[test]
     fn same_second_preserves_both_saves() {
         let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let d = std::env::temp_dir().join(format!("filmcraft-same-second-{}-{nonce}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("studioultra-same-second-{}-{nonce}", std::process::id()));
         let timestamp = 1_790_000_000;
         let first = write_auto_save(&d, "Cut", timestamp, 0, b"first", 5).unwrap();
         let second = write_auto_save(&d, "Cut", timestamp, 0, b"second", 5).unwrap();
@@ -271,14 +272,14 @@ mod tests {
     #[test]
     fn rotation_uses_next_collision_after_base_is_removed() {
         let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let d = std::env::temp_dir().join(format!("filmcraft-rotate-collision-{}-{nonce}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("studioultra-rotate-collision-{}-{nonce}", std::process::id()));
         let unix = 1_790_000_000;
         let base = write_auto_save(&d, "Cut", unix, 0, b"base", 1).unwrap();
         let first_collision = write_auto_save(&d, "Cut", unix, 0, b"first collision", 1).unwrap();
         assert!(!base.exists());
         assert!(first_collision.exists());
         let second_collision = write_auto_save(&d, "Cut", unix, 0, b"second collision", 1).unwrap();
-        assert!(second_collision.ends_with(format!("Cut-{}-{unix}-collision-2.fcproj", timestamp(unix, 0))));
+        assert!(second_collision.ends_with(format!("Cut-{}-{unix}-collision-2.suproj", timestamp(unix, 0))));
         assert!(second_collision.exists());
         assert_eq!(fs::read(&second_collision).unwrap(), b"second collision");
         fs::remove_dir_all(&d).unwrap();
@@ -287,7 +288,7 @@ mod tests {
     #[test]
     fn a_save_after_rotation_freed_a_lower_collision_is_kept_as_the_newest() {
         let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let d = std::env::temp_dir().join(format!("filmcraft-rotate-freed-collision-{}-{nonce}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("studioultra-rotate-freed-collision-{}-{nonce}", std::process::id()));
         let unix = 1_790_000_000;
         for data in [&b"base"[..], b"first collision", b"second collision"] {
             write_auto_save(&d, "Cut", unix, 0, data, 1).unwrap();
@@ -295,7 +296,7 @@ mod tests {
         // Rotation has removed the base and collision 1; the next save must not reuse number 1,
         // which would sort before collision 2 and be deleted as the oldest.
         let fourth = write_auto_save(&d, "Cut", unix, 0, b"third collision", 1).unwrap();
-        assert!(fourth.ends_with(format!("Cut-{}-{unix}-collision-3.fcproj", timestamp(unix, 0))));
+        assert!(fourth.ends_with(format!("Cut-{}-{unix}-collision-3.suproj", timestamp(unix, 0))));
         assert_eq!(fs::read(&fourth).unwrap(), b"third collision");
         assert_eq!(list_auto_saves(&d, "Cut"), vec![fourth]);
         fs::remove_dir_all(&d).unwrap();
@@ -303,10 +304,10 @@ mod tests {
 
     #[test]
     fn noncanonical_collision_suffix_is_not_rotated() {
-        let d = std::env::temp_dir().join(format!("filmcraft-rotate-invalid-collision-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("studioultra-rotate-invalid-collision-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
-        let invalid = d.join("Cut-2026-09-18_22-13-20-1790000000-collision-01.fcproj");
+        let invalid = d.join("Cut-2026-09-18_22-13-20-1790000000-collision-01.suproj");
         fs::write(&invalid, b"keep").unwrap();
         assert!(list_auto_saves(&d, "Cut").is_empty());
         rotate(&d, "Cut", 1).unwrap();
@@ -316,18 +317,18 @@ mod tests {
 
     #[test]
     fn rotation_keeps_newest_and_ignores_other_files() {
-        let d = std::env::temp_dir().join(format!("filmcraft-rotate-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("studioultra-rotate-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         for i in 0..7 {
             write_auto_save(&d, "Cut", 1_790_000_000 + i * 60, 0, b"{}", 5).unwrap();
         }
         // Another project whose name starts with the same prefix, and an unrelated file.
-        fs::write(d.join("Cut-Two-2026-01-01_00-00-00.fcproj"), b"{}").unwrap();
+        fs::write(d.join("Cut-Two-2026-01-01_00-00-00.suproj"), b"{}").unwrap();
         fs::write(d.join("notes.txt"), b"keep").unwrap();
         let left = list_auto_saves(&d, "Cut");
         assert_eq!(left.len(), 5);
-        assert!(left[0].to_string_lossy().ends_with(&format!("Cut-{}-1790000120.fcproj", timestamp(1_790_000_120, 0))));
-        assert!(left[4].to_string_lossy().ends_with(&format!("Cut-{}-1790000360.fcproj", timestamp(1_790_000_360, 0))));
+        assert!(left[0].to_string_lossy().ends_with(&format!("Cut-{}-1790000120.suproj", timestamp(1_790_000_120, 0))));
+        assert!(left[4].to_string_lossy().ends_with(&format!("Cut-{}-1790000360.suproj", timestamp(1_790_000_360, 0))));
         assert_eq!(list_auto_saves(&d, "Cut-Two").len(), 1);
         assert!(d.join("notes.txt").exists());
         rotate(&d, "Cut", 2).unwrap();

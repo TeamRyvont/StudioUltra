@@ -1,12 +1,12 @@
 //! Headless UI tests of trimming in the Timeline (#259): a press acts on what was under the
 //! pointer when the button went down, the side of a cut picks the clip, and the cursor,
-//! `ui.timeline.hit` and the press agree. The real `FilmcraftApp` under `egui_kittest` with the
+//! `ui.timeline.hit` and the press agree. The real `StudioUltraApp` under `egui_kittest` with the
 //! demo project, the pointer moving a few pixels per frame as a mouse does.
 
 use crate::support::{Drive, Launch, driver, pointer_drag};
 use egui::{CursorIcon, Pos2, pos2};
-use filmcraft_project::ClipId;
-use filmcraft_ui_egui::FilmcraftApp;
+use studioultra_project::ClipId;
+use studioultra_ui_egui::StudioUltraApp;
 use serde_json::{Value, json};
 
 /// Two clips of the demo project that share a cut on V1.
@@ -16,7 +16,7 @@ const DUNES: &str = "Desert_Dunes.mp4";
 driver!(Driver);
 
 impl Driver {
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &StudioUltraApp {
         self.harness.state()
     }
 
@@ -302,7 +302,7 @@ fn add_caption(d: &mut Driver, start: i64, seconds: f64) -> u64 {
 /// Desert_Dunes, its In point (the cut with City_Night_Drive) and one second, in ticks.
 fn dunes_cut(d: &Driver) -> (u64, i64, i64) {
     let dunes = d.v1_clip(DUNES);
-    let sec = filmcraft_time::Tick::from_seconds_f64(1.0).0;
+    let sec = studioultra_time::Tick::from_seconds_f64(1.0).0;
     let cut = d.span(dunes).0;
     assert!(cut >= 2 * sec, "the demo's cut is at least 2 s in");
     (dunes, cut, sec)
@@ -366,8 +366,8 @@ fn an_edge_dragged_past_the_media_stops_at_its_end() {
     let last = d.app().session.active_sequence().expect("sequence").video_tracks[0].items.last().expect("a clip on V1").id.0;
     let (_, x1, y) = d.edges(last);
     let (_, e0) = d.span(last);
-    let far = filmcraft_time::Tick(3600 * filmcraft_time::TICKS_PER_SECOND);
-    let limit = filmcraft_engine::commands::trim_delta(&d.app().session, ClipId(last), filmcraft_edit::Edge::Out, filmcraft_edit::TrimMode::Regular, far)
+    let far = studioultra_time::Tick(3600 * studioultra_time::TICKS_PER_SECOND);
+    let limit = studioultra_engine::commands::trim_delta(&d.app().session, ClipId(last), studioultra_edit::Edge::Out, studioultra_edit::TrimMode::Regular, far)
         .expect("limit");
     let (from, to) = (pos2(x1 - 3.0, y), pos2(x1 + 300.0, y));
     let push = |d: &mut Driver, e: egui::Event| d.harness.input_mut().events.push(e);
@@ -395,9 +395,9 @@ fn a_cut_rolled_past_its_limit_stops_there() {
     d.ok("ui.menu.invoke", json!({"id": "tool.rolling"}));
     let (cut, x1, y) = d.edges(dunes);
     let (_, e0) = d.span(city);
-    let far = filmcraft_time::Tick(3600 * filmcraft_time::TICKS_PER_SECOND);
-    let limit = filmcraft_engine::commands::roll_delta(&d.app().session, ClipId(city), ClipId(dunes), far).expect("limit");
-    assert!(filmcraft_time::Tick::ZERO < limit && limit < far, "the roll has a limit: {limit:?}");
+    let far = studioultra_time::Tick(3600 * studioultra_time::TICKS_PER_SECOND);
+    let limit = studioultra_engine::commands::roll_delta(&d.app().session, ClipId(city), ClipId(dunes), far).expect("limit");
+    assert!(studioultra_time::Tick::ZERO < limit && limit < far, "the roll has a limit: {limit:?}");
     let (from, to) = (pos2(cut + 3.0, y), pos2(x1 + 100.0, y));
     let push = |d: &mut Driver, e: egui::Event| d.harness.input_mut().events.push(e);
     push(&mut d, egui::Event::PointerMoved(from));

@@ -22,15 +22,15 @@ use std::time::Duration;
 use craft::ui::runtime::egui::injected::Released;
 use craft::ui::runtime::windows::WindowHost;
 use egui::ViewportId;
-use filmcraft_engine::export::Report;
-use filmcraft_engine::export_tools::QueueStatus;
-use filmcraft_engine::previews::{BarSpan, BarState};
-use filmcraft_engine::{Job, JobKind};
-use filmcraft_project::TrackId;
-use filmcraft_time::Tick;
+use studioultra_engine::export::Report;
+use studioultra_engine::export_tools::QueueStatus;
+use studioultra_engine::previews::{BarSpan, BarState};
+use studioultra_engine::{Job, JobKind};
+use studioultra_project::TrackId;
+use studioultra_time::Tick;
 use serde_json::Value;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::panels::tts::Pending;
 use crate::widgets::color_picker::ColorPanelSource;
 
@@ -115,7 +115,7 @@ pub struct CaptureHolds {
     pub tts_synth_job: Option<u64>,
 }
 
-impl FilmcraftApp {
+impl StudioUltraApp {
     /// Whether the program monitor shows playback.
     pub(crate) fn program_playing(&self) -> bool {
         self.playback.playing || self.holds.playback.is_some()
@@ -133,7 +133,7 @@ impl FilmcraftApp {
 }
 
 /// Applies the capture keys in a `ui.set` request.
-pub fn set(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
+pub fn set(app: &mut StudioUltraApp, p: &Value) -> Result<(), String> {
     if let Some(v) = p.get("meters") {
         set_meters(app, v)?;
     }
@@ -213,7 +213,7 @@ fn number(v: &Value, key: &str, context: &str) -> Result<f64, String> {
 }
 
 /// Holds strip meters and loudness from a `meters` request.
-pub fn set_meters(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+pub fn set_meters(app: &mut StudioUltraApp, v: &Value) -> Result<(), String> {
     if v.is_null() {
         release_meters(app);
         return Ok(());
@@ -226,7 +226,7 @@ pub fn set_meters(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
         let strips = strips.as_object().ok_or("`meters.hold` must be an object")?;
         let seq = app.session.active_sequence().ok_or("`meters`: no active sequence")?;
         for (name, channels) in strips {
-            let id = filmcraft_engine::mixer::strip_ref(seq, &Value::String(name.clone())).ok_or_else(|| format!("`meters.hold`: no strip `{name}`"))?;
+            let id = studioultra_engine::mixer::strip_ref(seq, &Value::String(name.clone())).ok_or_else(|| format!("`meters.hold`: no strip `{name}`"))?;
             let channels = channels.as_array().ok_or_else(|| format!("`meters.hold.{name}` must be a list of pairs"))?;
             let mut levels = Vec::with_capacity(channels.len());
             for channel in channels {
@@ -254,7 +254,7 @@ pub fn set_meters(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
 
 /// Ends a meter hold. The levels it pinned are dropped, so the meters start again from what plays,
 /// not from the held levels.
-fn release_meters(app: &mut FilmcraftApp) {
+fn release_meters(app: &mut StudioUltraApp) {
     if let Some(hold) = app.holds.meters.take() {
         for strip in hold.levels.keys() {
             app.meters.remove(strip);
@@ -262,7 +262,7 @@ fn release_meters(app: &mut FilmcraftApp) {
     }
 }
 
-fn set_playback(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+fn set_playback(app: &mut StudioUltraApp, v: &Value) -> Result<(), String> {
     if v.is_null() {
         app.holds.playback = None;
         return Ok(());
@@ -286,7 +286,7 @@ fn set_playback(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
 }
 
 /// Holds a voice-over phase from a `voiceover` request.
-pub fn set_voiceover(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+pub fn set_voiceover(app: &mut StudioUltraApp, v: &Value) -> Result<(), String> {
     if v.is_null() {
         app.holds.voiceover = None;
         return Ok(());
@@ -300,12 +300,12 @@ pub fn set_voiceover(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
     };
     let name = hold.get("track").and_then(Value::as_str).ok_or("`voiceover.hold.track` must be a strip")?;
     let seq = app.session.active_sequence().ok_or("`voiceover`: no active sequence")?;
-    let track = filmcraft_engine::mixer::strip_ref(seq, &Value::String(name.to_owned())).ok_or_else(|| format!("`voiceover.hold.track`: no strip `{name}`"))?;
+    let track = studioultra_engine::mixer::strip_ref(seq, &Value::String(name.to_owned())).ok_or_else(|| format!("`voiceover.hold.track`: no strip `{name}`"))?;
     app.holds.voiceover = Some(VoiceOverHold { phase, track });
     Ok(())
 }
 
-fn set_render_bar(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+fn set_render_bar(app: &mut StudioUltraApp, v: &Value) -> Result<(), String> {
     if v.is_null() {
         app.holds.render_bar = None;
         return Ok(());
@@ -339,7 +339,7 @@ pub fn held_job(id: u64, label: &str, kind: JobKind, total: u64, done: u64) -> J
 }
 
 /// Holds the text-to-speech download or synthesis job.
-pub fn set_tts_hold(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+pub fn set_tts_hold(app: &mut StudioUltraApp, v: &Value) -> Result<(), String> {
     let (download, synth) = if v.is_null() {
         (None, false)
     } else {
@@ -385,9 +385,9 @@ pub fn set_tts_hold(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
     Ok(())
 }
 
-fn push_log(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+fn push_log(app: &mut StudioUltraApp, v: &Value) -> Result<(), String> {
     let level =
-        v.get("level").and_then(Value::as_str).and_then(filmcraft_engine::panels::Level::from_name).ok_or("`log.level` must be info, warning or error")?;
+        v.get("level").and_then(Value::as_str).and_then(studioultra_engine::panels::Level::from_name).ok_or("`log.level` must be info, warning or error")?;
     let source = v.get("source").and_then(Value::as_str).ok_or("`log.source` is missing")?;
     let message = v.get("message").and_then(Value::as_str).ok_or("`log.message` is missing")?;
     let count = match v.get("count") {
@@ -400,7 +400,7 @@ fn push_log(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
     Ok(())
 }
 
-fn set_audio(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+fn set_audio(app: &mut StudioUltraApp, v: &Value) -> Result<(), String> {
     if !v.is_null() && !v.is_object() {
         return Err("`audio` must be an object with `simulate` or null".into());
     }
@@ -451,7 +451,7 @@ impl craft::color_ui::PanelSession for StandIn {
     }
 }
 
-fn set_color_panel(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+fn set_color_panel(app: &mut StudioUltraApp, v: &Value) -> Result<(), String> {
     app.color_panel = match v {
         Value::Null => return Ok(()),
         Value::String(s) if s == "offered" => {
@@ -466,15 +466,15 @@ fn set_color_panel(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
 
 const SEED_PREFIX: &str = "hook-seed-";
 
-fn set_recovery_candidates(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+fn set_recovery_candidates(app: &mut StudioUltraApp, v: &Value) -> Result<(), String> {
     let persistence = app.session.persistence.as_mut().ok_or("`recoveryCandidates`: this session keeps no recovery journal")?;
     let list = if v.is_null() { &[][..] } else { v.as_array().ok_or("`recoveryCandidates` must be an array or null")?.as_slice() };
     let root = persistence.session_dir.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
     let mut seeded = Vec::with_capacity(list.len());
     for (i, item) in list.iter().enumerate() {
-        let meta: filmcraft_engine::autosave::JournalMeta = serde_json::from_value(item.clone()).map_err(|e| format!("`recoveryCandidates[{i}]`: {e}"))?;
+        let meta: studioultra_engine::autosave::JournalMeta = serde_json::from_value(item.clone()).map_err(|e| format!("`recoveryCandidates[{i}]`: {e}"))?;
         let id = format!("{SEED_PREFIX}{i}");
-        seeded.push(filmcraft_engine::autosave::RecoveryCandidate { dir: root.join(&id), id, meta });
+        seeded.push(studioultra_engine::autosave::RecoveryCandidate { dir: root.join(&id), id, meta });
     }
     persistence.candidates.retain(|c| !c.id.starts_with(SEED_PREFIX));
     persistence.candidates.extend(seeded);
@@ -482,7 +482,7 @@ fn set_recovery_candidates(app: &mut FilmcraftApp, v: &Value) -> Result<(), Stri
 }
 
 /// Holds a stand-in job for `ui.debug.job`.
-pub fn debug_job(app: &mut FilmcraftApp, p: &Value) -> Result<Value, String> {
+pub fn debug_job(app: &mut StudioUltraApp, p: &Value) -> Result<Value, String> {
     let id = p.get("id").and_then(Value::as_u64).ok_or("`id` must be a non-negative integer")?;
     // Only a job this request holds is replaced or cleared: a live one's tracking and queue item stay.
     if !app.holds.debug_jobs.contains(&id) && app.session.jobs.iter().any(|job| job.id == id) {
@@ -556,7 +556,7 @@ pub fn debug_job(app: &mut FilmcraftApp, p: &Value) -> Result<Value, String> {
 }
 
 /// Returns the queue items stand-in job `id` encodes to Ready.
-fn detach_queue_items(app: &mut FilmcraftApp, id: u64) {
+fn detach_queue_items(app: &mut StudioUltraApp, id: u64) {
     for item in &mut app.session.export_queue.items {
         if item.job == Some(id) {
             item.status = QueueStatus::Ready;
@@ -566,7 +566,7 @@ fn detach_queue_items(app: &mut FilmcraftApp, id: u64) {
 }
 
 /// Schedules the injected fault for the next UI pass.
-pub(crate) fn inject_panic(app: &mut FilmcraftApp) {
+pub(crate) fn inject_panic(app: &mut StudioUltraApp) {
     // app/frame.rs consumes this flag and calls crate::injected_fault inside the UI pass.
     app.panic_next_frame = true;
 }
@@ -646,7 +646,7 @@ mod tests {
     /// the hold leaves that job alone.
     #[test]
     fn a_tts_hold_never_shares_an_id_with_a_real_job() {
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default());
+        let mut app = StudioUltraApp::new(studioultra_engine::Session::default(), &egui::Context::default());
         set(&mut app, &json!({"ttsHold": {"synthesizing": true}})).unwrap();
         let real = app.session.next_job_id();
         app.session.jobs.push(Job::new(real, "Export".into(), JobKind::Other));
@@ -662,14 +662,14 @@ mod tests {
     /// A simulated note an output cannot hold is refused, not answered as a success that shows nothing.
     #[test]
     fn an_audio_note_the_output_cannot_hold_is_refused() {
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default());
+        let mut app = StudioUltraApp::new(studioultra_engine::Session::default(), &egui::Context::default());
         app.audio = Some(Box::new(Silent));
         let error = set(&mut app, &json!({"audio": {"simulate": "noDevice"}})).expect_err("no stand-in is held");
         assert!(error.contains("audio"), "{error}");
         set(&mut app, &json!({"audio": null})).unwrap();
     }
 
-    fn held(app: &FilmcraftApp, key: &str) -> bool {
+    fn held(app: &StudioUltraApp, key: &str) -> bool {
         match key {
             "meters" => app.holds.meters.is_some(),
             "playback" => app.holds.playback.is_some(),
@@ -692,16 +692,16 @@ mod tests {
     #[test]
     fn every_documented_hold_key_takes_its_request_shape_and_null_clears_it() {
         let dir = tempfile::tempdir().unwrap();
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = studioultra_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         session.persistence = Some(
-            filmcraft_engine::autosave::Persistence::start(
-                &filmcraft_engine::autosave::AutosaveConfig::new(dir.path()),
-                filmcraft_engine::autosave::AutoSavePrefs::default(),
+            studioultra_engine::autosave::Persistence::start(
+                &studioultra_engine::autosave::AutosaveConfig::new(dir.path()),
+                studioultra_engine::autosave::AutoSavePrefs::default(),
             )
             .unwrap(),
         );
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = StudioUltraApp::new(session, &egui::Context::default());
         app.audio = Some(Box::new(Audio::default()));
         let cases = [
             ("meters", json!({"hold": {"A1": [[-20, -10]]}})),

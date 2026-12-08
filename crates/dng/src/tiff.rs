@@ -67,7 +67,7 @@ impl<'a> Tiff<'a> {
 mod tests {
     use super::*;
     #[test]
-    fn malformed_header_preserves_filmcraft_error() {
+    fn malformed_header_preserves_studioultra_error() {
         assert!(matches!(Tiff::new(b"bad"), Err(Error::NotDng)));
     }
 }

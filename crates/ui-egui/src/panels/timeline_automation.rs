@@ -13,13 +13,13 @@ use craft::timeline::ValueKey;
 use craft::ui::contract::{Props as _, Show as _};
 use craft::ui::menu::MenuItem;
 use egui::{Rect, Ui};
-use filmcraft_project::mixer::{FADER_MIN_DB, LANE_MUTE, LANE_PAN, LANE_VOLUME, lane_info, parse_fx_lane, send_lane};
-use filmcraft_project::{ParamKind, Track, TrackId};
-use filmcraft_time::Tick;
+use studioultra_project::mixer::{FADER_MIN_DB, LANE_MUTE, LANE_PAN, LANE_VOLUME, lane_info, parse_fx_lane, send_lane};
+use studioultra_project::{ParamKind, Track, TrackId};
+use studioultra_time::Tick;
 
 use super::mixer::{FADER_RANGE, FADER_SCALE};
 use super::timeline::lines::{LineData, sampled};
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::i18n::{I18N, lang};
 
 /// The lanes an audio track can show: (key, label).
@@ -36,7 +36,7 @@ pub fn lane_options(tr: &Track) -> Vec<(String, String)> {
     for (slot, e) in tr.effects.iter().enumerate() {
         let Some(def) = e.def() else { continue };
         for p in def.params.iter().filter(|p| matches!(p.kind, ParamKind::Float { .. }) && p.animatable) {
-            v.push((filmcraft_project::mixer::fx_lane(slot, p.id), format!("{}: {}", I18N.t(lang(), def.name), I18N.t(lang(), p.label))));
+            v.push((studioultra_project::mixer::fx_lane(slot, p.id), format!("{}: {}", I18N.t(lang(), def.name), I18N.t(lang(), p.label))));
         }
     }
     v
@@ -118,7 +118,7 @@ pub(super) fn track_line(tr: &Track, lane: &str, label: &str, end: Tick) -> Opti
 /// The rows of the `keyframes` track action's menu of `track`: Clip Keyframes, then one row per lane of the track.
 /// `menus::show` calls it inside the menu it opens for a `MenuTarget::Keyframes` request, which `anchor` (the header
 /// button's rect) hangs from; a pick closes that menu.
-pub(crate) fn header_menu(app: &mut FilmcraftApp, ui: &mut Ui, track: TrackId, _anchor: Rect) {
+pub(crate) fn header_menu(app: &mut StudioUltraApp, ui: &mut Ui, track: TrackId, _anchor: Rect) {
     let Some((label, lanes)) = app.session.active_sequence().and_then(|seq| {
         let tr = seq.audio_tracks.iter().find(|t| t.id == track)?;
         Some((super::timeline::model::track_label(seq, track)?, lane_options(tr)))

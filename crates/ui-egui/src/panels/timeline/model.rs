@@ -6,12 +6,12 @@ use std::collections::HashMap;
 use craft::timeline as ct;
 use craft::timeline::ui::{TransitionEnds, TransitionInfo, TransitionKind};
 use craft::timeline::{ClipEdit, ClipInfo, TimeFormat, TimeRange, TimeView, TrackInfo, TrackKind as CKind};
-use filmcraft_project::{ClipId, Sequence, Track, TrackId, TrackItem, Transition};
-use filmcraft_time::{TICKS_PER_SECOND, Tick};
+use studioultra_project::{ClipId, Sequence, Track, TrackId, TrackItem, Transition};
+use studioultra_time::{TICKS_PER_SECOND, Tick};
 
 use super::lines::{LineData, clip_line, track_line};
 use super::preview::shift_track;
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::panels::labels;
 use crate::panels::voiceover::{self, TrackActionData};
 
@@ -64,7 +64,7 @@ fn byte(v: f32) -> u8 {
 
 impl Storage {
     /// Gathers the per-pass data of `seq` from `app`.
-    pub(super) fn new(app: &FilmcraftApp, seq: &Sequence) -> Self {
+    pub(super) fn new(app: &StudioUltraApp, seq: &Sequence) -> Self {
         let state = &app.session.state;
         let selection = state.selection.iter().chain(&state.caption_selection).map(|c| ct::ClipId(c.0)).collect();
         let prefs = &app.session.prefs.labels;
@@ -141,7 +141,7 @@ impl Storage {
 /// The text of the clips whose label is not their name: a multi-camera clip leads with its angle (`[MC2]`) and names
 /// that angle's camera, and a hidden name keeps the angle and the speed of a retimed clip, which nothing else on the
 /// clip shows.
-fn clip_names(app: &FilmcraftApp, seq: &Sequence) -> HashMap<u64, String> {
+fn clip_names(app: &StudioUltraApp, seq: &Sequence) -> HashMap<u64, String> {
     let view = &app.ui.timeline;
     let mut out = HashMap::new();
     for tr in seq.video_tracks.iter().chain(&seq.audio_tracks) {
@@ -166,7 +166,7 @@ fn clip_names(app: &FilmcraftApp, seq: &Sequence) -> HashMap<u64, String> {
 
 /// The active sequence as the Timeline panel's model.
 pub(super) struct SequenceModel<'a> {
-    app: &'a FilmcraftApp,
+    app: &'a StudioUltraApp,
     seq: &'a Sequence,
     storage: &'a Storage,
     view: TimeView,
@@ -178,7 +178,7 @@ pub(super) struct SequenceModel<'a> {
 impl<'a> SequenceModel<'a> {
     /// The model of `seq` over `storage`, with its own copies of the view and the pane scrolls:
     /// the host writes them back after the panel ran ([`SequenceModel::finish`]).
-    pub(super) fn new(app: &'a FilmcraftApp, seq: &'a Sequence, storage: &'a Storage) -> Self {
+    pub(super) fn new(app: &'a StudioUltraApp, seq: &'a Sequence, storage: &'a Storage) -> Self {
         let tv = &app.ui.timeline;
         let actions = storage
             .rows
@@ -243,19 +243,19 @@ impl<'a> SequenceModel<'a> {
         let end_of = |id: Option<ClipId>| id.and_then(|c| tr.item(c));
         let cut = end_of(trn.from).map(|c| c.end()).or_else(|| end_of(trn.to).map(|c| c.start)).unwrap_or(span.start);
         let frame = self.seq.settings.frame_rate.frame_duration();
-        let drag = |edge| filmcraft_edit::transitions::drag_span(tr, trn, Some(edge), if matches!(edge, filmcraft_edit::Edge::In) { -FAR } else { FAR }, frame);
-        let reach = match (drag(filmcraft_edit::Edge::In), drag(filmcraft_edit::Edge::Out)) {
+        let drag = |edge| studioultra_edit::transitions::drag_span(tr, trn, Some(edge), if matches!(edge, studioultra_edit::Edge::In) { -FAR } else { FAR }, frame);
+        let reach = match (drag(studioultra_edit::Edge::In), drag(studioultra_edit::Edge::Out)) {
             (Some((lo, _)), Some((hi, d))) => TimeRange::from_bounds(lo, hi + d),
             _ => span,
         };
         let roll = match (trn.from, trn.to) {
             (Some(a), Some(b)) => {
-                let probe = |d: Tick| filmcraft_engine::commands::roll_delta(&self.app.session, a, b, d).unwrap_or(Tick::ZERO);
+                let probe = |d: Tick| studioultra_engine::commands::roll_delta(&self.app.session, a, b, d).unwrap_or(Tick::ZERO);
                 TimeRange::from_bounds(cut + probe(-FAR), cut + probe(FAR))
             }
             _ => reach,
         };
-        let kind = if tr.kind == filmcraft_project::TrackKind::Video { TransitionKind::Video } else { TransitionKind::Audio };
+        let kind = if tr.kind == studioultra_project::TrackKind::Video { TransitionKind::Video } else { TransitionKind::Audio };
         let ends = match (trn.from, trn.to) {
             (None, Some(_)) => TransitionEnds::NoOutgoing,
             (Some(_), None) => TransitionEnds::NoIncoming,
@@ -432,7 +432,7 @@ impl ct::TimelineModel for SequenceModel<'_> {
     }
 
     fn master_volume(&self) -> Option<ct::MasterVolume> {
-        use filmcraft_project::mixer::{FADER_MAX_DB, FADER_MIN_DB, LANE_VOLUME, MASTER_STRIP};
+        use studioultra_project::mixer::{FADER_MAX_DB, FADER_MIN_DB, LANE_VOLUME, MASTER_STRIP};
         let now = self.app.session.playhead();
         let db = self
             .app
@@ -446,7 +446,7 @@ impl ct::TimelineModel for SequenceModel<'_> {
     }
 
     fn edit_point_selection(&self) -> Vec<ct::EditPointInfo> {
-        use filmcraft_engine::trim::TrimKind as Engine;
+        use studioultra_engine::trim::TrimKind as Engine;
         self.app
             .session
             .state
@@ -508,7 +508,7 @@ impl ct::TimelineModel for SequenceModel<'_> {
             return Vec::new();
         }
         let Some(tr) = self.seq.track(TrackId(track.0)) else { return Vec::new() };
-        filmcraft_edit::through::track_through_edits(tr)
+        studioultra_edit::through::track_through_edits(tr)
             .into_iter()
             .filter(|te| te.time >= visible.start && te.time <= visible.end())
             .map(|te| ct::ClipId(te.right.0))
@@ -521,12 +521,12 @@ impl ct::TimelineModel for SequenceModel<'_> {
         match edit {
             ClipEdit::Move { clips, track_delta, .. } => {
                 let ids: Vec<ClipId> = clips.iter().map(|c| ClipId(c.0)).collect();
-                let all = filmcraft_engine::commands::with_links(&self.app.session, &ids);
+                let all = studioultra_engine::commands::with_links(&self.app.session, &ids);
                 let dest_locked = |c: &ClipId| self.seq.find_item(*c).and_then(|(t, _)| shift_track(self.seq, t, *track_delta)).is_some_and(locked);
                 !all.iter().any(|c| home_locked(*c)) && !ids.iter().any(dest_locked)
             }
             ClipEdit::Trim { clip, linked, .. } => {
-                let ids = if *linked { filmcraft_engine::commands::with_links(&self.app.session, &[ClipId(clip.0)]) } else { vec![ClipId(clip.0)] };
+                let ids = if *linked { studioultra_engine::commands::with_links(&self.app.session, &[ClipId(clip.0)]) } else { vec![ClipId(clip.0)] };
                 !ids.iter().any(|c| home_locked(*c))
             }
             _ => true,

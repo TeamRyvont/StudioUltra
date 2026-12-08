@@ -25,27 +25,27 @@ macOS.
 ## 2. Build and run
 
 ```sh
-cargo run --release -p filmcraft                      # desktop app with the demo project
-cargo run --release -p filmcraft -- --empty           # start without the demo project
-cargo run --release -p filmcraft -- --control 9886    # plus the JSON-lines control server
-cargo run --release -p filmcraft -- a.mp4 b.wav       # import media (or open a .fcproj)
-cargo run --release -p filmcraft-cli -- commands      # list engine commands
-cargo run --release -p filmcraft-cli -- render --demo --seconds 3 --out frame.png
-cargo run --release -p filmcraft-cli -- mcp --demo    # headless MCP server on stdio
+cargo run --release -p studioultra                      # desktop app with the demo project
+cargo run --release -p studioultra -- --empty           # start without the demo project
+cargo run --release -p studioultra -- --control 9886    # plus the JSON-lines control server
+cargo run --release -p studioultra -- a.mp4 b.wav       # import media (or open a .fcproj)
+cargo run --release -p studioultra-cli -- commands      # list engine commands
+cargo run --release -p studioultra-cli -- render --demo --seconds 3 --out frame.png
+cargo run --release -p studioultra-cli -- mcp --demo    # headless MCP server on stdio
 cargo xtask web --serve 8765                          # the web app on http://127.0.0.1:8765/ (docs/web.md)
 ```
 
 | Variable | Effect |
 |---|---|
-| `FILMCRAFT_CONTROL_PORT` | Same as `--control <port>` |
-| `FILMCRAFT_CONTROL_TOKEN` | Required for `--control`: 64 random hex characters, inherited by authorized clients; [setup](control-protocol.md) |
-| `FILMCRAFT_CPU_COMPOSITE=1` | Disables the GPU compositor |
-| `FILMCRAFT_DEV_DESKTOP_ENTRY=1` | Linux, opt-in: a run from a source tree installs a user-level desktop entry (and the icons from `assets/app-icon`) so the taskbar shows the FilmCraft icon. Nothing is written without it; packaged runs never write one |
-| `FILMCRAFT_DATA_DIR` | Same as `--data-dir <dir>`: auto-save, crash recovery, settings and logs |
+| `STUDIOULTRA_CONTROL_PORT` | Same as `--control <port>` |
+| `STUDIOULTRA_CONTROL_TOKEN` | Required for `--control`: 64 random hex characters, inherited by authorized clients; [setup](control-protocol.md) |
+| `STUDIOULTRA_CPU_COMPOSITE=1` | Disables the GPU compositor |
+| `STUDIOULTRA_DEV_DESKTOP_ENTRY=1` | Linux, opt-in: a run from a source tree installs a user-level desktop entry (and the icons from `assets/app-icon`) so the taskbar shows the Studio Ultra icon. Nothing is written without it; packaged runs never write one |
+| `STUDIOULTRA_DATA_DIR` | Same as `--data-dir <dir>`: auto-save, crash recovery, settings and logs |
 | `RUST_LOG` | Log levels for standard error and the log file (see [Logs](#logs)) |
 
-`filmcraft --help` lists the app's options. An option it does not know, or a control port that is
-not a number (from `--control` or from `FILMCRAFT_CONTROL_PORT`), is an error on stderr with exit
+`studioultra --help` lists the app's options. An option it does not know, or a control port that is
+not a number (from `--control` or from `STUDIOULTRA_CONTROL_PORT`), is an error on stderr with exit
 code 2 instead of a window.
 
 Dev builds compile dependencies at `opt-level = 2` and workspace crates at `opt-level = 1`. For
@@ -53,21 +53,21 @@ playback and codec speed, use `--release`.
 
 ### Logs
 
-The desktop app writes its `log` records to standard error and to `Logs/filmcraft.log` in the data
-directory (`~/.local/share/filmcraft/Logs/` or `$XDG_DATA_HOME/filmcraft/Logs/` on Linux,
-`~/Library/Application Support/FilmCraft/Logs/` on macOS, `%APPDATA%\FilmCraft\Logs\` on Windows,
-or under `--data-dir` / `FILMCRAFT_DATA_DIR`), next to the crash logs; Help ▸ Reveal Log Files opens
+The desktop app writes its `log` records to standard error and to `Logs/studioultra.log` in the data
+directory (`~/.local/share/studioultra/Logs/` or `$XDG_DATA_HOME/studioultra/Logs/` on Linux,
+`~/Library/Application Support/Studio Ultra/Logs/` on macOS, `%APPDATA%\Studio Ultra\Logs\` on Windows,
+or under `--data-dir` / `STUDIOULTRA_DATA_DIR`), next to the crash logs; Help ▸ Reveal Log Files opens
 the folder. A start from a desktop menu or the Dock has no terminal, so this file is what to attach
 to a bug report: GPU compositor fallbacks, audio output problems, panicked frame jobs and container
-warnings all land there. Each launch moves the previous log to `filmcraft.1.log` (and that one to
-`filmcraft.2.log`), so the log of a run that crashed survives the next start. The file stops growing
+warnings all land there. Each launch moves the previous log to `studioultra.1.log` (and that one to
+`studioultra.2.log`), so the log of a run that crashed survives the next start. The file stops growing
 at 16 MiB. `--help`, `--version` and command-line errors write no file.
 
-By default FilmCraft's own crates log at `info` and everything else at `warn`. `RUST_LOG` replaces
+By default Studio Ultra's own crates log at `info` and everything else at `warn`. `RUST_LOG` replaces
 that with env_logger-style directives, for example `RUST_LOG=debug`,
-`RUST_LOG=warn,filmcraft_codecs=trace` or `RUST_LOG=info,wgpu_core=warn`; a directive ending in `*`
-covers every target starting with it (`filmcraft*=debug`). The logger is
-`apps/filmcraft/src/logging.rs`; the realtime audio callbacks do not log. The web app logs to the
+`RUST_LOG=warn,studioultra_codecs=trace` or `RUST_LOG=info,wgpu_core=warn`; a directive ending in `*`
+covers every target starting with it (`studioultra*=debug`). The logger is
+`apps/studioultra/src/logging.rs`; the realtime audio callbacks do not log. The web app logs to the
 browser console instead.
 
 ### Building with craft-fonts
@@ -78,16 +78,16 @@ dependency:
 
 ```sh
 git clone https://github.com/storytold/craft-fonts ../craft-fonts
-CRAFT_FONTS_DIR="$PWD/../craft-fonts" cargo run --release -p filmcraft
+CRAFT_FONTS_DIR="$PWD/../craft-fonts" cargo run --release -p studioultra
 ```
 
 Use an absolute path: `build.rs` runs in `crates/text`, so a relative `CRAFT_FONTS_DIR` would
 resolve from there. `crates/text/build.rs` reads its `fonts/manifest.txt` and embeds the fonts as
-`filmcraft_text::fonts::CRAFT_FONTS` (native: all of them; the web build: BIZ UDPGothic
+`studioultra_text::fonts::CRAFT_FONTS` (native: all of them; the web build: BIZ UDPGothic
 Regular, Noto Sans Thai Regular and Noto Sans Devanagari Regular, to keep the wasm small). The Japanese ones become the last fallback of every UI font family
 (`crates/ui-egui/src/appearance.rs`, BIZ UDPGothic first) and fallback faces in the text engine (Gothic
 for sans text, Mincho for serif text). Without `CRAFT_FONTS_DIR`, `CRAFT_FONTS` is empty and
-FilmCraft uses its bundled and system fonts. A `CRAFT_FONTS_DIR` that is not a checkout is a build
+Studio Ultra uses its bundled and system fonts. A `CRAFT_FONTS_DIR` that is not a checkout is a build
 warning, or an error with `CRAFT_FONTS_REQUIRED=1` (release builds set both). With
 `CRAFT_FONTS_REQUIRED=1`, a build without `CRAFT_FONTS_DIR` is an error too. Tests on these fonts'
 glyphs skip when it is empty; when you touch fonts, run the gates both with and without it.
@@ -117,7 +117,7 @@ Run the checks that apply to the crates you changed. `cargo xtask ci` runs all o
 | Tests | `cargo nextest run --workspace` ([cargo-nextest](https://nexte.st), or `cargo test --workspace`), then `cargo test --workspace --doc` |
 | Layering | `cargo xtask layers` |
 | Assets | `cargo xtask assets` |
-| wasm | `cargo xtask wasm` (checks every L0–L4 crate, `filmcraft-ui-egui` and `filmcraft-web` for `wasm32-unknown-unknown`) |
+| wasm | `cargo xtask wasm` (checks every L0–L4 crate, `studioultra-ui-egui` and `studioultra-web` for `wasm32-unknown-unknown`) |
 | All of the above | `cargo xtask ci` |
 
 Run them with `CRAFT_FONTS_DIR` set too when you change font code ([craft-fonts](#building-with-craft-fonts)).
@@ -147,8 +147,8 @@ comes with a regression test; parsers, decoders and commands get fuzz / hostile-
 ## 5. Parallel work (several agents or worktrees)
 
 ```sh
-git worktree add ../filmcraft-hevc -b hevc-work
-cd ../filmcraft-hevc
+git worktree add ../studioultra-hevc -b hevc-work
+cd ../studioultra-hevc
 export CARGO_TARGET_DIR=target/agent-hevc     # separate build dir, no lock fights
 ```
 
@@ -156,7 +156,7 @@ export CARGO_TARGET_DIR=target/agent-hevc     # separate build dir, no lock figh
 - The workspace includes `crates/*` and `apps/*` by glob, so one broken `Cargo.toml` breaks every
   build. Keep every manifest valid at all times, including half-finished crates.
 - Test fixtures always go to `<repo>/target/fixtures/`, whatever `CARGO_TARGET_DIR` says.
-- `.mcp.json` points at `target/release/filmcraft-cli`. With a custom target dir, use your own path.
+- `.mcp.json` points at `target/release/studioultra-cli`. With a custom target dir, use your own path.
 
 ## 6. How to add…
 
@@ -178,13 +178,13 @@ export CARGO_TARGET_DIR=target/agent-hevc     # separate build dir, no lock figh
    - Read time with `time_p` so `time`, `frame`, `seconds` and `timecode` all work.
    - Mutate only through `s.edit(…)` or `s.edit_sequence(…)`, so the change is undoable and
      validated.
-   - Put pure timeline logic in `filmcraft-edit` as a function on `&mut Sequence`, with unit or
+   - Put pure timeline logic in `studioultra-edit` as a function on `&mut Sequence`, with unit or
      property tests there.
 2. Add tests to `crates/engine/src/tests.rs`: execute, assert, undo, redo, and check the disabled
    case.
 3. Frontend-only actions (tools, zoom, panels) go in `UI_COMMANDS` in
    `crates/ui-egui/src/menus.rs` with a branch in `menus::invoke`.
-4. The command now appears in menus (from `menu`), shortcuts, `filmcraft-cli commands`,
+4. The command now appears in menus (from `menu`), shortcuts, `studioultra-cli commands`,
    `engine.commands` and MCP `command_list` without further work.
 
 **Move identity uniqueness.** A move plan lists each clip identity at most once. The core move operation rejects repeated ids before mutation or id allocation; placing one identity on multiple tracks makes selection and later identity-based editing ambiguous. Copies receive new ids and retain each entry's requested destination. Destination track creation and the edit commit together. In an idle session, a rejected duplicate move retains the project and its undo and redo history. Selection-derived edit plans keep each identity once in first-occurrence order before expanding linked partners; explicit move requests with repeated identities are still rejected.
@@ -230,7 +230,7 @@ stream is cut into blocks (there are tests for this).
 1. **Spec first.** Work only from the public specification (ITU-T, ISO/IEC, IETF RFCs, SMPTE,
    published container specs). Never copy GPL/LGPL code, and follow [standards/clean-room.md](https://github.com/storytold/craft-contrib/blob/main/standards/clean-room.md) on reading other
    implementations. Name the spec edition in the crate README.
-2. Create `crates/<name>` as an L0 crate that depends only on `filmcraft-bitstream` (plus
+2. Create `crates/<name>` as an L0 crate that depends only on `studioultra-bitstream` (plus
    `thiserror` and optional `rayon` behind a `threads` feature). Add `[lints] workspace = true`, add
    it to `[workspace.dependencies]`, and add it to `LAYERS` in `xtask/src/main.rs`. It must build
    for wasm32.
@@ -267,13 +267,13 @@ In short:
   traced or "inspired-by" copies.
 - Open licences only (MIT, Apache-2.0, BSD, ISC, zlib, OFL, CC0, CC BY, CC BY-SA, or your own
   work under MIT OR Apache-2.0). No NC or ND licences. If the licence is unclear, leave the asset out.
-- Screenshots show only FilmCraft (or other open projects) with media we generated or that is
+- Screenshots show only Studio Ultra (or other open projects) with media we generated or that is
   openly licensed.
 
 - **Fonts live in [storytold/craft-fonts](https://github.com/storytold/craft-fonts), not here.**
   Don't commit new font files to this repo (the Latin UI fonts already in `assets/fonts/` stay): add
   the font to craft-fonts (file, licence, manifest line, `ATTRIBUTION.md` row) and use it through
-  `filmcraft_text::fonts::CRAFT_FONTS`. See [Building with craft-fonts](#building-with-craft-fonts).
+  `studioultra_text::fonts::CRAFT_FONTS`. See [Building with craft-fonts](#building-with-craft-fonts).
 
 For each asset file `X`, commit a sidecar `X.attribution`. This is the real one for
 `assets/fonts/Inter-Regular.ttf`:

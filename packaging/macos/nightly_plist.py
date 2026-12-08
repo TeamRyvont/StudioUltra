@@ -17,7 +17,7 @@ from nightly_paths import OwnedBuildRoot
 
 MAX_TEMPLATE_BYTES = 256 * 1024
 
-IDENTIFIER = "ai.storyteller.filmcraft.nightly"
+IDENTIFIER = "com.ryvont.studioultra.nightly"
 ASSOCIATIONS = ("CFBundleDocumentTypes", "CFBundleURLTypes", "UTExportedTypeDeclarations", "UTImportedTypeDeclarations")
 VERSION = re.compile(r"([0-9]+\.[0-9]+\.[0-9]+)-nightly\.([0-9]{8})\.[0-9]+\.[0-9]+\.g([0-9a-f]{12})\Z")
 
@@ -33,15 +33,15 @@ def render(template: bytes, version: str, commit: str) -> bytes:
     for key in ASSOCIATIONS:
         data.pop(key, None)
     data.update(
-        CFBundleDisplayName="FilmCraft Nightly",
-        CFBundleName="FilmCraft Nightly",
+        CFBundleDisplayName="Studio Ultra Nightly",
+        CFBundleName="Studio Ultra Nightly",
         CFBundleIdentifier=IDENTIFIER,
-        CFBundleExecutable="FilmCraft",
-        CFBundleIconFile="filmcraft-nightly",
+        CFBundleExecutable="Studio Ultra",
+        CFBundleIconFile="studioultra-nightly",
         CFBundleShortVersionString=match[1],
         CFBundleVersion=match[1],
-        FilmCraftVersion=version,
-        FilmCraftBuildCommit=commit,
+        StudioUltraVersion=version,
+        StudioUltraBuildCommit=commit,
     )
     return plistlib.dumps(data, fmt=plistlib.FMT_XML, sort_keys=False)
 

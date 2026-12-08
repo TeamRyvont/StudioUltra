@@ -5,9 +5,9 @@ use craft::ui::display::{Divider, Elide, Text};
 use craft::ui::form::{Field, FieldGroup};
 use craft::ui::layout_components::Stack;
 use craft::ui::runtime::env::with_env;
-use filmcraft_time::{TimeDisplay, format_time};
+use studioultra_time::{TimeDisplay, format_time};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 fn line(ui: &mut egui::Ui, label: impl Into<craft::ui::runtime::env::Label>, value: String) {
     Field::new(label).value(value.clone()).show(ui, |ui, _| {
@@ -16,7 +16,7 @@ fn line(ui: &mut egui::Ui, label: impl Into<craft::ui::runtime::env::Label>, val
 }
 
 /// Shows the selected item's metadata, sequence and UI statistics.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     let item = super::metadata::target(app).and_then(|id| app.session.project.item(id)).cloned();
     let sequence = app.session.active_sequence();
     Stack::new().fill().pad(Pad::Regular).scroll(Scroll::vertical()).show(ui, |ui, _| {

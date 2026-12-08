@@ -9,11 +9,11 @@ use std::sync::{
 use crate::support::demo_session;
 use egui::{Modifiers, Pos2, pos2, vec2};
 use egui_kittest::Harness;
-use filmcraft_ui_egui::{FilmcraftApp, control::ControlRequest};
+use studioultra_ui_egui::{StudioUltraApp, control::ControlRequest};
 use serde_json::{Value, json};
 
 struct Driver {
-    h: Harness<'static, FilmcraftApp>,
+    h: Harness<'static, StudioUltraApp>,
     tx: Sender<ControlRequest>,
 }
 
@@ -21,11 +21,11 @@ impl Driver {
     fn new(isolated: bool) -> Self {
         let session = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default());
+        let app = StudioUltraApp::new(session, &egui::Context::default());
         let app = if isolated { app.with_control_input_only(rx) } else { app.with_control(rx) };
         let mut driver = Self {
             h: Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(move |cc| {
-                filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+                studioultra_ui_egui::framework::install_headless(&cc.egui_ctx);
                 app
             }),
             tx,

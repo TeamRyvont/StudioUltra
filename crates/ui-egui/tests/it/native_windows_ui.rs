@@ -6,9 +6,9 @@ use std::sync::mpsc::{Sender, channel};
 
 use crate::support::demo_session;
 use egui_kittest::Harness;
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::control::ControlRequest;
+use studioultra_engine::Session;
+use studioultra_ui_egui::StudioUltraApp;
+use studioultra_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
 /// What the tests give the native windows and what the windows publish. A test drives at most
@@ -73,7 +73,7 @@ fn native_host() {
 }
 
 struct Driver {
-    harness: Harness<'static, FilmcraftApp>,
+    harness: Harness<'static, StudioUltraApp>,
     tx: Sender<ControlRequest>,
     /// The OS stand-in's desktop pointer, which a panel's own OS window reads during a drag
     /// that started in the main window.
@@ -83,7 +83,7 @@ struct Driver {
 impl Driver {
     /// The demo project with a new sequence open and `source` in the Source Monitor.
     fn new(source: u64) -> Self {
-        Self::with_files(source, filmcraft_ui_egui::framework::HostServices::headless().files)
+        Self::with_files(source, studioultra_ui_egui::framework::HostServices::headless().files)
     }
 
     /// [`Driver::new`] with `files` answering the file dialogs.
@@ -94,13 +94,13 @@ impl Driver {
         s.prefs.timeline.clip_mismatch_warning = false;
         s.execute("source.open", json!({"item": source})).unwrap();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+        let app = StudioUltraApp::new(s, &egui::Context::default()).with_control(rx);
         let system = std::sync::Arc::new(craft::window::system::FakeSystem::new());
         let installed = system.clone();
         let harness = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000).build_eframe(move |cc| {
-            let mut services = filmcraft_ui_egui::framework::HostServices::headless();
+            let mut services = studioultra_ui_egui::framework::HostServices::headless();
             services.files = files;
-            filmcraft_ui_egui::framework::install_headless_with(&cc.egui_ctx, installed, services);
+            studioultra_ui_egui::framework::install_headless_with(&cc.egui_ctx, installed, services);
 
             app
         });
@@ -173,7 +173,7 @@ impl Driver {
         self.elements(id).into_iter().find(|e| e["id"] == id).unwrap_or_else(|| panic!("no element {id}"))
     }
 
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &StudioUltraApp {
         self.harness.state()
     }
 

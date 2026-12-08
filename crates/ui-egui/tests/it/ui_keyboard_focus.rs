@@ -5,9 +5,9 @@ use std::sync::Arc;
 use crate::support::demo_session;
 use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::Harness;
-use filmcraft_ui_egui::{FilmcraftApp, dock::PanelKind, state::Tool};
+use studioultra_ui_egui::{StudioUltraApp, dock::PanelKind, state::Tool};
 
-fn key(h: &mut Harness<'_, FilmcraftApp>, key: Key, modifiers: Modifiers) {
+fn key(h: &mut Harness<'_, StudioUltraApp>, key: Key, modifiers: Modifiers) {
     for pressed in [true, false] {
         h.event(Event::Key { key, physical_key: None, pressed, repeat: false, modifiers });
         h.step();
@@ -21,9 +21,9 @@ fn tool_shortcuts_pick_tools_and_traversal_changes_nothing() {
     let session = demo_session();
     let project = session.project.clone();
     let playheads = session.state.playheads.clone();
-    let app = FilmcraftApp::new(session, &egui::Context::default());
+    let app = StudioUltraApp::new(session, &egui::Context::default());
     let mut h = Harness::builder().with_size(vec2(1200.0, 800.0)).build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        studioultra_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
     });
     h.run_steps(4);

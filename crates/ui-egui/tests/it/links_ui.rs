@@ -1,11 +1,11 @@
 //! Headless UI test of the community links: Help menu commands, the header Discord button, the
 //! About dialog and the Home (Import) screen.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
+//! Set `STUDIOULTRA_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
 //! `links-*.png` there; without it no GPU is needed.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_snapshot, with_snapshots};
-use filmcraft_ui_egui::links;
+use studioultra_ui_egui::links;
 use serde_json::json;
 
 driver!(Driver);
@@ -44,9 +44,9 @@ fn community_links_everywhere() {
     {
         use egui_kittest::kittest::Queryable as _;
         for (label, url) in [
-            ("Join the ArtCraft Discord", links::DISCORD),
-            ("getartcraft.com", links::WEBSITE),
-            ("FilmCraft on getartcraft.com", links::APP_PAGE),
+            ("Join the Ryvont Discord", links::DISCORD),
+            ("ryvont.example", links::WEBSITE),
+            ("Studio Ultra on ryvont.example", links::APP_PAGE),
             ("Source code on GitHub", links::GITHUB),
             ("Report an issue", links::ISSUES),
         ] {

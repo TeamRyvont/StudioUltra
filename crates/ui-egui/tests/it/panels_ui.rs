@@ -2,7 +2,7 @@
 //! footer), Metadata (edit a field by typing, undo), Timecode, Events, Progress and the Reference
 //! Monitor, each opened from Window ▸ and driven by automation id through the control channel.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render offscreen with wgpu and write `panels-*.png`.
+//! Set `STUDIOULTRA_UI_SNAPSHOT_DIR=<dir>` to also render offscreen with wgpu and write `panels-*.png`.
 
 #![allow(dead_code)]
 
@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, with_snapshots};
 use egui_kittest::kittest::Queryable;
-use filmcraft_engine::Session;
+use studioultra_engine::Session;
 use serde_json::{Value, json};
 
 driver!(Driver);
@@ -97,7 +97,7 @@ fn every_panel_opens_from_the_window_menu() {
 /// and closing every panel still leaves a dock that Window ▸ can reopen panels into.
 #[test]
 fn panel_menu_maximize_restores_and_an_empty_dock_reopens() {
-    use filmcraft_ui_egui::dock::PanelKind;
+    use studioultra_ui_egui::dock::PanelKind;
     let mut d = Driver::demo();
     let layout = d.app().ui.dock.clone();
     d.click("panel.menu.Program");
@@ -261,7 +261,7 @@ fn metadata_panel_edits_a_field_with_undo() {
     let mut d = Driver::demo();
     let item = d.app().session.project.items.values().filter(|i| i.as_media().is_some()).map(|i| i.id).min().unwrap();
     d.app().session.state.project_selection = vec![item];
-    d.app().ui.focused = filmcraft_ui_egui::dock::PanelKind::Project;
+    d.app().ui.focused = studioultra_ui_egui::dock::PanelKind::Project;
     d.ok("ui.menu.invoke", json!({"id": "window.panel.Metadata"}));
     d.ok("ui.set", json!({"focused": "Project"}));
     d.frames(3);
@@ -355,12 +355,12 @@ fn events_and_progress_panels() {
 fn progress_panel_cancels_and_hides_finished_jobs() {
     let mut d = Driver::demo();
     d.exec("events.clear", json!({}));
-    let job = filmcraft_engine::Job {
+    let job = studioultra_engine::Job {
         id: 4242,
         label: "Export demo.mp4".into(),
         progress: Arc::new(Default::default()),
         result: Arc::new(std::sync::Mutex::new(None)),
-        kind: filmcraft_engine::JobKind::Other,
+        kind: studioultra_engine::JobKind::Other,
     };
     job.progress.total.store(10, std::sync::atomic::Ordering::Relaxed);
     job.progress.done.store(4, std::sync::atomic::Ordering::Relaxed);
@@ -388,7 +388,7 @@ fn progress_panel_cancels_and_hides_finished_jobs() {
 /// display loads, and a row with no chosen display saves without the key.
 #[test]
 fn an_old_ui_state_with_seen_and_explicit_displays_loads() {
-    use filmcraft_ui_egui::panels::panel_state::PanelsState;
+    use studioultra_ui_egui::panels::panel_state::PanelsState;
     let old: PanelsState = serde_json::from_value(json!({
         "events": {"seen": 7},
         "timecode": {"rows": [{"mode": "current", "display": "Timecode"}]}
@@ -443,7 +443,7 @@ fn reference_monitor_parks_gangs_and_shows_scopes() {
 }
 
 /// Select two different sources using the same Project-row and Timeline-clip clicks as an editor.
-fn inspector_selection_driver() -> (Driver, filmcraft_project::ItemId, filmcraft_project::ItemId, filmcraft_project::ClipId) {
+fn inspector_selection_driver() -> (Driver, studioultra_project::ItemId, studioultra_project::ItemId, studioultra_project::ClipId) {
     let mut d = Driver::demo();
     let seq = d.app().session.active_sequence().unwrap();
     let a = seq.video_tracks[0].items[0].item;
@@ -457,7 +457,7 @@ fn inspector_selection_driver() -> (Driver, filmcraft_project::ItemId, filmcraft
         .children
         .iter()
         .find_map(|entry| match entry {
-            filmcraft_project::BinEntry::Bin(bin) if bin.name == "Footage" => Some(bin.id.0),
+            studioultra_project::BinEntry::Bin(bin) if bin.name == "Footage" => Some(bin.id.0),
             _ => None,
         })
         .unwrap();
@@ -582,11 +582,11 @@ fn inspectors_follow_reselected_project_items_and_clear_without_stale_targets() 
 
 #[test]
 fn inspector_source_defaults_when_loading_an_older_ui_state() {
-    let ui = filmcraft_ui_egui::state::UiState::default();
+    let ui = studioultra_ui_egui::state::UiState::default();
     let mut saved = serde_json::to_value(&ui).unwrap();
     saved["panels"].as_object_mut().unwrap().remove("inspectorSource");
-    let restored: filmcraft_ui_egui::state::UiState = serde_json::from_value(saved).unwrap();
-    assert_eq!(restored.panels.inspector_source, filmcraft_ui_egui::panels::panel_state::InspectorSource::Project);
+    let restored: studioultra_ui_egui::state::UiState = serde_json::from_value(saved).unwrap();
+    assert_eq!(restored.panels.inspector_source, studioultra_ui_egui::panels::panel_state::InspectorSource::Project);
     assert_eq!(restored.panels.scopes, ui.panels.scopes);
 }
 
@@ -603,7 +603,7 @@ fn middle_closing_an_inactive_project_tab_keeps_the_inspector_target() {
     let revision = d.app().session.revision;
 
     // The dock closes a tab by a middle click only where its tabs show close buttons, which
-    // FilmCraft's do not: the inactive tab closes from its panel command instead.
+    // Studio Ultra's do not: the inactive tab closes from its panel command instead.
     d.ok("ui.panel.close", json!({"panel": "Project"}));
     d.frames(3);
     assert!(!d.has("panel.tab.Project"), "closing the inactive tab removes it");
@@ -638,7 +638,7 @@ fn metadata_custom_name_edits_without_renaming_clip() {
     assert_eq!(d.app().session.project.item(item).unwrap().metadata["Name"], "original");
     d.snapshot("panels-metadata-custom", Some("metadata."));
     // Engine-visible identities remain separate from their display labels.
-    let fields = filmcraft_engine::panels::metadata_fields(&d.app().session.project, item);
+    let fields = studioultra_engine::panels::metadata_fields(&d.app().session.project, item);
     assert!(fields.iter().any(|f| f.id == "Name" && f.value == name));
     assert!(fields.iter().any(|f| f.id == "metadata:Name" && f.value == "original"));
 }
@@ -658,7 +658,7 @@ fn opening_presets_folder_scans_the_library() {
     let name = "Dropped While Running";
     let mut preset = serde_json::to_value(&d.app().session.presets.all()[0]).unwrap();
     preset["name"] = json!(name);
-    let file = json!({"format": "filmcraft.effect-presets", "version": 1, "presets": [preset]});
+    let file = json!({"format": "studioultra.effect-presets", "version": 1, "presets": [preset]});
     std::fs::write(library.join("dropped.json"), serde_json::to_vec(&file).unwrap()).unwrap();
     d.frames(2);
     assert!(!d.app().session.presets.all().iter().any(|p| p.name == name), "nothing scans before the folder opens");
@@ -688,7 +688,7 @@ fn a_preset_folder_keeps_its_own_key() {
     let library = session.presets.library_dir().unwrap();
     let mut preset = serde_json::to_value(&session.presets.all()[0]).unwrap();
     preset["name"] = json!("Wedding ▸ Warm Glow");
-    let file = json!({"format": "filmcraft.effect-presets", "version": 1, "presets": [preset]});
+    let file = json!({"format": "studioultra.effect-presets", "version": 1, "presets": [preset]});
     std::fs::write(library.join("wedding.json"), serde_json::to_vec(&file).unwrap()).unwrap();
     let mut d = Driver::with(session);
     d.ok("ui.panel.show", json!({"panel": "Effects"}));
@@ -709,7 +709,7 @@ fn opening_a_clip_in_source_focuses_it_so_space_plays_it() {
     d.exec("source.open", json!({"item": a.0}));
     d.frames(3);
     assert_eq!(d.app().session.state.source_item, Some(a));
-    assert_eq!(d.app().ui.focused, filmcraft_ui_egui::dock::PanelKind::Source, "Source takes focus");
+    assert_eq!(d.app().ui.focused, studioultra_ui_egui::dock::PanelKind::Source, "Source takes focus");
     assert!(!d.app().source_playback.clock.playing);
     d.ok("ui.key", json!({"key": "Space"}));
     d.frames(2);
@@ -719,7 +719,7 @@ fn opening_a_clip_in_source_focuses_it_so_space_plays_it() {
 /// #3669: a closed Source panel is reopened (not left hidden) when a clip opens in it.
 #[test]
 fn opening_a_clip_in_source_reopens_a_closed_source_panel() {
-    use filmcraft_ui_egui::dock::PanelKind;
+    use studioultra_ui_egui::dock::PanelKind;
     let (mut d, a, _, _) = inspector_selection_driver();
     d.ok("ui.panel.close", json!({"panel": PanelKind::Source.id()}));
     d.frames(2);
@@ -733,7 +733,7 @@ fn opening_a_clip_in_source_reopens_a_closed_source_panel() {
 /// #3669: another maximized panel no longer hides the Source monitor that just got focus.
 #[test]
 fn opening_a_clip_in_source_clears_another_panels_maximize() {
-    use filmcraft_ui_egui::dock::PanelKind;
+    use studioultra_ui_egui::dock::PanelKind;
     let (mut d, a, _, _) = inspector_selection_driver();
     d.app().ui.keys.maximized = Some(PanelKind::Project);
     d.exec("source.open", json!({"item": a.0}));
@@ -746,7 +746,7 @@ fn opening_a_clip_in_source_clears_another_panels_maximize() {
 /// stand-in moved to another queue item leaves the first one.
 #[test]
 fn debug_jobs_touch_only_their_own_stand_ins() {
-    use filmcraft_engine::export_tools::QueueStatus;
+    use studioultra_engine::export_tools::QueueStatus;
     let dir = tempfile::tempdir().unwrap();
     let mut d = Driver::demo();
     let add = |d: &mut Driver, name: &str| {
@@ -759,7 +759,7 @@ fn debug_jobs_touch_only_their_own_stand_ins() {
     };
     // a live job encoding item A
     let live = 9_001;
-    d.app().session.jobs.push(filmcraft_engine::Job::new(live, "Export".into(), filmcraft_engine::JobKind::Queue));
+    d.app().session.jobs.push(studioultra_engine::Job::new(live, "Export".into(), studioultra_engine::JobKind::Queue));
     if let Some(item) = d.app().session.export_queue.items.iter_mut().find(|item| item.id == a) {
         (item.status, item.job) = (QueueStatus::Encoding, Some(live));
     }
@@ -788,9 +788,9 @@ fn debug_jobs_touch_only_their_own_stand_ins() {
 /// stays attached, and clearing the hold leaves it.
 #[test]
 fn a_tts_hold_leaves_a_real_synthesis_attached() {
-    use filmcraft_ui_egui::panels::tts::Pending;
+    use studioultra_ui_egui::panels::tts::Pending;
     let mut d = Driver::demo();
-    d.app().session.jobs.push(filmcraft_engine::Job::new(4_242, "Synthesizing speech".into(), filmcraft_engine::JobKind::Other));
+    d.app().session.jobs.push(studioultra_engine::Job::new(4_242, "Synthesizing speech".into(), studioultra_engine::JobKind::Other));
     let real = Pending { cmd: "tts.create".into(), params: json!({}), play: false, job: 4_242 };
     d.app().ui.tts.pending = Some(real);
     let reply = d.call("ui.set", json!({"ttsHold": {"synthesizing": true}}));
@@ -803,7 +803,7 @@ fn a_tts_hold_leaves_a_real_synthesis_attached() {
 /// pipelines `ui.panel.show` and `ui.elements` finds the shown panel's widgets.
 #[test]
 fn a_request_behind_a_layout_change_reads_the_new_layout() {
-    use filmcraft_ui_egui::control::ControlRequest;
+    use studioultra_ui_egui::control::ControlRequest;
     let mut d = Driver::demo();
     assert!(d.ids("timecode.row.").is_empty(), "the demo layout shows no Timecode panel");
     let (show, show_reply) = ControlRequest::new("ui.panel.show", json!({"panel": "Timecode"}));

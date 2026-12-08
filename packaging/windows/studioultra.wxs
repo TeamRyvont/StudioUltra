@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <?ifndef HasCraftFontLicences ?>
+  <?define HasCraftFontLicences=0 ?>
+  <?endif?>
+  <Package Name="Studio Ultra" Manufacturer="Ryvont" Version="$(var.Version)" UpgradeCode="B544CFEC-9C4D-4A36-AE41-D7D371FCA620" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="Studio Ultra video editor" Manufacturer="Ryvont" />
+    <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
+    <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
+         (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Studio Ultra is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="StudioUltraIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="StudioUltraIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://ryvont.example/apps/studioultra" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://ryvont.example/apps/studioultra" />
+    <Property Id="ARPHELPLINK" Value="https://discord.gg/ryvont-example" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="CraftSuiteFolder" Name="Ryvont">
+        <Directory Id="INSTALLFOLDER" Name="Studio Ultra" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="Studio Ultra" Level="1">
+      <?if $(var.HasCraftFontLicences) = 1 ?>
+      <ComponentGroupRef Id="CraftFontLicences" />
+      <?endif?>
+      <ComponentGroupRef Id="StudioUltraFiles" />
+    </Feature>
+  <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" Condition="NOT Installed" />
+    </UI>
+  </Package>
+
+  <Fragment>
+    <?if $(var.HasCraftFontLicences) = 1 ?>
+    <ComponentGroup Id="CraftFontLicences" Directory="INSTALLFOLDER">
+      <Files Include="$(var.DocsDir)\**" />
+    </ComponentGroup>
+    <?endif?>
+    <ComponentGroup Id="StudioUltraFiles" Directory="INSTALLFOLDER">
+      <Component Id="StudioUltraApp" Guid="98ADD69B-046D-40F6-8AE2-3D6ECC5B97DF">
+        <File Id="StudioUltraNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
+        <File Id="StudioUltraExe" Source="$(var.BinDir)\studioultra.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Studio Ultra" Description="Studio Ultra video editor" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="StudioUltraIcon.ico" IconIndex="0" />
+        </File>
+
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\studioultra.exe" Value="[#StudioUltraExe]" Type="string" />
+      <RegistryValue Root="HKMU" Key="Software\Studio Ultra" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+      </Component>
+
+      <Component Id="StudioUltraCli">
+        <File Id="StudioUltraCliExe" Source="$(var.BinDir)\studioultra-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

@@ -74,7 +74,7 @@ pub mod tts;
 pub mod voiceover;
 pub mod workspaces;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::dock::PanelKind;
 
 /// A panel's empty state (no sequence, nothing selected): the framework's empty-state notice saying
@@ -163,10 +163,10 @@ mod steady_text_tests {
 
 /// ` · 2:05 left`: the time a job has left, as it follows a percentage.
 pub fn left_text(d: std::time::Duration) -> String {
-    tlf!(" · {time} left", time = filmcraft_engine::export::format_eta(d))
+    tlf!(" · {time} left", time = studioultra_engine::export::format_eta(d))
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: egui::Rect) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, p: PanelKind, rect: egui::Rect) {
     match p {
         PanelKind::Program if slip_monitor::active(app) => slip_monitor::show(app, ui, rect),
         PanelKind::Program if !app.session.state.edit_points.is_empty() => trim_monitor::show(app, ui, rect),

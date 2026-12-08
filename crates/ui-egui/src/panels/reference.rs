@@ -20,17 +20,17 @@ use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::pickers::Select;
 use craft::ui::style::TypeRole;
 use egui::{Pos2, Rect, vec2};
-use filmcraft_scopes::ScopeKind;
-use filmcraft_time::{Tick, TimeDisplay, format_time};
+use studioultra_scopes::ScopeKind;
+use studioultra_time::{Tick, TimeDisplay, format_time};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::frames::{FrameKey, Target};
 use crate::panels::monitor::{fit, quantize_scale};
 use crate::panels::panel_state::RefDisplay;
 use crate::panels::scopes::{ScopesView, frame_signal, show_scopes};
 
 /// The frame the Reference Monitor shows (None without a sequence).
-pub fn frame(app: &FilmcraftApp) -> Option<i64> {
+pub fn frame(app: &StudioUltraApp) -> Option<i64> {
     let q = app.session.active_sequence()?;
     let rate = q.settings.frame_rate;
     let r = &app.ui.panels.reference;
@@ -39,7 +39,7 @@ pub fn frame(app: &FilmcraftApp) -> Option<i64> {
     Some(rate.frame_at(t).clamp(0, last))
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     let Some(seq_id) = app.session.state.active_sequence else {
         FramePreview::new(tl!("Reference"), None).status(tl!("(no sequences)")).show_at(ui, rect);
         return;

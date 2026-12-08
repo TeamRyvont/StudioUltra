@@ -2,16 +2,16 @@
 
 use craft::ui::contract::Bind;
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult, ParamTab};
-use filmcraft_color::{HlgSdr, WorkingSpace};
-use filmcraft_project::{AudioChannels, SequenceSettings};
-use filmcraft_time::{FrameRate, TimeDisplay};
+use studioultra_color::{HlgSdr, WorkingSpace};
+use studioultra_project::{AudioChannels, SequenceSettings};
+use studioultra_time::{FrameRate, TimeDisplay};
 use serde_json::{Map, Value, json};
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::{FilmcraftApp, i18n::t};
+use crate::{StudioUltraApp, i18n::t};
 
-const NOT_YET: &str = "Not supported in FilmCraft yet";
-const LINEAR: &str = "FilmCraft always composites in linear light";
+const NOT_YET: &str = "Not supported in Studio Ultra yet";
+const LINEAR: &str = "Studio Ultra always composites in linear light";
 /// The Timebase list (frames per second as num/den), Premiere's common rates.
 const TIMEBASES: [(i64, i64); 15] = [
     (10, 1),
@@ -123,7 +123,7 @@ fn aspect(w: u32, h: u32) -> String {
 }
 /// The width a `w` x `h` frame with `par` pixels shows at, in square pixels (rounded).
 fn display_width(w: u32, h: u32, par: (u32, u32)) -> u32 {
-    let dw = filmcraft_project::conformed_size((w, h), par, (1, 1)).0.round();
+    let dw = studioultra_project::conformed_size((w, h), par, (1, 1)).0.round();
     if dw >= f64::from(u32::MAX) { u32::MAX } else { dw.max(0.0) as u32 }
 }
 fn gcd(mut a: u32, mut b: u32) -> u32 {
@@ -235,7 +235,7 @@ struct Owner {
     sequence: Option<u64>,
 }
 impl FormOwner for Owner {
-    fn edited(&mut self, _app: &mut FilmcraftApp, form: &mut HostedParamDialog, keys: &[String]) {
+    fn edited(&mut self, _app: &mut StudioUltraApp, form: &mut HostedParamDialog, keys: &[String]) {
         if keys.iter().any(|k| k == "timebase") {
             let r = parse_rate(form.fields().text("timebase").unwrap_or(""), self.cur.frame_rate);
             self.drop_frame = Some(r.supports_drop_frame());
@@ -251,7 +251,7 @@ impl FormOwner for Owner {
             }
         }
     }
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut StudioUltraApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         // The form compares its fields with the sequence it opened for; another one made active meanwhile would take
         // the difference.
         if !self.new_sequence && app.session.state.active_sequence.map(|s| s.0) != self.sequence {
@@ -289,7 +289,7 @@ impl FormOwner for Owner {
     }
 }
 
-fn make_form(app: &mut FilmcraftApp, ctx: &egui::Context, cur: SequenceSettings, name: String, bin: Option<u64>, new_sequence: bool) {
+fn make_form(app: &mut StudioUltraApp, ctx: &egui::Context, cur: SequenceSettings, name: String, bin: Option<u64>, new_sequence: bool) {
     let mut rates = TIMEBASES.to_vec();
     if !rates.contains(&(cur.frame_rate.num, cur.frame_rate.den)) {
         rates.insert(0, (cur.frame_rate.num, cur.frame_rate.den));
@@ -338,9 +338,9 @@ fn make_form(app: &mut FilmcraftApp, ctx: &egui::Context, cur: SequenceSettings,
             // Production framed each group's rows in a box with its title.
             Param::framed(tl!("Video")),
             // Production's frame size: "[1920] horizontal [1080] vertical 16:9", the words after the bare numbers.
-            Param::new("width", tl!("Frame Size"), ParamKind::int(Some(1), Some(i64::from(filmcraft_project::MAX_FRAME_SIDE)), i64::from(build_cur.width))),
+            Param::new("width", tl!("Frame Size"), ParamKind::int(Some(1), Some(i64::from(studioultra_project::MAX_FRAME_SIDE)), i64::from(build_cur.width))),
             Param::content_line("width.label", tl!("horizontal")).beside_previous(),
-            Param::new("height", "", ParamKind::int(Some(1), Some(i64::from(filmcraft_project::MAX_FRAME_SIDE)), i64::from(build_cur.height)))
+            Param::new("height", "", ParamKind::int(Some(1), Some(i64::from(studioultra_project::MAX_FRAME_SIDE)), i64::from(build_cur.height)))
                 .beside_previous(),
             Param::content_line("height.label", tl!("vertical")).beside_previous(),
             Param::content_line("aspect", aspect(display_width(width, height, build_cur.par), height)).beside_previous(),
@@ -362,7 +362,7 @@ fn make_form(app: &mut FilmcraftApp, ctx: &egui::Context, cur: SequenceSettings,
             ),
             fixed("audioDisplay", tl!("Display Format"), if audio_samples { tl!("Audio Samples") } else { tl!("Milliseconds") }.into()),
             Param::framed(tl!("Video Previews")),
-            // Configure… and Reset sit after their rows' values, disabled with the rows: FilmCraft has no
+            // Configure… and Reset sit after their rows' values, disabled with the rows: Studio Ultra has no
             // preview codec options to configure nor a preview size apart from the frame size to reset.
             fixed("previewFormat", tl!("Preview File Format"), "QuickTime".into()).action("configurePreview", tl!("Configure…")),
             fixed("previewCodec", tl!("Codec"), build_cur.preview_codec.clone()),
@@ -440,14 +440,14 @@ fn make_form(app: &mut FilmcraftApp, ctx: &egui::Context, cur: SequenceSettings,
 }
 
 /// Open settings for the active sequence.
-pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn open(app: &mut StudioUltraApp, ctx: &egui::Context) {
     let Some(sequence) = app.session.active_sequence() else { return };
     let cur = sequence.settings.clone();
     let name = app.session.state.active_sequence.and_then(|id| app.session.project.item(id)).map(|i| i.name.clone()).unwrap_or_default();
     make_form(app, ctx, cur, name, None, false)
 }
 /// Open the new sequence form in the selected bin.
-pub fn open_new(app: &mut FilmcraftApp, ctx: &egui::Context, bin: Option<Option<u64>>) {
+pub fn open_new(app: &mut StudioUltraApp, ctx: &egui::Context, bin: Option<Option<u64>>) {
     let name = format!("Sequence {:02}", app.session.project.sequences().count() + 1);
     let bin = bin.unwrap_or_else(|| crate::panels::project::shown_bin(app));
     make_form(app, ctx, SequenceSettings::default(), name, bin, true)

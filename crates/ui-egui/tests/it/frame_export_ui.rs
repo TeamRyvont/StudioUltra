@@ -4,10 +4,10 @@ use std::sync::{Arc, mpsc::channel};
 use crate::support::{Drive, builder, driver, start};
 use craft::host::{Picked, ScriptedFiles};
 use craft::window::system::NoWindows;
-use filmcraft_engine::Session;
-use filmcraft_time::{FrameRate, Tick};
-use filmcraft_ui_egui::{
-    FilmcraftApp,
+use studioultra_engine::Session;
+use studioultra_time::{FrameRate, Tick};
+use studioultra_ui_egui::{
+    StudioUltraApp,
     dock::PanelKind,
     framework::{self, HostServices},
 };
@@ -19,23 +19,23 @@ impl Driver {
     fn new() -> Self {
         let mut s = Session::default();
         s.execute("file.newSequence", json!({"name":"Program clip","width":128,"height":72,"fps":24})).unwrap();
-        let item = filmcraft_engine::demo::add_generator(
+        let item = studioultra_engine::demo::add_generator(
             Arc::make_mut(&mut s.project),
             &s.media,
-            filmcraft_media::generators::GeneratorSource::new(
-                filmcraft_media::Generator::Demo(filmcraft_media::DemoScene::Aurora),
+            studioultra_media::generators::GeneratorSource::new(
+                studioultra_media::Generator::Demo(studioultra_media::DemoScene::Aurora),
                 128,
                 72,
                 FrameRate::FPS_24,
                 Tick::from_seconds_f64(5.0),
             ),
             "Source clip",
-            filmcraft_project::Label::Iris,
+            studioultra_project::Label::Iris,
             None,
         );
         s.execute("source.open", json!({"item":item.0})).unwrap();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+        let app = StudioUltraApp::new(s, &egui::Context::default()).with_control(rx);
         let files = Arc::new(ScriptedFiles::held());
         let host_files = files.clone();
         let harness = builder().build_eframe(move |cc| {

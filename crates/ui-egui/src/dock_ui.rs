@@ -1,5 +1,5 @@
-//! FilmCraft's panels in craft-ui's `DockArea`. craft-ui draws the frames, tab strips, panel menus,
-//! floating windows and drag previews and owns the gestures; FilmCraft draws the panel bodies, the
+//! Studio Ultra's panels in craft-ui's `DockArea`. craft-ui draws the frames, tab strips, panel menus,
+//! floating windows and drag previews and owns the gestures; Studio Ultra draws the panel bodies, the
 //! Timeline's sequence tabs in its group header and the rows of each panel's menu, and maps its
 //! control commands onto craft-ui's dock commands.
 //!
@@ -25,7 +25,7 @@ use egui::{Rect, Sense};
 use serde_json::{Value, json};
 
 use crate::dock::{self, LayoutExt as _, PanelKind};
-use crate::{FilmcraftApp, panels};
+use crate::{StudioUltraApp, panels};
 
 /// The label of the main window's dock area.
 pub(crate) const DOCK_KEY: &str = "Panels";
@@ -35,7 +35,7 @@ fn path_id(path: &[bool]) -> String {
     path.iter().map(|second| if *second { 'b' } else { 'a' }).collect()
 }
 
-/// FilmCraft's `window.panel.*` control commands: the docking vocabulary of its control channel.
+/// Studio Ultra's `window.panel.*` control commands: the docking vocabulary of its control channel.
 const PANEL_COMMANDS: [&str; 9] = [
     "window.panel.move",
     "window.panel.float",
@@ -75,7 +75,7 @@ impl PanelSpecs<PanelKind> for FilmSpecs {
         };
         // A panel the shortcut presets give shortcuts of its own is an instance of its scope: they match while focus
         // is in it, over the application's.
-        let scope = filmcraft_engine::shortcuts::PANELS.iter().find(|name| **name == panel.context_name()).map(|name| CommandScope::new(name));
+        let scope = studioultra_engine::shortcuts::PANELS.iter().find(|name| **name == panel.context_name()).map(|name| CommandScope::new(name));
         let spec = PanelSpec::new(title).window_kind(kind).allow_native(true).host_body().command_scope(scope);
         match panel {
             PanelKind::Bin(_) => spec.float_size(crate::dock::bin_float_size()),
@@ -84,7 +84,7 @@ impl PanelSpecs<PanelKind> for FilmSpecs {
     }
 }
 
-pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut StudioUltraApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id == "window.dockAction" {
         return Some((|| {
             let value = params.get("action").cloned().ok_or("missing docking action")?;
@@ -146,9 +146,9 @@ fn destination(params: &Value) -> Result<DockTo<PanelKind>, String> {
     }
 }
 
-/// FilmCraft's own docking commands, as its `window.panel.*` commands. `panel` defaults to the
+/// Studio Ultra's own docking commands, as its `window.panel.*` commands. `panel` defaults to the
 /// focused panel.
-fn alias(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Result<Value, String> {
+fn alias(app: &mut StudioUltraApp, ctx: &egui::Context, id: &str, params: &Value) -> Result<Value, String> {
     let panel = panel_param(params, "panel")?.unwrap_or(app.ui.focused);
     let mut command = if params.is_object() { params.clone() } else { json!({}) };
     command["panel"] = json!(panel.id());
@@ -179,15 +179,15 @@ fn check_last_docked(before: &Layout<PanelKind>, action: &Action<PanelKind>, aft
     Ok(())
 }
 
-impl FilmcraftApp {
+impl StudioUltraApp {
     /// A layout action from the dock area, through the command path the control channel uses.
     fn dock_command(&mut self, ctx: &egui::Context, action: Action<PanelKind>) -> Result<(), String> {
         let value = serde_json::to_value(action).map_err(|error| error.to_string())?;
         crate::menus::invoke(self, ctx, "window.dockAction", json!({"action": value})).map(|_| ())
     }
 
-    /// Run one of FilmCraft's `window.panel.*` commands on the current layout, all or nothing.
-    /// Workspaces are FilmCraft's own (Window ▸ Workspaces).
+    /// Run one of Studio Ultra's `window.panel.*` commands on the current layout, all or nothing.
+    /// Workspaces are Studio Ultra's own (Window ▸ Workspaces).
     pub(crate) fn run_panel_command(&mut self, ctx: &egui::Context, id: &str, params: &Value) -> Result<(), String> {
         if id == "window.panel.layout" {
             let value = params.get("action").cloned().ok_or("missing docking action")?;
@@ -195,7 +195,7 @@ impl FilmcraftApp {
             return self.apply_dock(action);
         }
         let panel = panel_param(params, "panel")?.ok_or("missing panel")?;
-        // A closed panel reopens through FilmCraft's own path: where it was, floating again if it
+        // A closed panel reopens through Studio Ultra's own path: where it was, floating again if it
         // was closed floating (#1985).
         if id == "window.panel.activate" {
             if !self.ui.dock.contains(&panel) {
@@ -310,7 +310,7 @@ impl FilmcraftApp {
                 self.session
                     .project
                     .item(*id)
-                    .filter(|item| matches!(item.kind, filmcraft_project::ItemKind::Sequence(_)))
+                    .filter(|item| matches!(item.kind, studioultra_project::ItemKind::Sequence(_)))
                     .map(|item| (id.0, item.name.clone()))
             })
             .collect()
@@ -351,9 +351,9 @@ impl FilmcraftApp {
         let maximized = self.ui.keys.maximized.filter(|panel| self.ui.dock.is_docked(*panel));
         let workspace = Arc::clone(&self.dock_live);
         let specs = std::mem::replace(&mut self.dock_specs, Tracked::new(FilmSpecs::default()));
-        // FilmCraft's window is all groups: drops on all four window edges, Ctrl/Cmd-drag undocks,
+        // Studio Ultra's window is all groups: drops on all four window edges, Ctrl/Cmd-drag undocks,
         // a release over no target cancels, and a floating window's title bar only moves it. The
-        // groups' tabs are FilmCraft's: labels on the panel surface, the shown one underlined, and
+        // groups' tabs are Studio Ultra's: labels on the panel surface, the shown one underlined, and
         // the panel menu button is production's ≡. The focused panel's group is outlined, as
         // production framed it.
         let config = DockConfig::default()
@@ -371,7 +371,7 @@ impl FilmcraftApp {
             .float_on_empty_drop(false)
             .title_bar_docks(false)
             .wheel_selects_tabs(true);
-        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body).id_salt("filmcraft-dock-area"));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body).id_salt("studioultra-dock-area"));
         child.set_clip_rect(body.intersect(ui.clip_rect()));
         let focus = self.dock_focus_pass;
         let raise = self.dock_raise_pass;
@@ -402,10 +402,10 @@ impl FilmcraftApp {
         let key_focus = output.focused;
         // A focus the app set itself since the last pass (Source after `source.open`) stays: the key focus
         // left behind in another group is not a move to it.
-        let focus_id = egui::Id::unique("filmcraft-dock-last-focused");
+        let focus_id = egui::Id::unique("studioultra-dock-last-focused");
         // The frame the app last moved it in: a later pass of that frame can still bring key focus that predates the
         // move (a Timeline clip's, from an access click), which must not undo it either.
-        let moved_frame_id = egui::Id::unique("filmcraft-dock-app-focus-frame");
+        let moved_frame_id = egui::Id::unique("studioultra-dock-app-focus-frame");
         let frame = ctx.cumulative_frame_nr();
         let app_moved_now = ctx.data(|d| d.get_temp::<PanelKind>(focus_id)).is_some_and(|last| last != self.ui.focused);
         if app_moved_now {
@@ -450,7 +450,7 @@ impl FilmcraftApp {
                 DockEvent::ToggleMaximize { panel, .. } => {
                     panels::keyboard::toggle_maximize(self, panel);
                 }
-                // FilmCraft asks for no destination: a panel or group moves by its tab or bar.
+                // Studio Ultra asks for no destination: a panel or group moves by its tab or bar.
                 DockEvent::PanelCommand { .. } => self.ui.status = tl!("Drag the tab to move the panel").into(),
                 _ => {}
             }
@@ -498,9 +498,9 @@ impl FilmcraftApp {
     }
 }
 
-/// FilmCraft's side of the dock area for one pass.
+/// Studio Ultra's side of the dock area for one pass.
 struct FilmPanels<'a> {
-    app: &'a mut FilmcraftApp,
+    app: &'a mut StudioUltraApp,
     /// The open sequences, `(project item id, name)`, in tab order.
     open: Vec<(u64, String)>,
     /// The active sequence's project item id.
@@ -544,7 +544,7 @@ impl DockPanels<PanelKind> for FilmPanels<'_> {
         let rect = ui.max_rect();
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt(("panel", panel.id())));
         child.set_clip_rect(rect.intersect(ui.clip_rect()));
-        // The Timeline is FilmCraft's document view: Tab stays in egui for it; the edit chords run as commands.
+        // The Timeline is Studio Ultra's document view: Tab stays in egui for it; the edit chords run as commands.
         if *panel == PanelKind::Timeline {
             crate::framework::host_canvas(ui.ctx(), child.scope_id());
         }
@@ -609,7 +609,7 @@ impl DockPanels<PanelKind> for FilmPanels<'_> {
     }
 
     fn panel_rows(&mut self, panel: &PanelKind) -> Vec<PanelRow> {
-        let app: &FilmcraftApp = self.app;
+        let app: &StudioUltraApp = self.app;
         let mut rows = vec![PanelRow::Command("window.restoreWorkspace".into())];
         match panel {
             PanelKind::Timeline => rows.extend(self.timeline_rows()),

@@ -22,14 +22,14 @@ pub trait AudioOut {
     /// Apply Settings ▸ Audio Hardware (device class/output, buffer size, sample rate). Takes
     /// effect at the next `start`; `document_rate` is the sequence sample rate for "Attempt to
     /// force hardware to document sample rate".
-    fn configure(&mut self, _hw: &filmcraft_engine::settings::AudioHardwarePrefs, _document_rate: Option<u32>) {}
+    fn configure(&mut self, _hw: &studioultra_engine::settings::AudioHardwarePrefs, _document_rate: Option<u32>) {}
     /// A hardware note for the status bar — e.g. the default output device could not be opened
     /// and a fallback device is in use, or no output device was found — or None.
     fn note(&self) -> Option<String> {
         None
     }
     /// Stands in for a hardware note, for automation (`ui.set {audio}`); `None` ends the stand-in.
-    // No `Note` type is reachable from here (`filmcraft_audio` has none; the desktop's is private), so the stand-in takes the text `note` returns
+    // No `Note` type is reachable from here (`studioultra_audio` has none; the desktop's is private), so the stand-in takes the text `note` returns
     fn simulate_note(&self, _note: Option<String>) {}
 }
 
@@ -81,7 +81,7 @@ pub struct HostHooks {
     /// Edit Original, Help ▸ Reveal Log Files).
     pub open_path: Option<Box<dyn FnMut(&str, bool) -> Result<(), String>>>,
     /// Show a file dialog without blocking the UI thread and answer on the returned channel with
-    /// the chosen paths (none: cancelled). With it, `FilmcraftApp::pick` keeps the frame loop
+    /// the chosen paths (none: cancelled). With it, `StudioUltraApp::pick` keeps the frame loop
     /// running while the dialog is open (the desktop app on Linux, #260); without it the
     /// synchronous pickers above are used.
     pub run_dialog: Option<Box<dyn FnMut(crate::native_dialogs::FileDialog) -> std::sync::mpsc::Receiver<Vec<String>>>>,
@@ -94,7 +94,7 @@ pub struct HostHooks {
     /// uses `egui::Context::system_theme`.
     pub system_theme: Option<SystemThemeFn>,
     /// Files or an image on the system clipboard, for Paste in the Timeline and the Project panel
-    /// (#611). Without it Paste only pastes clips copied in FilmCraft.
+    /// (#611). Without it Paste only pastes clips copied in Studio Ultra.
     pub clipboard_media: Option<Box<dyn FnMut() -> Option<ClipboardMedia>>>,
     /// Plain text for native menu Paste; web/keyboard hosts can supply Event::Paste directly.
     pub clipboard_text: Option<Box<dyn FnMut() -> Option<String>>>,
@@ -110,7 +110,7 @@ pub enum ClipboardMedia {
 }
 
 /// Reads the system appearance (Settings ▸ Appearance ▸ Appearance Mode ▸ Sync with system).
-// Kept for readers not yet migrated: SystemThemeFn (apps/filmcraft/src/appearance.rs); remove when they migrate
+// Kept for readers not yet migrated: SystemThemeFn (apps/studioultra/src/appearance.rs); remove when they migrate
 pub type SystemThemeFn = Box<dyn Fn(&egui::Context) -> Option<egui::Theme>>;
 
 /// The command a [`HostHooks::pick_file_for_relink`] caller runs with the chosen file, for hosts

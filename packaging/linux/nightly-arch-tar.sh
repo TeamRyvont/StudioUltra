@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage the FilmCraft Nightly-only handoff for the Arch packager.
+# Stage the Studio Ultra Nightly-only handoff for the Arch packager.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -11,9 +11,9 @@ stage="$work/$basename"
 
 mkdir -p "$work"
 cp -R "$source_tree" "$stage"
-mkdir "$stage/bin/.filmcraft-nightly"
-mv "$stage/bin/filmcraft" "$stage/bin/.filmcraft-nightly/filmcraft"
-cp "$here/nightly-arch-launch.sh" "$stage/bin/filmcraft"
-chmod 755 "$stage/bin/filmcraft"
+mkdir "$stage/bin/.studioultra-nightly"
+mv "$stage/bin/studioultra" "$stage/bin/.studioultra-nightly/studioultra"
+cp "$here/nightly-arch-launch.sh" "$stage/bin/studioultra"
+chmod 755 "$stage/bin/studioultra"
 tar -C "$work" -czf "$destination/$basename.tar.gz" "$basename"
 echo "wrote $destination/$basename.tar.gz"

@@ -7,10 +7,10 @@ use craft::ui::list::{ListRow, ToggleCell, ToggleState};
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use craft::ui::table::Table;
 use craft::ui::text::TextField;
-use filmcraft_project::graphic::{self, layer_display_name, layer_indices};
+use studioultra_project::graphic::{self, layer_display_name, layer_indices};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::panels::command_forms::{self, Accepted, FormOwner};
 
 #[derive(Clone)]
@@ -65,7 +65,7 @@ struct ExportForm {
 }
 
 impl FormOwner for ExportForm {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut StudioUltraApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let controls: Vec<Value> = self
             .controls
@@ -100,7 +100,7 @@ impl FormOwner for ExportForm {
 struct ReplaceForm;
 
 impl FormOwner for ReplaceForm {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut StudioUltraApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let params = json!({"from": fields.text("from").unwrap_or_default(), "to": fields.text("to").unwrap_or_default()});
         match app.session.execute("file.replaceFonts", params) {
@@ -188,7 +188,7 @@ fn build_export(ctx: &egui::Context, name: String, controls: Vec<ExportControl>)
         );
         params.push(
             Param::custom("saveNote", "", |ui, _, _| {
-                Text::new(tl!("Saved as a FilmCraft graphics template (.fcgt) in your templates folder.").to_string())
+                Text::new(tl!("Saved as a Studio Ultra graphics template (.fcgt) in your templates folder.").to_string())
                     .shade(craft::ui::display::Shade::Faint)
                     .show(ui)
             })
@@ -207,7 +207,7 @@ fn build_export(ctx: &egui::Context, name: String, controls: Vec<ExportControl>)
 fn build_replace(ctx: &egui::Context, used: Vec<(String, String, usize)>) -> HostedParamDialog {
     let mut families = Vec::<String>::new();
     let used_rows: Vec<_> =
-        used.iter().map(|(family, style, count)| (family.clone(), style.clone(), *count, filmcraft_text::resolve(family, style).missing)).collect();
+        used.iter().map(|(family, style, count)| (family.clone(), style.clone(), *count, studioultra_text::resolve(family, style).missing)).collect();
     for (family, _, _) in &used {
         if !families.iter().any(|f| f.eq_ignore_ascii_case(family)) {
             families.push(family.clone());
@@ -216,7 +216,7 @@ fn build_replace(ctx: &egui::Context, used: Vec<(String, String, usize)>) -> Hos
     let from = families.first().cloned().unwrap_or_default();
     let mut fields = DialogFields::new();
     fields.set("from", from.clone());
-    fields.set("to", filmcraft_text::fonts::DEFAULT_FAMILY);
+    fields.set("to", studioultra_text::fonts::DEFAULT_FAMILY);
     HostedParamDialog::command(ctx, "replaceFonts", fields, move |fields| {
         let options = families.iter().map(|family| (family.clone(), family.clone().into())).collect();
         let rows = used_rows.clone();
@@ -246,7 +246,7 @@ fn build_replace(ctx: &egui::Context, used: Vec<(String, String, usize)>) -> Hos
         params.push(Param::new("from", tl!("Replace").to_string(), ParamKind::choice(options, Some(from.clone()))));
         params.push(
             Param::custom("to", tl!("With").to_string(), |ui, fields, context| {
-                let mut family = fields.text("to").unwrap_or(filmcraft_text::fonts::DEFAULT_FAMILY).to_owned();
+                let mut family = fields.text("to").unwrap_or(studioultra_text::fonts::DEFAULT_FAMILY).to_owned();
                 let mut picker =
                     craft::font_manager::picker::FontPicker::new(tl!("With").to_string(), Bind::bound(&mut family), craft::font_catalog::Catalog::global());
                 if let Some(key) = context.part_key("to") {
@@ -257,7 +257,7 @@ fn build_replace(ctx: &egui::Context, used: Vec<(String, String, usize)>) -> Hos
                 fields.set("to", family);
                 out.edit.response
             })
-            .opens_with(filmcraft_text::fonts::DEFAULT_FAMILY)
+            .opens_with(studioultra_text::fonts::DEFAULT_FAMILY)
             // 'Replace: [family] with: [family]' is one line, as production's.
             .beside_previous(),
         );
@@ -267,13 +267,13 @@ fn build_replace(ctx: &egui::Context, used: Vec<(String, String, usize)>) -> Hos
 }
 
 /// Routes commands whose empty arguments open a template-related dialog.
-pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut StudioUltraApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let empty = params.as_object().is_none_or(|m| m.is_empty());
     match id {
         "graphics.template.install" if params.get("path").is_none() => {
             let request = craft::host::PickRequest::open("graphicsTemplate")
-                .title(tl!("FilmCraft Graphics Template"))
-                .filter(tl!("FilmCraft Graphics Template"), &["fcgt"]);
+                .title(tl!("Studio Ultra Graphics Template"))
+                .filter(tl!("Studio Ultra Graphics Template"), &["fcgt"]);
             Some(app.pick(request, |app, picked| {
                 if let craft::host::Picked::Paths(paths) = picked
                     && let Some(path) = paths.first()
@@ -284,7 +284,7 @@ pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, param
             }))
         }
         "graphics.template.export" | "file.exportGraphicsTemplate" if empty => {
-            let Some(clip) = filmcraft_engine::graphics::target_clip(&app.session, &Value::Null) else {
+            let Some(clip) = studioultra_engine::graphics::target_clip(&app.session, &Value::Null) else {
                 return Some(Err("select a graphic clip".into()));
             };
             let Some(item) = app.session.active_sequence().and_then(|sequence| sequence.find_item(clip)).map(|(_, item)| item) else {
@@ -308,7 +308,7 @@ pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, param
             Some(command_forms::open(app, ctx, form, Box::new(ExportForm { clip: clip.0, controls })))
         }
         "file.replaceFonts" if empty => {
-            let used = filmcraft_engine::graphic_templates::fonts_used(&app.session);
+            let used = studioultra_engine::graphic_templates::fonts_used(&app.session);
             let form = build_replace(ctx, used);
             Some(command_forms::open(app, ctx, form, Box::new(ReplaceForm)))
         }

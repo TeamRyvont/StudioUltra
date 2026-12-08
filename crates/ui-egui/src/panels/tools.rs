@@ -5,7 +5,7 @@ use craft::ui::buttons::ActiveLook;
 use craft::ui::contract::{Props as _, Tracked};
 use craft::ui::rails::{LastUsed, RailTool, ToolRail, ToolSlot};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::state::Tool;
 
 /// What the Tools panel's rail keeps between passes: its slots and the tool each slot showed last.
@@ -41,7 +41,7 @@ pub fn tool_slots() -> Vec<ToolSlot<Tool>> {
 /// current tool is a solid accent square with a light glyph, as production drew it. A rail too short for its tools (a
 /// short window, a large interface zoom) scrolls, and shows its scroll bar at rest, so the tools past its end are seen
 /// to be there (row 1846).
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     let rail = &app.ui.tool_rail;
     ToolRail::new(tl!("Tools"), &rail.slots, &app.ui.tool, &rail.last_used)
         .automation_key("tools")

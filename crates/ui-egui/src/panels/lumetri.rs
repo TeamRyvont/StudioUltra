@@ -3,28 +3,28 @@
 //!
 //! In an HDR sequence (Rec. 2100 PQ / HLG working space) Basic Correction shows HDR White and
 //! HDR Specular and Curves shows HDR Range (cd/m²): the sliders and curves then span 0 … that
-//! many nits (see `filmcraft_color::grade`). Automation ids for those and HSL Secondary ▸ Refine:
+//! many nits (see `studioultra_color::grade`). Automation ids for those and HSL Secondary ▸ Refine:
 //! `lumetri.param.<id>` (`hdr_white`, `hdr_specular`, `curves_hdr_range`, `hsl_denoise`,
 //! `hsl_blur`); Color Match: `lumetri.match.comparisonView` (toggles the Program monitor's
 //! Comparison View, whose reference frame Apply Match then uses).
 
 use egui::{Color32, Rect};
-use filmcraft_project::{ClipId, EffectInstance, ParamValue};
-use filmcraft_time::Tick;
+use studioultra_project::{ClipId, EffectInstance, ParamValue};
+use studioultra_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
-fn selected(app: &FilmcraftApp) -> Option<(ClipId, filmcraft_project::TrackItem)> {
+fn selected(app: &StudioUltraApp) -> Option<(ClipId, studioultra_project::TrackItem)> {
     let seq = app.session.active_sequence()?;
     app.session.state.selection.iter().find_map(|c| {
         let (tid, it) = seq.find_item(*c)?;
-        (seq.track(tid)?.kind == filmcraft_project::TrackKind::Video).then(|| (*c, it.clone()))
+        (seq.track(tid)?.kind == studioultra_project::TrackKind::Video).then(|| (*c, it.clone()))
     })
 }
 
 /// The shown video clip when it has an enabled Color Grading effect.
-pub(crate) fn graded_clip(app: &FilmcraftApp) -> Option<ClipId> {
+pub(crate) fn graded_clip(app: &StudioUltraApp) -> Option<ClipId> {
     selected(app).filter(|(_, item)| item.effects.iter().any(|effect| effect.enabled && effect.effect == "lumetri")).map(|(clip, _)| clip)
 }
 
@@ -32,7 +32,7 @@ pub(crate) fn graded_clip(app: &FilmcraftApp) -> Option<ClipId> {
 pub(crate) const PANEL_COMMANDS: &[&str] = &["lumetri.exportCube"];
 
 /// The Color Grading panel's command rows.
-pub(crate) fn panel_rows(app: &FilmcraftApp) -> Vec<craft::ui::menu::PanelRow> {
+pub(crate) fn panel_rows(app: &StudioUltraApp) -> Vec<craft::ui::menu::PanelRow> {
     use craft::keymap::CommandRef;
     use craft::ui::menu::PanelRow;
 
@@ -41,7 +41,7 @@ pub(crate) fn panel_rows(app: &FilmcraftApp) -> Vec<craft::ui::menu::PanelRow> {
     vec![PanelRow::keyed("exportCube", PanelRow::Command(CommandRef::with_params("lumetri.exportCube", params)))]
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     use craft::ui::contract::{Pad, ShowContainer as _};
     use craft::ui::layout_components::Stack;
 
@@ -53,7 +53,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 static THIRDS: &[craft::behavior::ColumnWidth] =
     &[craft::behavior::ColumnWidth::fill(1.0), craft::behavior::ColumnWidth::fill(1.0), craft::behavior::ColumnWidth::fill(1.0)];
 
-fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn panel_body(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     use craft::behavior::cursor::IconId;
     use craft::ui::buttons::{Button, ToggleButton};
     use craft::ui::contract::Gap;
@@ -128,9 +128,9 @@ fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                 Some(ParamValue::Choice(c)) => *c as usize,
                 _ => 0,
             };
-            let opts = filmcraft_project::find_effect("lumetri")
+            let opts = studioultra_project::find_effect("lumetri")
                 .and_then(|d| d.param("look"))
-                .and_then(|p| if let filmcraft_project::ParamKind::Choice(o) = p.kind { Some(o) } else { None })
+                .and_then(|p| if let studioultra_project::ParamKind::Choice(o) = p.kind { Some(o) } else { None })
                 .unwrap_or(&[]);
             choice(ui, app, (clip, idx), "look", tl!("Look"), look, &opts.iter().map(|s| crate::i18n::t(s).to_string()).collect::<Vec<_>>());
             lut_select(ui, app, &e, "look_lut", tl!("Look LUT"), (false, clip));
@@ -247,11 +247,11 @@ fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
 
 fn grade_section(
     ui: &mut egui::Ui,
-    app: &mut FilmcraftApp,
+    app: &mut StudioUltraApp,
     e: &EffectInstance,
     names: (&str, &str, &str),
     clip: ClipId,
-    mut body: impl FnMut(&mut egui::Ui, &mut FilmcraftApp),
+    mut body: impl FnMut(&mut egui::Ui, &mut StudioUltraApp),
 ) {
     use craft::ui::choice::Switch;
     use craft::ui::contract::{Bind, LabelKind, Props as _, Show as _, ShowContainer as _, SideLabel, Sizing};
@@ -302,7 +302,7 @@ fn grade_section(
     }
 }
 
-fn choice(ui: &mut egui::Ui, app: &mut FilmcraftApp, target: (ClipId, usize), id: &str, label: &str, current: usize, labels: &[String]) {
+fn choice(ui: &mut egui::Ui, app: &mut StudioUltraApp, target: (ClipId, usize), id: &str, label: &str, current: usize, labels: &[String]) {
     use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
     use craft::ui::form::Field;
     use craft::ui::pickers::Select;
@@ -319,7 +319,7 @@ fn choice(ui: &mut egui::Ui, app: &mut FilmcraftApp, target: (ClipId, usize), id
 }
 
 /// The LUT choice for one section.
-fn lut_select(ui: &mut egui::Ui, app: &mut FilmcraftApp, e: &EffectInstance, param: &str, label: &str, target: (bool, ClipId)) {
+fn lut_select(ui: &mut egui::Ui, app: &mut StudioUltraApp, e: &EffectInstance, param: &str, label: &str, target: (bool, ClipId)) {
     use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
     use craft::ui::form::Field;
     use craft::ui::pickers::Select;
@@ -330,7 +330,7 @@ fn lut_select(ui: &mut egui::Ui, app: &mut FilmcraftApp, e: &EffectInstance, par
         _ => String::new(),
     };
     let entries = lut_entries(app, input);
-    let current_label = filmcraft_render::luts::label(Some(&app.session.project), &current);
+    let current_label = studioultra_render::luts::label(Some(&app.session.project), &current);
     let shown = Field::new(label.to_string()).show(ui, |ui, _| {
         Select::new(label.to_string(), Bind::given(LutPick::Lut(current.clone())), &entries)
             .placeholder(current_label.clone())
@@ -368,14 +368,14 @@ pub(crate) enum LutPick {
 }
 
 /// The available LUT references and the file browser action.
-pub(crate) fn lut_entries(app: &FilmcraftApp, input: bool) -> Vec<craft::ui::contract::Entry<LutPick>> {
+pub(crate) fn lut_entries(app: &StudioUltraApp, input: bool) -> Vec<craft::ui::contract::Entry<LutPick>> {
     use craft::ui::contract::Entry;
 
     let mut entries = vec![Entry::new(LutPick::Lut(String::new()), tl!("None").to_string()).key("lut.none")];
-    let builtins: Vec<&filmcraft_render::luts::Builtin> = if input {
-        filmcraft_render::luts::input_builtins().collect()
+    let builtins: Vec<&studioultra_render::luts::Builtin> = if input {
+        studioultra_render::luts::input_builtins().collect()
     } else {
-        filmcraft_render::luts::builtins().iter().filter(|b| b.id.starts_with("look-")).collect()
+        studioultra_render::luts::builtins().iter().filter(|b| b.id.starts_with("look-")).collect()
     };
     entries.extend(builtins.into_iter().map(|b| {
         let reference = format!("builtin:{}", b.id);
@@ -410,7 +410,7 @@ enum Ramp {
 /// A parameter's soft slider range and its full typed range.
 fn param_slider(
     ui: &mut egui::Ui,
-    app: &mut FilmcraftApp,
+    app: &mut StudioUltraApp,
     effect: (&EffectInstance, Tick),
     id: &str,
     label: &str,
@@ -427,7 +427,7 @@ fn param_slider(
     let (e, mt) = effect;
     let (clip, idx) = target;
     let Some(pd) = e.def().and_then(|d| d.param(id)) else { return Rect::NOTHING };
-    let filmcraft_project::ParamKind::Float { min, max, soft_min, soft_max, decimals, .. } = pd.kind else { return Rect::NOTHING };
+    let studioultra_project::ParamKind::Float { min, max, soft_min, soft_max, decimals, .. } = pd.kind else { return Rect::NOTHING };
     let default = pd.default.as_f64().unwrap_or(0.0);
     let value = e.param(id).map(|p| p.f64_at(mt)).unwrap_or(default);
     let stops: Vec<DataColor> = match grad {
@@ -439,7 +439,7 @@ fn param_slider(
         }
         Some(Ramp::Hue) => (0..=24)
             .map(|i| {
-                let rgb = filmcraft_color::hsl_to_rgb(i as f32 / 24.0, 0.8, 0.5);
+                let rgb = studioultra_color::hsl_to_rgb(i as f32 / 24.0, 0.8, 0.5);
                 DataColor::new(Color32::from_rgb((rgb[0] * 255.0) as u8, (rgb[1] * 255.0) as u8, (rgb[2] * 255.0) as u8))
             })
             .collect(),
@@ -482,7 +482,7 @@ fn lerp_col(a: Color32, b: Color32, f: f32) -> Color32 {
 }
 
 /// Edits the engine's normalised points in the graph's whole-level coordinates.
-fn curve_graph(ui: &mut egui::Ui, app: &mut FilmcraftApp, e: &EffectInstance, curve: (&str, &str, bool), target: (ClipId, usize)) {
+fn curve_graph(ui: &mut egui::Ui, app: &mut StudioUltraApp, e: &EffectInstance, curve: (&str, &str, bool), target: (ClipId, usize)) {
     use craft::imaging::ui::curve::{Curve, CurveChannel, CurveDomain, CurveGraph, CurvePlot, CurveSampler};
     use craft::imaging::ui::histogram::ChannelColor;
     use craft::ui::contract::{Bind, Props as _, Show as _};
@@ -520,7 +520,7 @@ fn curve_graph(ui: &mut egui::Ui, app: &mut FilmcraftApp, e: &EffectInstance, cu
         let periodic = domain == CurveDomain::Hue;
         graph = graph.sampler(CurveSampler::new(move |points| {
             let points: Vec<_> = points.iter().map(|p| [p[0] / LEVELS, p[1] / LEVELS]).collect();
-            let values = if periodic { filmcraft_render::effects::hue_lut(&points, 1001) } else { filmcraft_render::effects::vs_sat_lut(&points, 1001) };
+            let values = if periodic { studioultra_render::effects::hue_lut(&points, 1001) } else { studioultra_render::effects::vs_sat_lut(&points, 1001) };
             values.unwrap_or_else(|| vec![0.5; 1001]).into_iter().map(|v| v * LEVELS).collect()
         }));
     }
@@ -542,7 +542,7 @@ fn curve_graph(ui: &mut egui::Ui, app: &mut FilmcraftApp, e: &EffectInstance, cu
 }
 
 /// Balance offset and lightness for one tonal range.
-fn balance_wheel(ui: &mut egui::Ui, app: &mut FilmcraftApp, effect: (&EffectInstance, Tick), ids: (&str, &str, &str), target: (ClipId, usize)) {
+fn balance_wheel(ui: &mut egui::Ui, app: &mut StudioUltraApp, effect: (&EffectInstance, Tick), ids: (&str, &str, &str), target: (ClipId, usize)) {
     use craft::color_ui::ui::BalanceWheel;
     use craft::ui::contract::{Bind, Show as _};
 
@@ -574,7 +574,7 @@ fn balance_wheel(ui: &mut egui::Ui, app: &mut FilmcraftApp, effect: (&EffectInst
 }
 
 /// Comparison and matching controls.
-fn match_controls(ui: &mut egui::Ui, app: &mut FilmcraftApp, clip: ClipId) {
+fn match_controls(ui: &mut egui::Ui, app: &mut StudioUltraApp, clip: ClipId) {
     use craft::timeline::timecode::TimeFormat;
     use craft::timeline::ui::TimecodeField;
     use craft::ui::buttons::{Button, ToggleButton};

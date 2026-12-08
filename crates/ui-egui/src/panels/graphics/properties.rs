@@ -1,5 +1,5 @@
 use super::{
-    ClipId, EffectInstance, FilmcraftApp, ParamValue, Rect, Tick, TrackItem, Value, graphic, is_graphic_clip, json, layer_display_name, layer_indices,
+    ClipId, EffectInstance, StudioUltraApp, ParamValue, Rect, Tick, TrackItem, Value, graphic, is_graphic_clip, json, layer_display_name, layer_indices,
     selected_graphic, session,
 };
 use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, EditEvent, IconId, ItemSource, Selection};
@@ -24,7 +24,7 @@ use craft::ui::primitives::IconSpec;
 use craft::ui::sections::Section;
 use craft::ui::style::GlyphRole;
 use craft::ui::text::{FieldLook, NumberField as CraftNumberField, TextField};
-use filmcraft_project::graphic_design::{CharStyle, char_style_at, range_styles};
+use studioultra_project::graphic_design::{CharStyle, char_style_at, range_styles};
 
 // ---------------------------------------------------------------------------------------------
 // Properties / Essential Graphics
@@ -336,7 +336,7 @@ pub(crate) fn property_section<'a>(title: String) -> Section<'a> {
     Section::new(title).strength(craft::ui::sections::HeaderStrength::Strong)
 }
 
-fn show_section(ui: &mut egui::Ui, app: &mut FilmcraftApp, name: &str, mut body: impl FnMut(&mut egui::Ui)) {
+fn show_section(ui: &mut egui::Ui, app: &mut StudioUltraApp, name: &str, mut body: impl FnMut(&mut egui::Ui)) {
     let key = format!("gfx:{name}");
     let mut open = !app.ui.collapsed_fx.contains(&key);
     property_section(crate::i18n::I18N.t(crate::i18n::lang(), name).to_owned())
@@ -381,7 +381,7 @@ impl ItemSource<usize> for LayerRows {
     }
 }
 
-fn layers_section(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, sel: Option<usize>) {
+fn layers_section(app: &mut StudioUltraApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, sel: Option<usize>) {
     let indices = layer_indices(&it.effects);
     let rows = LayerRows {
         order: (0..indices.len()).rev().collect(),
@@ -497,7 +497,7 @@ fn layers_section(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &
 /// then each other selected graphic clip whose layer `l` is the same kind of layer (text or
 /// shape), outside locked tracks. With several text clips selected, a Font or Font Size change
 /// sets that value on all of them.
-fn property_targets(app: &FilmcraftApp, clip: ClipId, it: &TrackItem, l: usize) -> Vec<u64> {
+fn property_targets(app: &StudioUltraApp, clip: ClipId, it: &TrackItem, l: usize) -> Vec<u64> {
     let mut ids = vec![clip.0];
     let layer_kind = |it: &TrackItem| layer_indices(&it.effects).get(l).and_then(|&i| it.effects.get(i)).map(|e| e.effect.clone());
     let (Some(q), Some(kind)) = (app.session.active_sequence(), layer_kind(it)) else { return ids };
@@ -510,7 +510,7 @@ fn property_targets(app: &FilmcraftApp, clip: ClipId, it: &TrackItem, l: usize) 
     ids
 }
 
-pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn properties(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     let mut bui = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt("gfx-props"));
     bui.set_clip_rect(rect);
     let Some((clip, it)) = selected_graphic(app) else {
@@ -905,8 +905,8 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 
 #[cfg(test)]
 mod tests {
-    use filmcraft_geom::Vec2;
-    use filmcraft_project::graphic_design::{CharStyle, LayerExtra, apply_char_style};
+    use studioultra_geom::Vec2;
+    use studioultra_project::graphic_design::{CharStyle, LayerExtra, apply_char_style};
 
     use super::*;
 
@@ -954,7 +954,7 @@ mod tests {
         assert_eq!(color_hex([255, 0, 16, 255], true), "#ff0010");
         assert_eq!(color_hex([255, 0, 16, 128], false), "#ff0010");
         // what the control writes parses back to the same half-transparent stop
-        let c = filmcraft_color::parse_hex(&color_hex([255, 0, 0, 128], true)).unwrap_or_default();
+        let c = studioultra_color::parse_hex(&color_hex([255, 0, 0, 128], true)).unwrap_or_default();
         assert!((c[3] - 128.0 / 255.0).abs() < 1e-6 && c[0] == 1.0);
     }
 }

@@ -11,11 +11,11 @@ use craft::ui::layout_components::Stack;
 use craft::ui::list::{LeadColumn, List, ListRow, RowEvent};
 use craft::ui::style::SurfaceKind;
 use craft::ui::text::{FieldLook, TextField};
-use filmcraft_project::ClipId;
-use filmcraft_time::{Tick, TimeDisplay, format_time};
+use studioultra_project::ClipId;
+use studioultra_time::{Tick, TimeDisplay, format_time};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::dock::PanelKind;
 
 /// A text layer of a graphic clip in the active sequence.
@@ -38,8 +38,8 @@ pub(super) struct GraphicText {
 }
 
 /// Text layers in timeline order, sampled at the playhead or their clip's start.
-pub(super) fn graphic_texts(seq: &filmcraft_project::Sequence, at: Tick) -> Vec<GraphicText> {
-    use filmcraft_project::graphic::{TEXT_LAYER, layer_indices};
+pub(super) fn graphic_texts(seq: &studioultra_project::Sequence, at: Tick) -> Vec<GraphicText> {
+    use studioultra_project::graphic::{TEXT_LAYER, layer_indices};
     let mut out = Vec::new();
     for (ti, track) in seq.video_tracks.iter().enumerate() {
         for it in &track.items {
@@ -48,11 +48,11 @@ pub(super) fn graphic_texts(seq: &filmcraft_project::Sequence, at: Tick) -> Vec<
             for (layer, ei) in layer_indices(&it.effects).into_iter().enumerate() {
                 let Some(e) = it.effects.get(ei).filter(|e| e.effect == TEXT_LAYER) else { continue };
                 let text = match e.param("text").map(|p| p.value_at(mt)) {
-                    Some(filmcraft_project::ParamValue::Text(s)) => s,
+                    Some(studioultra_project::ParamValue::Text(s)) => s,
                     _ => String::new(),
                 };
                 let name = match e.param("name").map(|p| p.value.clone()) {
-                    Some(filmcraft_project::ParamValue::Text(n)) if !n.trim().is_empty() => Some(n),
+                    Some(studioultra_project::ParamValue::Text(n)) if !n.trim().is_empty() => Some(n),
                     _ => None,
                 };
                 out.push((ti, GraphicText { clip: it.id, layer, start: it.start, track: format!("V{}", ti + 1), name, text, at: t }));
@@ -69,7 +69,7 @@ fn select(actions: &mut Vec<(String, Value)>, clip: ClipId, layer: usize) {
 }
 
 /// Shows the sequence's searchable graphic text layers.
-pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub(super) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: egui::Rect) {
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt("text-graphics"));
     let project = app.session.project.clone();
     let Some(seq) = app.session.state.active_sequence.and_then(|id| project.sequence(id)) else {

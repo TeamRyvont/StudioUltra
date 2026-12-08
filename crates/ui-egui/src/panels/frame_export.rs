@@ -1,12 +1,12 @@
 //! Export a captured monitor frame.
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::panels::command_forms::{self, Accepted, FormOwner};
 use craft::ui::contract::Bind;
 use craft::ui::dialog::{PromptChoice, StandardPrompt};
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use craft::ui::runtime::memory::{Lifetime, SaveKey};
 use craft::ui::runtime::requests::PathKind;
-use filmcraft_engine::keyboard::{FrameExportTarget, StillFormat, frame_export_target};
+use studioultra_engine::keyboard::{FrameExportTarget, StillFormat, frame_export_target};
 use serde_json::{Value, json};
 
 fn clean(name: &str) -> String {
@@ -14,16 +14,16 @@ fn clean(name: &str) -> String {
 }
 
 /// Opens the frame export settings for the captured monitor frame.
-pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
+pub fn open(app: &mut StudioUltraApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
     let target = frame_export_target(&app.session, params).map_err(|e| e.to_string())?;
     let (rate, drop_frame) = if target.source {
-        let view = filmcraft_engine::clip_ops::source_view(&app.session, target.item).ok_or("Source clip is unavailable")?;
+        let view = studioultra_engine::clip_ops::source_view(&app.session, target.item).ok_or("Source clip is unavailable")?;
         (view.rate, false)
     } else {
         let sequence = app.session.project.sequence(target.item).ok_or("Program sequence is unavailable")?;
         (sequence.settings.frame_rate, sequence.settings.drop_frame)
     };
-    let timecode = filmcraft_time::format_time(target.time, rate, drop_frame, filmcraft_time::TimeDisplay::Timecode, 48000);
+    let timecode = studioultra_time::format_time(target.time, rate, drop_frame, studioultra_time::TimeDisplay::Timecode, 48000);
     if target.source {
         app.stop_source();
     } else if app.playback.playing {
@@ -71,7 +71,7 @@ pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context, params: &Value) -> Resu
         // Production's rows stood about 34 px apart.
         ParamDialog::new("exportFrame", tl!("Export Frame"), rows)
             .row_gap(craft::ui::contract::Gap::Item)
-            .remember(SaveKey::named("filmcraft.exportFrame"))
+            .remember(SaveKey::named("studioultra.exportFrame"))
             .remember_for(Lifetime::Run)
             .ok_enabled(ready)
             .ok_key("export")
@@ -106,11 +106,11 @@ impl Owner {
                 break;
             }
         }
-        let folder = filmcraft_engine::export_tools::expand_home(fields.text("path").unwrap_or_default().trim());
+        let folder = studioultra_engine::export_tools::expand_home(fields.text("path").unwrap_or_default().trim());
         (std::path::Path::new(&folder).join(format!("{stem}.{ext}")).to_string_lossy().into_owned(), ext)
     }
 
-    fn export(&self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
+    fn export(&self, app: &mut StudioUltraApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let (path, ext) = Self::path(fields);
         let depth = fields.text("depth").and_then(|s| s.parse::<u8>().ok()).unwrap_or(8);
@@ -131,7 +131,7 @@ impl Owner {
 }
 
 impl FormOwner for Owner {
-    fn accept(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut StudioUltraApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
         let (path, _) = Self::path(&result.fields);
         match app.session.services.file_size(&path) {
             Ok(_) => {
@@ -142,7 +142,7 @@ impl FormOwner for Owner {
             Err(e) => Accepted::Refused(format!("Cannot check export destination: {e}")),
         }
     }
-    fn confirmed(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult, choice: PromptChoice) -> Accepted {
+    fn confirmed(&mut self, app: &mut StudioUltraApp, ctx: &egui::Context, result: &ParamResult, choice: PromptChoice) -> Accepted {
         if choice == PromptChoice::Proceed {
             self.export(app, ctx, result)
         } else {

@@ -9,9 +9,9 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::media_test_util::tmp_dir;
-use filmcraft_project::{ItemId, Transcript, Word};
-use filmcraft_speech::{Options, ProgressFn, SpeechError, Transcriber};
-use filmcraft_time::Tick;
+use studioultra_project::{ItemId, Transcript, Word};
+use studioultra_speech::{Options, ProgressFn, SpeechError, Transcriber};
+use studioultra_time::Tick;
 
 /// A recogniser that counts its runs and hears "Hello there." in any audio.
 struct Counting {
@@ -216,7 +216,7 @@ fn a_changed_file_is_cached_only_once_the_project_reopens_it() {
 /// on is not stored under the original's key; with them off it is.
 #[test]
 fn a_transcript_made_from_proxy_audio_is_not_cached() {
-    use filmcraft_media::DemoScene;
+    use studioultra_media::DemoScene;
     let dir = tmp_dir("transcript-cache-proxy");
     let cache = dir.join("cache");
     let original = dir.join("a.mov");
@@ -268,17 +268,17 @@ fn a_transcript_of_the_offline_slate_is_not_cached_when_the_file_returns() {
 
 /// The item's file as decoded, except that each audio read reports itself deferred, as a web read
 /// of bytes the host is still fetching does.
-struct Deferred(filmcraft_media::SharedSource);
+struct Deferred(studioultra_media::SharedSource);
 
-impl filmcraft_media::MediaSource for Deferred {
-    fn info(&self) -> &filmcraft_media::MediaInfo {
+impl studioultra_media::MediaSource for Deferred {
+    fn info(&self) -> &studioultra_media::MediaInfo {
         self.0.info()
     }
-    fn video_frame(&self, req: filmcraft_media::FrameRequest) -> filmcraft_media::Result<Arc<filmcraft_frame::VideoFrame>> {
+    fn video_frame(&self, req: studioultra_media::FrameRequest) -> studioultra_media::Result<Arc<studioultra_frame::VideoFrame>> {
         self.0.video_frame(req)
     }
-    fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
-        filmcraft_media::pending::mark();
+    fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> studioultra_media::Result<studioultra_frame::AudioBuffer> {
+        studioultra_media::pending::mark();
         self.0.audio(start, frames, sample_rate)
     }
 }
@@ -295,7 +295,7 @@ fn a_transcript_of_a_deferred_read_is_not_cached() {
     let src = s.source(item).unwrap();
     s.media.insert_keyed(item, String::new(), Arc::new(Deferred(src)));
     generate(&mut s, item, json!({}));
-    assert!(filmcraft_media::pending::take(), "the deferral is still flagged for the caller");
+    assert!(studioultra_media::pending::take(), "the deferral is still flagged for the caller");
     assert_eq!(rec.runs.load(Ordering::SeqCst), 1);
     assert!(entries(&cache).is_empty(), "a deferred read's transcript was cached");
     s.media.remove(item);
@@ -339,7 +339,7 @@ fn storing_an_entry_too_large_to_read_back_keeps_the_stored_one() {
     use crate::transcript_cache::{Key, MAX_ENTRY_BYTES, load, store};
     let dir = tmp_dir("transcript-cache-store-cap");
     let key = Key {
-        identity: filmcraft_project::MediaIdentity { size: 96_044, fingerprint: 7 },
+        identity: studioultra_project::MediaIdentity { size: 96_044, fingerprint: 7 },
         duration: Tick::from_seconds_f64(2.0).0,
         model: "whisper-base".into(),
         language: None,

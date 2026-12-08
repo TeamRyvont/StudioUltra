@@ -1,5 +1,5 @@
 use super::{
-    AudioCodec, BitrateMode, ExportSettings, ExrCompression, FieldOrder, FilmcraftApp, Format, FrameRate, GpuRendering, H264Profile, HardwareEncoding,
+    AudioCodec, BitrateMode, ExportSettings, ExrCompression, FieldOrder, StudioUltraApp, Format, FrameRate, GpuRendering, H264Profile, HardwareEncoding,
     Multiplexer, MxfVideoCodec, Placement, SampleFormat, TextOverlay, apply_preset,
 };
 use craft::host::PickRequest;
@@ -112,7 +112,7 @@ fn select_enabled(
     description: impl Fn(usize) -> Option<&'static str>,
 ) -> Option<usize> {
     let reasons: Vec<_> =
-        choices.iter().map(|(choice, enabled)| (choice.clone(), (!*enabled).then_some(tl!("Not supported by FilmCraft's encoders yet")))).collect();
+        choices.iter().map(|(choice, enabled)| (choice.clone(), (!*enabled).then_some(tl!("Not supported by Studio Ultra's encoders yet")))).collect();
     select_reasons(ui, label, key, selected, &reasons, description)
 }
 
@@ -120,15 +120,15 @@ fn select_enabled(
 /// software encoder: without a hardware one (NVENC on NVIDIA, VideoToolbox on macOS) they are
 /// greyed out with the reason, instead of failing at export time.
 fn unavailable_why(format: Format) -> Option<&'static str> {
-    if filmcraft_engine::export::available(format) {
+    if studioultra_engine::export::available(format) {
         return None;
     }
     Some(match format {
         Format::Hevc => tl!(
-            "H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VideoToolbox on macOS); none was found on this machine, and FilmCraft has no software H.265 encoder yet. Choose H.264 or ProRes instead."
+            "H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VideoToolbox on macOS); none was found on this machine, and Studio Ultra has no software H.265 encoder yet. Choose H.264 or ProRes instead."
         ),
-        Format::Av1 => tl!("AV1 needs a hardware encoder; none was found on this machine, and FilmCraft has no software AV1 encoder yet."),
-        _ => tl!("Not supported by FilmCraft's encoders yet"),
+        Format::Av1 => tl!("AV1 needs a hardware encoder; none was found on this machine, and Studio Ultra has no software AV1 encoder yet."),
+        _ => tl!("Not supported by Studio Ultra's encoders yet"),
     })
 }
 
@@ -221,7 +221,7 @@ fn preset_rows(inputs: &PresetInputs, _: &Env) -> Vec<PresetRow<PresetKey<Preset
     rows
 }
 
-pub(super) fn settings_column(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(super) fn settings_column(app: &mut StudioUltraApp, ui: &mut egui::Ui) {
     let mut open_manager = false;
     let mut chosen_preset: Option<String> = None;
     let (seq_w, seq_h, seq_sr) =
@@ -511,7 +511,7 @@ fn video_section(ui: &mut egui::Ui, s: &mut ExportSettings, seq_w: u32, seq_h: u
                     });
                 } else {
                     // the hardware encoder writes Main (8-bit 4:2:0), or Main 10 for HDR sequences where it can; level chosen by the encoder
-                    let label = match (filmcraft_engine::export::hdr_available(Format::Hevc), seq_hdr && !s.sdr) {
+                    let label = match (studioultra_engine::export::hdr_available(Format::Hevc), seq_hdr && !s.sdr) {
                         (true, true) => tl!("Main 10 (10-bit, HDR)"),
                         (true, false) => tl!("Main (8-bit; Main 10 for HDR sequences)"),
                         (false, _) => tl!("Main (8-bit)"),
@@ -573,7 +573,7 @@ fn video_section(ui: &mut egui::Ui, s: &mut ExportSettings, seq_w: u32, seq_h: u
             });
             if s.bitrate_mode == BitrateMode::Crf {
                 Field::new(tl!("Quality (CRF)")).show(ui, |ui, _| {
-                    let crf = if s.crf.is_finite() { f64::from(s.crf) } else { f64::from(filmcraft_engine::export::DEFAULT_CRF) };
+                    let crf = if s.crf.is_finite() { f64::from(s.crf) } else { f64::from(studioultra_engine::export::DEFAULT_CRF) };
                     let field = NumberField::new(tl!("Quality"), Bind::given(Some(crf)))
                         .range(0.0..=51.0)
                         .scrub_step(0.1)
@@ -786,7 +786,7 @@ fn video_section(ui: &mut egui::Ui, s: &mut ExportSettings, seq_w: u32, seq_h: u
         }
         _ => {}
     }
-    // Composite the picture on the GPU (filmcraft-gpu) instead of the CPU reference renderer;
+    // Composite the picture on the GPU (studioultra-gpu) instead of the CPU reference renderer;
     // Auto falls back to the CPU wherever the GPU cannot render the frame.
     Field::new(tl!("GPU Rendering")).show(ui, |ui, _| {
         Row::new().show(ui, |ui, _| {
@@ -811,7 +811,7 @@ fn video_section(ui: &mut egui::Ui, s: &mut ExportSettings, seq_w: u32, seq_h: u
 fn offers_hw_rate_control(s: &ExportSettings, seq_hdr: bool) -> bool {
     let hevc = s.video_format() != Format::H264;
     let h264_declined_by_hw = !hevc && (s.h264_profile == H264Profile::High10 || s.h264_intra_only || (seq_hdr && !s.sdr));
-    (hevc || s.hardware_encoding == HardwareEncoding::Auto) && !h264_declined_by_hw && filmcraft_engine::export::cqp_available(s.format)
+    (hevc || s.hardware_encoding == HardwareEncoding::Auto) && !h264_declined_by_hw && studioultra_engine::export::cqp_available(s.format)
 }
 
 fn audio_section(ui: &mut egui::Ui, s: &mut ExportSettings, seq_sr: u32) {
@@ -888,7 +888,7 @@ fn audio_section(ui: &mut egui::Ui, s: &mut ExportSettings, seq_sr: u32) {
                 (true, _) => None,
                 (false, AudioCodec::Flac) => Some(tl!("FLAC stores whole-number samples only")),
                 (false, _) if s.format.is_mxf() => Some(tl!("MXF export writes integer PCM only")),
-                (false, _) => Some(tl!("Not supported by FilmCraft's encoders yet")),
+                (false, _) => Some(tl!("Not supported by Studio Ultra's encoders yet")),
             };
             let labels: Vec<(String, Option<&str>)> = SampleFormat::ALL.iter().zip(sizes).map(|(&f, l)| (l.to_string(), why(f))).collect();
             let cur = SampleFormat::ALL.iter().position(|&f| f == s.audio.sample_format()).and_then(|i| sizes.get(i).copied()).unwrap_or(sizes[0]);

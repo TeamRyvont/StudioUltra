@@ -4,9 +4,9 @@
 use std::sync::mpsc::channel;
 
 use crate::support::{Drive, build, builder, demo_session, driver, start};
-use filmcraft_engine::shortcut_presets as presets;
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::control::ControlRequest;
+use studioultra_engine::shortcut_presets as presets;
+use studioultra_ui_egui::StudioUltraApp;
+use studioultra_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
 driver!(Driver);
@@ -15,7 +15,7 @@ impl Driver {
     fn new() -> Self {
         let s = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+        let app = StudioUltraApp::new(s, &egui::Context::default()).with_control(rx);
         let harness = build(builder(), app);
         start(Driver { harness, tx })
     }
@@ -25,13 +25,13 @@ impl Driver {
     fn picking() -> Self {
         use craft::host::ScriptedFiles;
         use craft::window::system::NoWindows;
-        use filmcraft_ui_egui::framework::{HostServices, install_headless_with};
+        use studioultra_ui_egui::framework::{HostServices, install_headless_with};
         let s = demo_session();
         let (tx, rx) = channel();
         let services = HostServices { files: std::sync::Arc::new(ScriptedFiles::held()), ..HostServices::headless() };
         let harness = builder().build_eframe(move |cc| {
             install_headless_with(&cc.egui_ctx, std::sync::Arc::new(NoWindows), services);
-            FilmcraftApp::new(s, &cc.egui_ctx).with_control(rx)
+            StudioUltraApp::new(s, &cc.egui_ctx).with_control(rx)
         });
         start(Driver { harness, tx })
     }
@@ -46,7 +46,7 @@ impl Driver {
         self.frames(2);
     }
 
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &StudioUltraApp {
         self.harness.state()
     }
 
@@ -59,17 +59,17 @@ impl Driver {
 #[test]
 fn premiere_table_has_no_dangling_ids_or_new_conflicts() {
     use craft::ui::runtime::commands::{CommandRef, CommandSet as _};
-    let ui: Vec<String> = filmcraft_ui_egui::menus::external_commands().into_iter().map(|c| c.id).collect();
+    let ui: Vec<String> = studioultra_ui_egui::menus::external_commands().into_iter().map(|c| c.id).collect();
     // The engine's commands, the app's UI commands, and the framework's command sets the panels take (the bins' zoom keys).
     let known = |id: &str| {
-        filmcraft_engine::find_command(id).is_some()
+        studioultra_engine::find_command(id).is_some()
             || ui.iter().any(|u| u == id)
             || craft::browse::ui::bin::MediaBinCommand::from_ref(&CommandRef::new(id)).is_some()
     };
     for (id, keys, panel) in presets::premiere() {
         assert!(known(id), "Premiere table: `{id}` ({keys} {panel}) is not a command");
     }
-    for (id, _, _) in presets::FILMCRAFT_PANEL.iter().chain(presets::PREMIERE_PANEL) {
+    for (id, _, _) in presets::STUDIOULTRA_PANEL.iter().chain(presets::PREMIERE_PANEL) {
         assert!(known(id), "panel table: `{id}` is not a command");
     }
 }
@@ -85,17 +85,17 @@ fn import_through_the_dialog(d: &mut Driver, path: &std::path::Path) {
     d.frames(4);
 }
 
-/// A preset file an earlier FilmCraft wrote, picked through the dialog's Import, becomes a set of the dialog whose keys
+/// A preset file an earlier Studio Ultra wrote, picked through the dialog's Import, becomes a set of the dialog whose keys
 /// OK puts in force; a Premiere `.kys` shows the engine's message and changes no binding (#2489).
 #[test]
 fn importing_an_old_preset_and_a_premiere_file_through_the_dialog() {
     let mut d = Driver::picking();
-    let dir = std::env::temp_dir().join(format!("filmcraft-keyboard-ui-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("studioultra-keyboard-ui-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
 
     // An earlier version's preset: the whole set of bindings, here Add Edit alone on a key it does not have today.
     let old = dir.join("Old Set.json");
-    let preset = json!({"format": "filmcraft-keyboard-shortcuts", "name": "Old Set", "bindings": [{"command": "sequence.addEdit", "keys": "Cmd+Alt+F9"}]});
+    let preset = json!({"format": "studioultra-keyboard-shortcuts", "name": "Old Set", "bindings": [{"command": "sequence.addEdit", "keys": "Cmd+Alt+F9"}]});
     std::fs::write(&old, preset.to_string()).unwrap();
     let keys = craft::keymap::Trigger::parse("Cmd+Alt+F9").unwrap().portable();
     assert_ne!(d.app().session.shortcuts.primary("sequence.addEdit"), Some(keys.clone()));
@@ -149,7 +149,7 @@ fn new_keys_work_in_the_app() {
 
     // Shift+` maximizes the focused frame, again restores it
     d.key("Shift+`");
-    assert_eq!(d.app().ui.keys.maximized, Some(filmcraft_ui_egui::dock::PanelKind::Timeline));
+    assert_eq!(d.app().ui.keys.maximized, Some(studioultra_ui_egui::dock::PanelKind::Timeline));
     let r = d.ok("ui.elements", json!({"prefix": "panel."}));
     let frames: Vec<&Value> = r.as_array().unwrap().iter().filter(|e| e["id"].as_str().is_some_and(|i| !i["panel.".len()..].contains('.'))).collect();
     assert_eq!(frames.len(), 1, "only the maximized panel is laid out: {r}");
@@ -160,7 +160,7 @@ fn new_keys_work_in_the_app() {
     d.focus("Project");
     // in List view Down always has a next row (Icon view moves by grid row): open the first bin in place
     d.exec("project.view.set", json!({"view": "list"}));
-    let bin = d.app().session.project.root.children.iter().find_map(|e| if let filmcraft_project::BinEntry::Bin(b) = e { Some(b.id.0) } else { None }).unwrap();
+    let bin = d.app().session.project.root.children.iter().find_map(|e| if let studioultra_project::BinEntry::Bin(b) = e { Some(b.id.0) } else { None }).unwrap();
     d.ok("ui.menu.invoke", json!({"id": "projectPanel.openBin", "params": {"bin": bin, "how": "inPlace"}}));
     d.frames(3);
     // the keys go to the bin that holds the keyboard focus: a click on one of its rows puts it there
@@ -180,7 +180,7 @@ fn new_keys_work_in_the_app() {
 /// overlap the main window's.
 #[test]
 fn maximize_under_cursor_ignores_native_window_rects() {
-    use filmcraft_ui_egui::dock::PanelKind;
+    use studioultra_ui_egui::dock::PanelKind;
     let mut d = Driver::new();
     // A stand-in for OS windows: each native viewport runs its own frame, with no input. As under egui-winit, the
     // main window's input then lists every open window (`opened`), which the framework keeps per-window records by.
@@ -235,7 +235,7 @@ fn maximize_under_cursor_ignores_native_window_rects() {
 /// Select Next / Previous Panel skip the narrow Tools and Audio Meters strips.
 #[test]
 fn panel_cycling_skips_tools_and_audio_meters() {
-    use filmcraft_ui_egui::dock::{LayoutExt as _, PanelKind};
+    use studioultra_ui_egui::dock::{LayoutExt as _, PanelKind};
     let mut d = Driver::new();
     let shown = d.app().ui.dock.visible_panels();
     assert!(shown.contains(&PanelKind::Tools) && shown.contains(&PanelKind::AudioMeters), "{shown:?}");
@@ -263,7 +263,7 @@ fn audio_track_mixer_keys_open_show_hide_and_toggle_meter_input_only() {
     assert_eq!(r["dialog"], "showHideTracks", "the reply names what opened, as it always has: {r}");
     d.frames(2);
     assert!(dialog(&mut d), "mixer.showHideTracks opens the dialog");
-    assert_eq!(d.app().ui.focused, filmcraft_ui_egui::dock::PanelKind::AudioTrackMixer);
+    assert_eq!(d.app().ui.focused, studioultra_ui_egui::dock::PanelKind::AudioTrackMixer);
     d.ok("ui.click", json!({"id": "mixer.showHide.ok"}));
     d.frames(2);
     assert!(!dialog(&mut d), "OK closes it");

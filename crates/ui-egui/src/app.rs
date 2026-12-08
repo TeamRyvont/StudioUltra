@@ -15,7 +15,7 @@ mod prefs;
 mod textures;
 mod window;
 
-impl FilmcraftApp {
+impl StudioUltraApp {
     /// Build the app around one shared `FrameServer`, falling back to the default language on an unparsable preference and loading workspaces from the prefs
     /// directory. The theme store opens from the copy of the suite choice the preferences saved.
     pub fn new(session: Session, ctx: &egui::Context) -> Self {
@@ -81,7 +81,7 @@ impl FilmcraftApp {
                 move || ctx.request_repaint()
             })),
             ui: UiState { language, ..UiState::default() },
-            // Kept for the readers listed at these fields in `FilmcraftApp`; remove when they migrate
+            // Kept for the readers listed at these fields in `StudioUltraApp`; remove when they migrate
             hooks: HostHooks::default(),
             auto: Default::default(),
             frames,
@@ -161,7 +161,7 @@ impl FilmcraftApp {
 
     /// The bin File ▸ Import's picker asked for when the browser file with handle `key` came from it (taken once);
     /// `None` for a dropped file.
-    pub fn take_pending_import(&mut self, key: u64) -> Option<filmcraft_project::BinId> {
+    pub fn take_pending_import(&mut self, key: u64) -> Option<studioultra_project::BinId> {
         let at = self.pending_import.iter().position(|(picked, _)| *picked == key)?;
         Some(self.pending_import.remove(at).1)
     }
@@ -268,7 +268,7 @@ impl FilmcraftApp {
     }
 }
 
-impl FilmcraftApp {
+impl StudioUltraApp {
     /// Applies the saved interface language once: `apply_language` installs its fonts and falls
     /// back to English when none cover it. The UI pass waits for it.
     fn logic_theme(&mut self, ctx: &egui::Context) {
@@ -327,16 +327,16 @@ impl FilmcraftApp {
     fn logic_session_events(&mut self) {
         for ev in self.session.drain_events() {
             match ev {
-                filmcraft_engine::Event::OpenSequence(_) => {
+                studioultra_engine::Event::OpenSequence(_) => {
                     // show the sequence with its own view (or fitted, the first time)
                     self.timeline_view_of = None;
                     self.ui.dock.restore_timeline();
                     let _ = self.apply_dock(craft::behavior::dock::Action::activate(PanelKind::Timeline));
                 }
-                filmcraft_engine::Event::OpenSource(_) | filmcraft_engine::Event::CueSource(_) => {
+                studioultra_engine::Event::OpenSource(_) | studioultra_engine::Event::CueSource(_) => {
                     // a project clip in Source replaces Help's example
                     panels::script::close_example(self);
-                    let cue = matches!(ev, filmcraft_engine::Event::CueSource(_));
+                    let cue = matches!(ev, studioultra_engine::Event::CueSource(_));
                     let focused = self.ui.focused;
                     // a closed Source panel reopens, and another panel's maximize would hide it
                     if !cue && self.ui.keys.maximized.is_some_and(|p| p != PanelKind::Source) {
@@ -352,9 +352,9 @@ impl FilmcraftApp {
                         self.dock_focus = Some(PanelKind::Source);
                     }
                 }
-                filmcraft_engine::Event::RevealInProject(item) => self.reveal_in_project(item),
-                filmcraft_engine::Event::Toast { message, .. } => self.status(message),
-                filmcraft_engine::Event::ProjectChanged { .. } => {}
+                studioultra_engine::Event::RevealInProject(item) => self.reveal_in_project(item),
+                studioultra_engine::Event::Toast { message, .. } => self.status(message),
+                studioultra_engine::Event::ProjectChanged { .. } => {}
             }
         }
     }
@@ -459,7 +459,7 @@ impl FilmcraftApp {
     }
 }
 
-impl eframe::App for FilmcraftApp {
+impl eframe::App for StudioUltraApp {
     /// Before each frame: hand the runtime the app's input (`framework::before_input`), note the
     /// root window's focus and record the facts of the frame's raw events the app reads later.
     /// Under `--control-input-only` the runtime drops the window system's input

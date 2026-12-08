@@ -1,7 +1,7 @@
 //! The Captions tab: the caption list with editable times and text, the tool bar, the track choice, the
 //! empty state and the track style strip.
 
-use super::{FilmcraftApp, Rect, Value, json, run};
+use super::{StudioUltraApp, Rect, Value, json, run};
 use craft::behavior::{DisplayOrder, EditEvent, ItemSource, Selection, SelectionChange};
 use craft::font_catalog::Catalog;
 use craft::font_manager::picker::FontPicker;
@@ -14,7 +14,7 @@ use craft::ui::list::{LeadAlign, LeadColumn, List, ListRow, RowEvent};
 use craft::ui::pickers::Select;
 use craft::ui::style::SurfaceKind;
 use craft::ui::text::{FieldLook, TextField};
-use filmcraft_project::{CaptionAlign, CaptionAnchor, CaptionFormat};
+use studioultra_project::{CaptionAlign, CaptionAnchor, CaptionFormat};
 
 /// Shows the track font picker and returns a committed family.
 pub(super) fn font_picker(ui: &mut egui::Ui, font: &str) -> Option<String> {
@@ -23,7 +23,7 @@ pub(super) fn font_picker(ui: &mut egui::Ui, font: &str) -> Option<String> {
 
 #[derive(Clone, Debug, PartialEq)]
 enum TrackPick {
-    Track(filmcraft_project::TrackId),
+    Track(studioultra_project::TrackId),
     New(CaptionFormat),
 }
 
@@ -36,22 +36,22 @@ fn format_label(format: CaptionFormat) -> &'static str {
     }
 }
 
-struct CaptionRows<'a>(&'a [filmcraft_project::Caption]);
+struct CaptionRows<'a>(&'a [studioultra_project::Caption]);
 
-impl DisplayOrder<filmcraft_project::ClipId> for CaptionRows<'_> {
+impl DisplayOrder<studioultra_project::ClipId> for CaptionRows<'_> {
     fn len(&self) -> usize {
         self.0.len()
     }
-    fn key(&self, at: usize) -> filmcraft_project::ClipId {
+    fn key(&self, at: usize) -> studioultra_project::ClipId {
         self.0[at].id
     }
-    fn index_of(&self, key: &filmcraft_project::ClipId) -> Option<usize> {
+    fn index_of(&self, key: &studioultra_project::ClipId) -> Option<usize> {
         self.0.iter().position(|caption| caption.id == *key)
     }
 }
-impl ItemSource<filmcraft_project::ClipId> for CaptionRows<'_> {}
+impl ItemSource<studioultra_project::ClipId> for CaptionRows<'_> {}
 
-pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub(super) fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     let project = app.session.project.clone();
     let Some(seq) = app.session.state.active_sequence.and_then(|id| project.sequence(id)) else {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
@@ -104,7 +104,7 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                     .placeholder(tl!("Search"))
                     // Production's search was about 150 px wide, so the tools beside the track picker kept their room.
                     .width_chars(16)
-                    .doc_key(craft::behavior::DocKey::new("filmcraft.find-text"))
+                    .doc_key(craft::behavior::DocKey::new("studioultra.find-text"))
                     .automation_key("text.captions.search")
                     .show(ui);
                 let mut entries: Vec<Entry<TrackPick>> = seq
@@ -277,7 +277,7 @@ struct StyleMenu {
 
 /// The Save Caption Style Preset form, bound to the track it was opened for: picking another track meanwhile does not
 /// change what it saves. Automation keys `text.captions.style.preset.name`, `.ok`, `.cancel`.
-fn open_preset_save(app: &mut FilmcraftApp, ctx: &egui::Context, track: u64) {
+fn open_preset_save(app: &mut StudioUltraApp, ctx: &egui::Context, track: u64) {
     use crate::panels::command_forms::{self, Accepted, ActionDone, FormOwner};
     use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 
@@ -288,10 +288,10 @@ fn open_preset_save(app: &mut FilmcraftApp, ctx: &egui::Context, track: u64) {
         epoch: u64,
     }
     impl FormOwner for SavePreset {
-        fn each_pass(&mut self, app: &mut FilmcraftApp, _: &egui::Context, _: &mut HostedParamDialog) -> ActionDone {
+        fn each_pass(&mut self, app: &mut StudioUltraApp, _: &egui::Context, _: &mut HostedParamDialog) -> ActionDone {
             if app.session.document_epoch == self.epoch { ActionDone::Stay } else { ActionDone::Close }
         }
-        fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+        fn accept(&mut self, app: &mut StudioUltraApp, _: &egui::Context, result: &ParamResult) -> Accepted {
             if app.session.document_epoch != self.epoch {
                 return Accepted::Close;
             }
@@ -315,7 +315,7 @@ fn open_preset_save(app: &mut FilmcraftApp, ctx: &egui::Context, track: u64) {
 }
 
 /// The Style menu: copy and paste a track's style, save it as a preset, and apply or delete a saved preset.
-fn style_menu(ui: &mut egui::Ui, tr: &filmcraft_project::CaptionTrack, menu: &StyleMenu, actions: &mut Vec<(String, Value)>) {
+fn style_menu(ui: &mut egui::Ui, tr: &studioultra_project::CaptionTrack, menu: &StyleMenu, actions: &mut Vec<(String, Value)>) {
     use craft::ui::buttons::Button;
     use craft::ui::contract::Trigger;
     use craft::ui::menu::{Menu, MenuItem};
@@ -352,7 +352,7 @@ fn style_menu(ui: &mut egui::Ui, tr: &filmcraft_project::CaptionTrack, menu: &St
 }
 
 /// The track style controls, wrapping at the width of the panel.
-fn style_strip(ui: &mut egui::Ui, tr: &filmcraft_project::CaptionTrack, menu: &StyleMenu, actions: &mut Vec<(String, Value)>) {
+fn style_strip(ui: &mut egui::Ui, tr: &studioultra_project::CaptionTrack, menu: &StyleMenu, actions: &mut Vec<(String, Value)>) {
     let st = &tr.style;
     Bar::new(tl!("Caption style"), BarKind::Options).wrap().show(ui, |ui, _| {
         style_menu(ui, tr, menu, actions);
@@ -444,7 +444,7 @@ fn style_strip(ui: &mut egui::Ui, tr: &filmcraft_project::CaptionTrack, menu: &S
 /// The track's subtitle outline (#5479): a switch, its width and its colour. Off is an outline of 0; turning it on
 /// takes the default width. The width and colour stay shown, greyed out, while the outline is off. A drag on the width
 /// is one edit, committed where it ends (the field's gesture: Escape cancels it).
-fn outline_controls(ui: &mut egui::Ui, tr: &filmcraft_project::CaptionTrack, actions: &mut Vec<(String, Value)>) {
+fn outline_controls(ui: &mut egui::Ui, tr: &studioultra_project::CaptionTrack, actions: &mut Vec<(String, Value)>) {
     const DEFAULT_WIDTH: f32 = 2.0;
     let st = &tr.style;
     let track = tr.id.0;

@@ -4,8 +4,8 @@ use super::{
     MANIFEST_LIMIT, Manifest, ROOT, check_hash, check_manifest, decode_at, digest, encode_at, invalid, load_payload, read_member, read_records, revisions,
 };
 use craft_fcproj_format::records::ProjectRecords;
-use filmcraft_format::{MAX_PROJECT_BYTES, atomic_write_new};
-use filmcraft_project::{ItemId, ItemKind, Narration, Project, ProjectItem, ProjectLut, SourceGraphic, Transcript};
+use studioultra_format::{MAX_PROJECT_BYTES, atomic_write_new};
+use studioultra_project::{ItemId, ItemKind, Narration, Project, ProjectItem, ProjectLut, SourceGraphic, Transcript};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};

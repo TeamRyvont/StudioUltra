@@ -2,7 +2,7 @@
 //! and Merge Clips dialogs, the Program monitor's Multi-Camera view (angle grid, clicking an
 //! angle, Ctrl-click for video only) and live switching with the 1–9 keys while playing.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write PNGs
+//! Set `STUDIOULTRA_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write PNGs
 //! there (`multicam-*.png`).
 
 use std::path::PathBuf;
@@ -10,10 +10,10 @@ use std::sync::Arc;
 
 use super::media_ui::{make_movie, tmp_dir};
 use crate::support::{Drive, Launch, builder, driver, save_snapshot, with_snapshots};
-use filmcraft_engine::Session;
-use filmcraft_engine::project::SequenceSettings;
-use filmcraft_media::DemoScene;
-use filmcraft_time::FrameRate;
+use studioultra_engine::Session;
+use studioultra_engine::project::SequenceSettings;
+use studioultra_media::DemoScene;
+use studioultra_time::FrameRate;
 use serde_json::json;
 
 const W: u32 = 320;
@@ -217,7 +217,7 @@ fn a_stalled_frame_keeps_a_live_switching_pass_one_undo_step() {
     // camera 4 is pressed, and the next frame's clock reaches where playback stops by itself (as a
     // slow frame carries it to the end) before the key runs: a stop point at the playhead stands
     // in for the stall, whatever the load
-    let (req, reply) = filmcraft_ui_egui::control::ControlRequest::new("ui.key", json!({"key": "4"}));
+    let (req, reply) = studioultra_ui_egui::control::ControlRequest::new("ui.key", json!({"key": "4"}));
     d.tx.send(req).expect("control channel");
     d.frames(1);
     let a = d.app();
@@ -372,7 +372,7 @@ fn multicam_view_pages_beyond_sixteen_angles_and_edit_cameras() {
     d.click("editCameras.enabled.1");
     d.click("editCameras.ok");
     assert!(d.ids("editCameras.ok").is_empty());
-    let mc = d.app().session.project.sequence(filmcraft_engine::project::ItemId(src)).unwrap().multicam.clone().unwrap();
+    let mc = d.app().session.project.sequence(studioultra_engine::project::ItemId(src)).unwrap().multicam.clone().unwrap();
     assert!(!mc.cameras[1].enabled);
     assert_eq!(d.exec("multicam.grid", json!({}))["angles"], 19);
 }

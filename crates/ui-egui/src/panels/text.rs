@@ -8,10 +8,10 @@
 //! the selection marks In/Out and can be extracted or lifted (`transcript.*` commands).
 
 use egui::Rect;
-use filmcraft_time::{TimeDisplay, format_time};
+use studioultra_time::{TimeDisplay, format_time};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 mod captions;
 mod graphics;
@@ -70,7 +70,7 @@ impl craft::behavior::DisplayOrder<usize> for TextTabs {
 
 impl craft::behavior::ItemSource<usize> for TextTabs {}
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     use craft::behavior::SelectionChange;
     use craft::ui::contract::{CollectionEvent, Pad, Props as _, ShowCollection as _, ShowContainer as _};
     use craft::ui::layout_components::Stack;
@@ -121,14 +121,14 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 }
 
 /// Whether a caption of the active sequence is selected.
-pub fn caption_selected(app: &FilmcraftApp) -> bool {
+pub fn caption_selected(app: &StudioUltraApp) -> bool {
     app.session.active_sequence().is_some_and(|q| app.session.state.caption_selection.iter().any(|c| q.find_caption(*c).is_some()))
 }
 
 /// The Properties panel for the first selected caption (#1846): its text and in/out timecodes,
 /// edited with the same `captions.*` commands as the Captions tab. The style belongs to the caption
 /// track and stays in the Captions tab.
-pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn caption_properties(app: &mut StudioUltraApp, ui: &mut egui::Ui, rect: Rect) {
     use craft::behavior::EditEvent;
     use craft::timeline::{TimeFormat, ui::TimecodeField};
     use craft::ui::contract::{Bind, FieldLayout, LabelScheme, Pad, Props as _, Show as _, ShowContainer as _, Sizing};
@@ -145,7 +145,7 @@ pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect)
     let track_idx = seq.caption_tracks.iter().position(|tr| tr.id == track_id).unwrap_or(0);
     let track_name = seq.caption_tracks.get(track_idx).map(|tr| tr.name.as_str()).unwrap_or_default();
     let (rate, df) = (seq.settings.frame_rate, seq.settings.drop_frame);
-    let tc = |x: filmcraft_time::Tick| format_time(x, rate, df, TimeDisplay::Timecode, 48_000);
+    let tc = |x: studioultra_time::Tick| format_time(x, rate, df, TimeDisplay::Timecode, 48_000);
     let mut actions: Vec<(String, Value)> = Vec::new();
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt("props-caption"));
     // An inspector leaves its inset to its host: the docked Properties pads it by the panel padding, as the clip and
@@ -197,7 +197,7 @@ pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect)
     run(app, ui, actions);
 }
 
-fn run(app: &mut FilmcraftApp, ui: &egui::Ui, actions: Vec<(String, Value)>) {
+fn run(app: &mut StudioUltraApp, ui: &egui::Ui, actions: Vec<(String, Value)>) {
     let ctx = ui.ctx().clone();
     for (cmd, p) in actions {
         if let Err(e) = crate::menus::invoke(app, &ctx, &cmd, p) {

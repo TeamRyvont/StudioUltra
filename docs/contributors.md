@@ -1,6 +1,6 @@
 # Contributors in the About window
 
-**About ▸ Contributors** credits everyone who contributed to FilmCraft, and **About ▸ Models** credits
+**About ▸ Contributors** credits everyone who contributed to Studio Ultra, and **About ▸ Models** credits
 the AI models named in `Co-Authored-By` trailers.
 
 ## Decision
@@ -20,9 +20,9 @@ the AI models named in `Co-Authored-By` trailers.
   first or last commit date. The name toggle cycles **Username → Display name → Real name**; a
   missing name falls back to `@username`. Alphabetical sorting is case-insensitive and ignores the `@`.
 
-## In FilmCraft
+## In Studio Ultra
 
-- The About dialog is in `crates/ui-egui/src/panels/about.rs` (Help ▸ About FilmCraft, `app.about`); it is the framework's `AboutDialog`, and its automation ids come from that dialog.
+- The About dialog is in `crates/ui-egui/src/panels/about.rs` (Help ▸ About Studio Ultra, `app.about`); it is the framework's `AboutDialog`, and its automation ids come from that dialog.
 
 ## Credit yourself
 

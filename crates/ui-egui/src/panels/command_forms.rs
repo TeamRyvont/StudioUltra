@@ -5,7 +5,7 @@ use craft::ui::dialog::{Dialog, DialogResult, PromptChoice, StackDialog, Standar
 use craft::ui::patterns::form_dialogs::{HostedParamDialog, ParamResult};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 use crate::widgets::color_picker::{self, ColorEditorEvent, HostedColorEditor};
 
 /// The content width of production's Edit, Clip and File menu dialogs (Paste Attributes, Make Subclip, Clip Speed /
@@ -49,29 +49,29 @@ pub(crate) enum ActionDone {
 /// through `dialogs::host`. `accept`, `confirmed` and `closed` run outside it.
 pub(crate) trait FormOwner: Send + 'static {
     /// The fields `keys` changed.
-    fn edited(&mut self, app: &mut FilmcraftApp, form: &mut HostedParamDialog, keys: &[String]) {
+    fn edited(&mut self, app: &mut StudioUltraApp, form: &mut HostedParamDialog, keys: &[String]) {
         let _ = (app, form, keys);
     }
     /// The action `id` was clicked: `Close` closes the form, `Stay` keeps it.
-    fn action(&mut self, app: &mut FilmcraftApp, form: &mut HostedParamDialog, id: &str) -> ActionDone {
+    fn action(&mut self, app: &mut StudioUltraApp, form: &mut HostedParamDialog, id: &str) -> ActionDone {
         let _ = (app, form, id);
         ActionDone::Stay
     }
     /// Once per pass, before the edits are taken, for an owner that feeds per-pass data to its rows: `Close` closes
     /// the form.
-    fn each_pass(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, form: &mut HostedParamDialog) -> ActionDone {
+    fn each_pass(&mut self, app: &mut StudioUltraApp, ctx: &egui::Context, form: &mut HostedParamDialog) -> ActionDone {
         let _ = (app, ctx, form);
         ActionDone::Stay
     }
     /// The OK was pressed with `result`; an owner whose command succeeds calls `result.remember(ctx)`.
-    fn accept(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted;
+    fn accept(&mut self, app: &mut StudioUltraApp, ctx: &egui::Context, result: &ParamResult) -> Accepted;
     /// The confirmation prompt was answered with `choice`.
-    fn confirmed(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult, choice: PromptChoice) -> Accepted {
+    fn confirmed(&mut self, app: &mut StudioUltraApp, ctx: &egui::Context, result: &ParamResult, choice: PromptChoice) -> Accepted {
         let _ = (app, ctx, result, choice);
         Accepted::Close
     }
     /// The form closed, with `ok` when it was accepted.
-    fn closed(&mut self, app: &mut FilmcraftApp, ok: bool) {
+    fn closed(&mut self, app: &mut StudioUltraApp, ok: bool) {
         let _ = (app, ok);
     }
 }
@@ -94,7 +94,7 @@ struct OpenForm {
 /// Open `form` on the window's host, owned by `owner`; answers `{"dialog": key}`. A command opens one instance of its
 /// form: one already open under the same key closes, unaccepted, and the new one (with the new invocation's target and
 /// values) takes its place, as production's one draft per dialog was replaced.
-pub(crate) fn open(app: &mut FilmcraftApp, ctx: &egui::Context, form: HostedParamDialog, owner: Box<dyn FormOwner>) -> Result<Value, String> {
+pub(crate) fn open(app: &mut StudioUltraApp, ctx: &egui::Context, form: HostedParamDialog, owner: Box<dyn FormOwner>) -> Result<Value, String> {
     let key = form.key().unwrap_or_default().to_owned();
     let dialogs = super::dialogs::host(ctx);
     let (open, kept): (Vec<OpenForm>, Vec<OpenForm>) = std::mem::take(&mut app.forms.forms).into_iter().partition(|entry| !key.is_empty() && entry.key == key);
@@ -111,7 +111,7 @@ pub(crate) fn open(app: &mut FilmcraftApp, ctx: &egui::Context, form: HostedPara
 }
 
 /// Every frame: route the open forms' edits, actions, OKs and closes to their owners.
-pub(crate) fn pump(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut StudioUltraApp, ctx: &egui::Context) {
     let mut forms = std::mem::take(&mut app.forms);
     app.forms.serial = forms.serial;
     let dialogs = super::dialogs::host(ctx);
@@ -183,7 +183,7 @@ pub(crate) fn pump(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     pick = pick.filter(filter.name, &refs);
                 }
                 if let Some(text) = current.as_deref().map(str::trim).filter(|text| !text.is_empty()) {
-                    let expanded = std::path::PathBuf::from(filmcraft_engine::export_tools::expand_home(text));
+                    let expanded = std::path::PathBuf::from(studioultra_engine::export_tools::expand_home(text));
                     let start = if expanded.is_dir() { Some(expanded) } else { expanded.parent().map(std::path::Path::to_path_buf) };
                     if let Some(start) = start.filter(|start| !start.as_os_str().is_empty()) {
                         pick = pick.directory(start);
@@ -264,7 +264,7 @@ pub(crate) struct ColorEditor {
 }
 
 impl HostedColorEditor for ColorEditor {
-    fn poll(&mut self, app: &mut FilmcraftApp, _: &mut egui::Ui) -> Option<ColorEditorEvent> {
+    fn poll(&mut self, app: &mut StudioUltraApp, _: &mut egui::Ui) -> Option<ColorEditorEvent> {
         if let Some(event) = self.event.take() {
             return Some(event);
         }
@@ -325,7 +325,7 @@ impl StackDialog for ColorEditor {
 }
 
 /// Drain colour requests and return each child's answer to its requesting form.
-pub(crate) fn colors(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn colors(app: &mut StudioUltraApp, ctx: &egui::Context) {
     let dialogs = super::dialogs::host(ctx);
     app.forms.colors.retain(|(child, parent, key)| {
         let result = dialogs.with(|host| host.take_by_id::<ColorEditor>(*child));
@@ -377,7 +377,7 @@ mod tests {
         answer: u8,
     }
     impl FormOwner for Owner {
-        fn accept(&mut self, _: &mut FilmcraftApp, _: &egui::Context, _: &ParamResult) -> Accepted {
+        fn accept(&mut self, _: &mut StudioUltraApp, _: &egui::Context, _: &ParamResult) -> Accepted {
             self.record.lock().unwrap().accepts += 1;
             match self.answer {
                 0 => Accepted::KeepOpen("waiting".into()),
@@ -386,11 +386,11 @@ mod tests {
                 _ => Accepted::Close,
             }
         }
-        fn confirmed(&mut self, _: &mut FilmcraftApp, _: &egui::Context, _: &ParamResult, choice: PromptChoice) -> Accepted {
+        fn confirmed(&mut self, _: &mut StudioUltraApp, _: &egui::Context, _: &ParamResult, choice: PromptChoice) -> Accepted {
             self.record.lock().unwrap().confirms.push(choice);
             Accepted::Close
         }
-        fn closed(&mut self, _: &mut FilmcraftApp, ok: bool) {
+        fn closed(&mut self, _: &mut StudioUltraApp, ok: bool) {
             self.record.lock().unwrap().closed.push(ok);
         }
     }
@@ -409,8 +409,8 @@ mod tests {
         super::super::dialogs::host(ctx).with(|host| craft::automation::dialogs::dialog_method(host, ctx, method, &params).expect("dialog method"))
     }
 
-    fn fixture() -> (Fixture, Rc<RefCell<Option<FilmcraftApp>>>) {
-        let app = Rc::new(RefCell::new(None::<FilmcraftApp>));
+    fn fixture() -> (Fixture, Rc<RefCell<Option<StudioUltraApp>>>) {
+        let app = Rc::new(RefCell::new(None::<StudioUltraApp>));
         let held = Rc::clone(&app);
         let mut fixture = Fixture::new(move |ui: &mut egui::Ui| {
             if ui.ctx().current_pass_index() == 0 {
@@ -422,8 +422,8 @@ mod tests {
             }
             super::super::dialogs::host(ui.ctx()).with(|host| host.run(ui));
         });
-        fixture.host(Arc::new(craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft-form-trial", name: "Form trial", version: "0" }).build()));
-        *app.borrow_mut() = Some(FilmcraftApp::new(filmcraft_engine::Session::default(), fixture.ctx()));
+        fixture.host(Arc::new(craft::host::Host::builder(craft::host::AppInfo { id: "studioultra-form-trial", name: "Form trial", version: "0" }).build()));
+        *app.borrow_mut() = Some(StudioUltraApp::new(studioultra_engine::Session::default(), fixture.ctx()));
         (fixture, app)
     }
 

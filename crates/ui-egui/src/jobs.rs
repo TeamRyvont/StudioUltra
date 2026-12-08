@@ -1,8 +1,8 @@
 //! The jobs the Progress panel, the status bar and the Export page show.
 
-use filmcraft_engine::Job;
+use studioultra_engine::Job;
 
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 /// Where a job stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,7 +41,7 @@ pub struct JobView {
 
 /// Every `session.jobs` entry as a view. It reads `progress.eta()` every frame and samples the
 /// text once a second per job.
-pub fn job_views(app: &mut FilmcraftApp) -> Vec<JobView> {
+pub fn job_views(app: &mut StudioUltraApp) -> Vec<JobView> {
     use std::sync::atomic::Ordering::Relaxed;
     let now = app.now();
     app.session
@@ -97,9 +97,9 @@ pub fn render_items(views: &[JobView]) -> Vec<craft::timeline::ui::RenderQueueIt
 }
 
 /// The running export job, if any.
-pub fn running_export(app: &FilmcraftApp) -> Option<&Job> {
+pub fn running_export(app: &StudioUltraApp) -> Option<&Job> {
     app.session.jobs.iter().find(|job| {
-        matches!(job.kind, filmcraft_engine::JobKind::Export | filmcraft_engine::JobKind::QuickExport)
+        matches!(job.kind, studioultra_engine::JobKind::Export | studioultra_engine::JobKind::QuickExport)
             && !job.progress.finished.load(std::sync::atomic::Ordering::Relaxed)
     })
 }
@@ -112,12 +112,12 @@ pub fn cancel(job: &Job) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use filmcraft_engine::JobKind;
+    use studioultra_engine::JobKind;
     use std::sync::atomic::Ordering::Relaxed;
 
     #[test]
     fn a_finished_job_is_cancelled_only_when_it_stopped_on_a_cancel_request() {
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default());
+        let mut app = StudioUltraApp::new(studioultra_engine::Session::default(), &egui::Context::default());
         for id in 0..6 {
             app.session.jobs.push(Job::new(id, "Job".into(), JobKind::Other));
         }
@@ -143,7 +143,7 @@ mod tests {
     /// reading's share with another's counts.
     #[test]
     fn the_running_text_reads_its_share_from_its_counts() {
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default());
+        let mut app = StudioUltraApp::new(studioultra_engine::Session::default(), &egui::Context::default());
         let job = Job::new(0, "Job".into(), JobKind::Other);
         job.progress.total.store(100, Relaxed);
         job.progress.done.store(10, Relaxed);

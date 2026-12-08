@@ -2,11 +2,11 @@
 
 use craft::ui::contract::Bind;
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use filmcraft_color::{ColorSpace, HlgSdr, WorkingSpace};
+use studioultra_color::{ColorSpace, HlgSdr, WorkingSpace};
 use serde_json::{Value, json};
 
 use super::command_forms::{self, Accepted, ActionDone, FormOwner};
-use crate::FilmcraftApp;
+use crate::StudioUltraApp;
 
 const KEY: &str = "colorDialog";
 
@@ -14,22 +14,22 @@ enum ColorForm {
     Interpret(Vec<u64>),
     /// The sequence the form shows, as the document epoch and active sequence it opened on: `sequence.colorSettings`
     /// writes to the active sequence, so the form closes when that changes rather than write its values to another.
-    Sequence(u64, Option<filmcraft_engine::project::ItemId>),
+    Sequence(u64, Option<studioultra_engine::project::ItemId>),
 }
 
 impl ColorForm {
     /// A sequence form whose sequence is no longer the one `sequence.colorSettings` would write to.
-    fn stale(&self, app: &FilmcraftApp) -> bool {
+    fn stale(&self, app: &StudioUltraApp) -> bool {
         matches!(self, Self::Sequence(epoch, seq) if *epoch != app.session.document_epoch || *seq != app.session.state.active_sequence)
     }
 }
 
 impl FormOwner for ColorForm {
-    fn each_pass(&mut self, app: &mut FilmcraftApp, _: &egui::Context, _: &mut HostedParamDialog) -> ActionDone {
+    fn each_pass(&mut self, app: &mut StudioUltraApp, _: &egui::Context, _: &mut HostedParamDialog) -> ActionDone {
         if self.stale(app) { ActionDone::Close } else { ActionDone::Stay }
     }
 
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut StudioUltraApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         if self.stale(app) {
             return Accepted::Close;
         }
@@ -54,7 +54,7 @@ impl FormOwner for ColorForm {
 }
 
 /// Opens colour interpretation for the requested or selected items.
-pub fn open_interpret(app: &mut FilmcraftApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
+pub fn open_interpret(app: &mut StudioUltraApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
     let items: Vec<u64> = match params.get("items").and_then(Value::as_array) {
         Some(a) => a.iter().filter_map(Value::as_u64).collect(),
         None => {
@@ -91,8 +91,8 @@ pub fn open_interpret(app: &mut FilmcraftApp, ctx: &egui::Context, params: &Valu
 }
 
 /// Opens the active sequence's colour management form.
-pub fn open_sequence(app: &mut FilmcraftApp, ctx: &egui::Context) -> Result<Value, String> {
-    let c = app.session.active_sequence().map(|q| q.settings.color).unwrap_or(filmcraft_color::ColorPipeline::REC709);
+pub fn open_sequence(app: &mut StudioUltraApp, ctx: &egui::Context) -> Result<Value, String> {
+    let c = app.session.active_sequence().map(|q| q.settings.color).unwrap_or(studioultra_color::ColorPipeline::REC709);
     let options = WorkingSpace::ALL.iter().map(|w| (w.id().to_owned(), w.label().into())).collect();
     let hlg_options = HlgSdr::ALL.iter().map(|h| (h.id().to_owned(), h.label().into())).collect();
     let rows = vec![

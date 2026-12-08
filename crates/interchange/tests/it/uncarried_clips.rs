@@ -4,9 +4,9 @@
 
 use crate::support;
 
-use filmcraft_interchange::{ExportOptions, Format, Report, export, import};
-use filmcraft_project::{ItemId, ItemKind, Label, ParamValue, Project, TrackKind, find_effect};
-use filmcraft_time::FrameRate;
+use studioultra_interchange::{ExportOptions, Format, Report, export, import};
+use studioultra_project::{ItemId, ItemKind, Label, ParamValue, Project, TrackKind, find_effect};
+use studioultra_time::FrameRate;
 use support::*;
 
 const RATE: FrameRate = FrameRate::FPS_24;
