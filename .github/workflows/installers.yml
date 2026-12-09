@@ -93,7 +93,8 @@ jobs:
   macos:
     name: macOS (universal .dmg)
     if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'macos'
-    runs-on: macos-15
+    # GitHub's Apple-silicon runners were out of capacity twice; the Intel runner builds both slices.
+    runs-on: macos-15-intel
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
