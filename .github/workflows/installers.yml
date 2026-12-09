@@ -4,8 +4,9 @@ name: Installers
 #
 # - Run it by hand: Actions > Installers > Run workflow. The installers appear as downloadable
 #   artifacts on the run's page.
-# - Push a tag such as v0.21.1: the same build runs and the installers are attached to a GitHub
-#   Release of that tag.
+# - Give "Attach to release" a tag such as v0.21.1: the installers are also attached to the GitHub
+#   Release of that tag (created when it doesn't exist; files of the same name are replaced).
+#   Only manual runs build, so creating a release or a tag never starts a build by itself.
 #
 # Nothing is code-signed yet: Windows shows a SmartScreen warning and macOS asks the user to open
 # the app from System Settings > Privacy & Security the first time.
@@ -17,8 +18,10 @@ on:
         type: choice
         options: [all, windows, linux, macos]
         default: all
-  push:
-    tags: ["v*"]
+      release_tag:
+        description: "Attach to release (tag such as v0.21.1; empty: don't)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -54,11 +57,26 @@ jobs:
           DIST: ${{ github.workspace }}/dist/release
           STUDIOULTRA_REQUIRE_WINRES: "1"
         run: ./packaging/windows/package.ps1 -Arch x64
+      - name: Build the setup .exe
+        shell: pwsh
+        run: |
+          wix extension add -g WixToolset.Bal.wixext/5.0.2
+          $ext = Get-ChildItem "$env:USERPROFILE\.wix\extensions\WixToolset.Bal.wixext" -Recurse -Filter '*.wixext.dll' | Select-Object -First 1
+          $msi = Get-ChildItem dist/release/*.msi | Select-Object -First 1
+          $setup = $msi.FullName -replace '\.msi$', '-setup.exe'
+          wix build packaging/windows/bundle.wxs -arch x64 -ext $ext.FullName `
+            -d "Version=$(($msi.BaseName -split '-')[1])" -d "MsiPath=$($msi.FullName)" `
+            -d "IconPath=$((Resolve-Path assets/app-icon/studioultra.ico).Path)" `
+            -d "LogoPath=$((Resolve-Path assets/app-icon/hicolor/64x64/apps/com.ryvont.studioultra.png).Path)" `
+            -o $setup
+          if ($LASTEXITCODE -ne 0) { throw "wix build (setup) failed" }
+          Remove-Item dist/release/*.wixpdb -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         with:
           name: studioultra-windows-x64
           path: |
             dist/release/*.msi
+            dist/release/*.exe
             dist/release/*.zip
           if-no-files-found: error
 
@@ -119,7 +137,9 @@ jobs:
 
   release:
     name: GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      always() && inputs.release_tag != '' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     needs: [windows, linux, macos]
     runs-on: ubuntu-latest
     permissions:
@@ -129,7 +149,13 @@ jobs:
         with:
           path: assets
           merge-multiple: true
-      - name: Create the release
+      - name: Create the release or add to it
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" --title "Studio Ultra ${GITHUB_REF_NAME#v}" --notes "Studio Ultra ${GITHUB_REF_NAME#v} by Ryvont."
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Studio Ultra ${TAG#v}" --notes "Studio Ultra ${TAG#v} by Ryvont."
+          fi

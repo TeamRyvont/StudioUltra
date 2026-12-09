@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Studio Ultra Setup (studioultra-<version>-windows-<arch>-setup.exe): a single executable that
+  installs the MSI for all users (asks for administrator approval) with the standard WiX setup UI.
+
+  wix build packaging/windows/bundle.wxs -arch x64 -ext WixToolset.Bal.wixext
+    -d Version=<x.y.z> -d MsiPath=<studioultra-...msi> -d IconPath=<studioultra.ico> -d LogoPath=<64x64 png>
+    -o studioultra-<version>-windows-x64-setup.exe
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+  <Bundle Name="Studio Ultra" Manufacturer="Ryvont" Version="$(var.Version)"
+          UpgradeCode="26B121A6-3E2F-4835-AFC6-AC99EA899717"
+          IconSourceFile="$(var.IconPath)" Copyright="Copyright (c) 2026 Ryvont"
+          DisableModify="yes">
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="" LogoFile="$(var.LogoPath)" ShowVersion="yes" SuppressOptionsUI="yes" />
+    </BootstrapperApplication>
+    <Chain>
+      <MsiPackage SourceFile="$(var.MsiPath)" Vital="yes" Compressed="yes" ForcePerMachine="yes" />
+    </Chain>
+  </Bundle>
+</Wix>
