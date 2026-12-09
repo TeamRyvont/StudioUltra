@@ -11,6 +11,12 @@ name: Installers
 # the app from System Settings > Privacy & Security the first time.
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: "Which installers to build"
+        type: choice
+        options: [all, windows, linux, macos]
+        default: all
   push:
     tags: ["v*"]
 
@@ -28,6 +34,7 @@ env:
 jobs:
   windows:
     name: Windows (x64 .msi + portable .zip)
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'windows'
     runs-on: windows-latest
     timeout-minutes: 200
     steps:
@@ -57,6 +64,7 @@ jobs:
 
   linux:
     name: Linux (x86_64 .deb + .rpm + .tar.gz)
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'linux'
     # The oldest supported image, so the binaries also run on newer distributions.
     runs-on: ubuntu-22.04
     timeout-minutes: 200
@@ -84,6 +92,7 @@ jobs:
 
   macos:
     name: macOS (universal .dmg)
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'macos'
     runs-on: macos-15
     timeout-minutes: 240
     steps:
@@ -95,6 +104,9 @@ jobs:
       - name: Build and package
         env:
           DIST: ${{ github.workspace }}/dist/release
+          # The universal build compiles everything twice; with one codegen unit it ran past 150 minutes
+          # on the hosted runner. More units build several times faster for a slightly larger binary.
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: bash packaging/macos/package.sh --arch universal
       - uses: actions/upload-artifact@v4
         with:
