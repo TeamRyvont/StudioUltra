@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate background.tiff and dmg-layout.DS_Store for the macOS DMG window (see README.md here).
 
-Needs resvg on PATH and:
+Needs:
     pip install 'pillow>=12' ds_store==1.3.3 mac_alias==2.2.3
 
 Runs on any OS, no Mac needed. Both outputs come from this script alone, so they carry nothing
@@ -12,14 +12,11 @@ from the machine that made them: no local paths, user or disk names, dates or vo
 
 import datetime
 import os
-import shutil
-import subprocess
 import sys
-import tempfile
 
 from ds_store import DSStore
 from mac_alias import Alias, TargetInfo, VolumeInfo
-from PIL import Image, ImageCms
+from PIL import Image, ImageCms, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -35,15 +32,41 @@ ICONS = {"Studio Ultra.app": (326, 205), "Applications": (574, 205)}
 FIXED_DATE = datetime.datetime(2026, 10, 8, tzinfo=datetime.timezone.utc)
 
 
-def render(svg, width, out):
-    # The SVG's text is already outlined and no fonts are loaded, so every machine draws the
-    # same pixels.
-    subprocess.run(
-        ["resvg", "--skip-system-fonts", "-w", str(width), svg, out],
-        check=True,
-    )
-    with Image.open(out) as im:
-        return im.convert("RGB")
+LOGO_DARK, LOGO_RED = (34, 39, 42), (254, 76, 64)
+INK, MUTED, PAPER, PANEL = (24, 24, 27), (113, 113, 122), (255, 255, 255), (244, 244, 245)
+FONTS = os.path.join(HERE, "..", "..", "..", "assets", "fonts")
+
+
+def draw_logo(d, cx, cy, size):
+    """The Studio Ultra logo (assets/app-icon/studioultra.svg, 1024-unit artwork) without its tile."""
+    k = size / 1024
+    T = lambda x, y: (cx + (x - 512) * k, cy + (y - 512) * k)
+    d.pieslice([*T(246, 410), *T(722, 886)], 180, 360, fill=LOGO_DARK)
+    d.polygon([T(663, 238), T(753, 238), T(452, 786), T(361, 786)], fill=LOGO_RED)
+    d.ellipse([*T(697, 396), *T(789, 488)], fill=LOGO_DARK)
+
+
+def render(scale):
+    """Draws the background with Pillow and the bundled Inter font, so every machine draws the
+    same pixels; drawn at 4x and reduced for antialiasing."""
+    ss = 4
+    k = scale * ss
+    im = Image.new("RGB", (WIDTH * k, HEIGHT * k), PAPER)
+    d = ImageDraw.Draw(im)
+    font = lambda name, pt: ImageFont.truetype(os.path.join(FONTS, name), pt * k)
+    d.rectangle([0, 0, 232 * k, HEIGHT * k], fill=PANEL)
+    draw_logo(d, 116 * k, 200 * k, 200 * k)
+    d.rectangle([232 * k, 0, 233 * k, HEIGHT * k], fill=(212, 212, 216))
+    d.text((267 * k, 44 * k), "Studio Ultra", font=font("Inter-Bold.ttf", 30), fill=INK)
+    d.text((268 * k, 86 * k), "by Ryvont", font=font("Inter-Medium.ttf", 12), fill=MUTED)
+    d.rectangle([267 * k, 110 * k, 297 * k, 113 * k], fill=LOGO_RED)
+    # Arrow from the app icon (326, 205) to Applications (574, 205), clear of both icon boxes.
+    d.rectangle([414 * k, 203 * k, 476 * k, 207 * k], fill=INK)
+    d.polygon([(474 * k, 194 * k), (492 * k, 205 * k), (474 * k, 216 * k)], fill=LOGO_RED)
+    d.rectangle([267 * k, 335 * k, 624 * k, 335.6 * k], fill=(212, 212, 216))
+    d.text((267 * k, 350 * k), "D R A G   O N T O   A P P L I C A T I O N S   T O   I N S T A L L",
+           font=font("Inter-Medium.ttf", 9), fill=MUTED)
+    return im.resize((WIDTH * scale, HEIGHT * scale), Image.LANCZOS)
 
 
 def quantize(im):
@@ -61,12 +84,9 @@ def srgb_profile():
     return bytes(icc)
 
 
-def write_tiff(svg, out):
+def write_tiff(out):
     """1x (72 dpi) and 2x (144 dpi) in one TIFF, as `tiffutil -cathidpicheck` writes them."""
-    with tempfile.TemporaryDirectory() as tmp:
-        one, two = (
-            quantize(render(svg, WIDTH * s, os.path.join(tmp, f"{s}x.png"))) for s in (1, 2)
-        )
+    one, two = (quantize(render(s)) for s in (1, 2))
     two.encoderinfo = {"dpi": (144, 144)}  # the rest as the first page
     # Opaque 16-colour palette, Deflate: the artwork is three inks plus antialiasing, and a palette
     # keeps the file under ~100 KB (repository assets must stay small). As PhotoCraft's.
@@ -148,9 +168,7 @@ def write_ds_store(out):
 
 
 def main():
-    if not shutil.which("resvg"):
-        sys.exit("error: resvg not found (brew install resvg / cargo install resvg --locked)")
-    write_tiff(os.path.join(HERE, "background.svg"), os.path.join(HERE, "background.tiff"))
+    write_tiff(os.path.join(HERE, "background.tiff"))
     write_ds_store(os.path.join(HERE, "dmg-layout.DS_Store"))
 
 

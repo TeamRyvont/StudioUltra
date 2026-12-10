@@ -7838,7 +7838,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "chrono",
  "cpal",
@@ -7865,14 +7865,14 @@ dependencies = [
 
 [[package]]
 name = "studioultra-audio-dsp"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "studioultra-testkit",
 ]
 
 [[package]]
 name = "studioultra-automation"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "base64 0.23.1",
  "craft",
@@ -7890,14 +7890,14 @@ dependencies = [
 
 [[package]]
 name = "studioultra-bitstream"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-media",
 ]
 
 [[package]]
 name = "studioultra-captions"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-captions",
  "studioultra-color",
@@ -7908,14 +7908,14 @@ dependencies = [
 
 [[package]]
 name = "studioultra-cfb"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-cfb",
 ]
 
 [[package]]
 name = "studioultra-cli"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-media",
  "serde_json",
@@ -7937,7 +7937,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-codecs"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-audio",
  "craft-jpeg",
@@ -7965,7 +7965,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-color"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "proptest",
  "serde",
@@ -7973,7 +7973,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-dng"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-raw",
  "craft-tiff",
@@ -7987,7 +7987,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-edit"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "proptest",
  "serde_json",
@@ -8000,7 +8000,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-engine"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "chrono",
  "craft",
@@ -8040,7 +8040,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-export"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-audio",
  "craft-dpx",
@@ -8075,7 +8075,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-format"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "chrono",
  "craft-docpath",
@@ -8092,7 +8092,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-frame"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "rayon",
  "serde",
@@ -8102,7 +8102,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-geom"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "proptest",
  "serde",
@@ -8110,7 +8110,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-golden"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "pollster 1.0.1",
  "studioultra-color",
@@ -8127,7 +8127,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-gpu"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "bytemuck",
  "image",
@@ -8148,7 +8148,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-interchange"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-aaf",
  "craft-audio",
@@ -8168,7 +8168,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-isobmff"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-media",
  "proptest",
@@ -8178,7 +8178,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-matroska"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-media",
  "serde_json",
@@ -8187,7 +8187,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-media"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-audio",
  "craft-dpx",
@@ -8214,7 +8214,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-platform"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-video",
  "libc",
@@ -8245,7 +8245,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-project"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "proptest",
  "serde",
@@ -8260,7 +8260,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-render"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "image",
  "rayon",
@@ -8280,7 +8280,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-scopes"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -8289,7 +8289,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-speech"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -8308,7 +8308,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-testkit"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "chrono",
  "png 0.18.1",
@@ -8317,7 +8317,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-text"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft",
  "harfrust 0.12.0",
@@ -8331,7 +8331,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-time"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft-time",
  "craft-timeline",
@@ -8339,7 +8339,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-tts"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -8354,7 +8354,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-tts-text"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -8362,7 +8362,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-ui-egui"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "cpu-time",
  "craft",
@@ -8407,7 +8407,7 @@ dependencies = [
 
 [[package]]
 name = "studioultra-web"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "craft",
  "eframe",
@@ -10581,7 +10581,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "serde_json",
  "studioultra-testkit",

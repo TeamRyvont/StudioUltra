@@ -4,5 +4,5 @@ author:       Ryvont
 source:       traced by script (OpenCV contours) from docs/brand/ryvont-logo.png, supplied by Ryvont
 license:      LicenseRef-Ryvont-Trademark
 license-file: docs/brand/LICENSE-brand.txt
-added:        2026-12-08 by Claude (agent) for Ryvont
-notes:        Two flat fills (green gradient, R). Bundled in the app (About dialog).
+added:        2026-12-10 by Claude (agent) for Ryvont
+notes:        Vector trace of the Ryvont logo supplied by Ryvont (blue RV monogram), used in the app.
