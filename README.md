@@ -1,35 +1,34 @@
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/com.ryvont.studioultra.png" width="128" height="128" alt="Studio Ultra icon">
+  <img src="assets/app-icon/studioultra-1024.png" width="140" height="140" alt="Studio Ultra app icon: a dark half-disc crossed by a red slash, with a dot, on a white tile">
 </p>
 
 <h1 align="center">Studio Ultra</h1>
 
 <p align="center">
-  <b>Video editing, color and sound; an open-source, professional non-linear video editor, built in pure Rust.</b>
+  <b>Edit, grade and mix on exact integer time: a professional non-linear video editor in pure Rust.</b><br>
+  Native on Windows, macOS and Linux. By Ryvont.
 </p>
 
 <p align="center">
-  An open-source, modern non-linear video editing workflow: native on macOS, Windows and Linux, and in the browser via WebAssembly.<br>
-  By Ryvont. Based on <a href="https://github.com/storytold/filmcraft">FilmCraft</a> by the ArtCraft team.
+  <img alt="Version 0.21.2" src="https://img.shields.io/badge/version-0.21.2-fe4c40?style=flat-square">
+  <img alt="Written in pure Rust" src="https://img.shields.io/badge/pure-Rust-22272a?style=flat-square&logo=rust&logoColor=white">
+  <img alt="Runs on Windows, macOS and Linux" src="https://img.shields.io/badge/runs%20on-Windows%20%7C%20macOS%20%7C%20Linux-22272a?style=flat-square">
+  <a href="#license-and-credits"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%7C%20Apache--2.0-0083ff?style=flat-square"></a>
+  <a href="#status"><img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-fe4c40?style=flat-square"></a>
 </p>
 
 <p align="center">
-  <a href="#license-and-credits"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%7C%20Apache--2.0-8b5cf6?style=flat-square"></a>
-  <img alt="Written in pure Rust" src="https://img.shields.io/badge/pure-Rust-6a3fd6?style=flat-square&logo=rust&logoColor=white">
-  <img alt="Runs on macOS, Windows and Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Windows%20%7C%20Linux-8b5cf6?style=flat-square">
-  <a href="#status"><img alt="Status: young and moving fast" src="https://img.shields.io/badge/status-young%20and%20moving%20fast-6a3fd6?style=flat-square"></a>
-  <br>
-  <a href="https://sonarcloud.io/project/overview?id=ryvont_studioultra"><img alt="Scanned by SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
-  <a href="https://coderabbit.ai"><img alt="Reviewed by CodeRabbit" src="https://img.shields.io/coderabbit/prs/github/ryvont/studioultra?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/ryvont-example"><img alt="Join the Ryvont community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
-<p align="center">
-  <a href="https://ryvont.example/apps/studioultra"><b>Studio Ultra on ryvont.example</b></a> ·
-  <a href="https://ryvont.example/">Ryvont</a>
+  <a href="#by-the-numbers">By the numbers</a> ·
+  <a href="#exact-time-the-math">Exact time</a> ·
+  <a href="#edit">Edit</a> ·
+  <a href="#color">Color</a> ·
+  <a href="#effects-and-motion">Effects</a> ·
+  <a href="#audio">Audio</a> ·
+  <a href="#formats-and-codecs">Formats</a> ·
+  <a href="#export">Export</a> ·
+  <a href="#built-for-agents">Agents</a> ·
+  <a href="#downloads">Downloads</a> ·
+  <a href="#status">Status</a>
 </p>
 
 <br>
@@ -40,29 +39,77 @@
 
 <p align="center"><sub><i>Apollo 11 - Tranquility</i>: a three-minute documentary edit of NASA's 1969 launch, landing and moonwalk film, with subtitles from the mission transcript. Every frame in these screenshots comes from public-domain footage, decoded, composited and graded by Studio Ultra's own code.</sub></p>
 
-> [!NOTE]
-> **Ryvont is a community of artists from all walks of life.** Digital, generative, music,
-> games &mdash; if you make things, you're one of us. **[Come say hi on Discord](https://discord.gg/ryvont-example).**
-
-<p align="center">
-  <a href="#edit">Edit</a> ·
-  <a href="#color">Color</a> ·
-  <a href="#effects-and-motion">Effects</a> ·
-  <a href="#audio">Audio</a> ·
-  <a href="#titles-and-captions">Titles</a> ·
-  <a href="#formats-and-codecs">Formats</a> ·
-  <a href="#export">Export</a> ·
-  <a href="#interchange">Interchange</a> ·
-  <a href="#built-for-agents">Agents</a> ·
-  <a href="#get-started">Get started</a> ·
-  <a href="#downloads">Downloads</a> ·
-  <a href="#documentation">Docs</a> ·
-  <a href="#status">Status</a>
-</p>
+Studio Ultra is a professional non-linear editor with familiar panels, workspaces, tools and shortcuts. Underneath, it is new from the bitstream up. The H.264, HEVC, ProRes and AAC codecs are written in Rust from the public specifications. A GPU compositor works in linear light. Frame math runs on exact integer time, so edits never drift. Every action in the app is a command that an AI agent can drive as precisely as you can.
 
 <br>
 
-Studio Ultra is a professional non-linear editor: familiar panels, workspaces, tools and shortcuts, so your hands already know where everything is. Underneath, it is new from the bitstream up. The H.264, HEVC, ProRes and AAC codecs are our own, written in Rust from the public specifications. A GPU compositor works in linear light. Frame math runs on exact integer time, so edits never drift. And every action in the app is a command that an AI agent can drive as precisely as you can.
+## By the numbers
+
+Counted from this repository for version 0.21.2 (December 2026), not estimated. Re-count them with the commands under the table.
+
+<table>
+  <tr>
+    <td align="center" width="25%"><h2>365k</h2><sub>lines of Rust<br>in 977 files</sub></td>
+    <td align="center" width="25%"><h2>34</h2><sub>workspace crates<br>in 6 layers</sub></td>
+    <td align="center" width="25%"><h2>4,461</h2><sub>test functions<br>plus 27 golden images</sub></td>
+    <td align="center" width="25%"><h2>757</h2><sub>engine commands<br>for UI, CLI and agents</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><h2>45</h2><sub>built-in<br>export presets</sub></td>
+    <td align="center"><h2>90+</h2><sub>video effects in 16 categories,<br>plus ~30 transitions</sub></td>
+    <td align="center"><h2>11</h2><sub>video and audio codecs<br>written in our own Rust</sub></td>
+    <td align="center"><h2>0</h2><sub>lines of FFmpeg<br>in the app</sub></td>
+  </tr>
+</table>
+
+| Measure | Value | How it was measured |
+|---|---:|---|
+| Rust source | 364,913 lines, 977 files | `git ls-files '*.rs'`, summed with `wc -l` |
+| Tests | 4,461 `#[test]` functions | `git grep -c '#\[test\]'` over `*.rs` |
+| Golden-image tests | 27 reference frames | `crates/golden/goldens/*.png` |
+| Engine commands | 757 | `studioultra-cli commands \| wc -l` |
+| Export presets | 45 | `studioultra-cli export --list-presets` |
+| Attributed assets | 73, each with a sidecar and a row in `ATTRIBUTION.md` | `cargo xtask assets` |
+| H.264 decode | 500–600 fps at 1080p, bit-exact on 37+ streams | ffmpeg oracle tests ([docs/testing.md](docs/testing.md)) |
+| HEVC decode | about 225 fps at 1080p, bit-exact on 41 streams | ffmpeg oracle tests |
+| H.264 encode | 6 s of 960×540 in 1.3 s, **4.6× real time** | export benchmark |
+| Audio mix | 24 tracks × 3 effects at about **6× real time** on one core | mixer benchmark |
+| Loudness | integrated LUFS within **0.1 LU** of ffmpeg `ebur128` | ITU-R BS.1770 / EBU R128 tests |
+| Download size | 67 MB Windows setup, 136 MB macOS universal, 87 MB Linux `.deb` | [v0.21.2 release](../../releases/latest) |
+
+<br>
+
+## Exact time: the math
+
+Most editors store time as floating-point seconds or as frames at one rate. Both drift: 1/29.97 has no exact binary representation, and frames at one rate don't line up with frames at another or with audio samples. Studio Ultra stores every instant as a whole number of **ticks**:
+
+```
+1 second = 254,016,000,000 ticks = 2^12 × 3^4 × 5^6 × 7^2
+```
+
+That number divides evenly by every common frame duration and sample rate, so a frame or a sample is always a whole number of ticks:
+
+| Rate | One frame or sample | Ticks | Exact? |
+|---|---|---:|:---:|
+| 23.976 fps (24000/1001) | 1001/24000 s | 10,594,584,000 | ✓ |
+| 24 fps | 1/24 s | 10,584,000,000 | ✓ |
+| 25 fps | 1/25 s | 10,160,640,000 | ✓ |
+| 29.97 fps (30000/1001) | 1001/30000 s | 8,475,667,200 | ✓ |
+| 30 fps | 1/30 s | 8,467,200,000 | ✓ |
+| 50 fps | 1/50 s | 5,080,320,000 | ✓ |
+| 59.94 fps (60000/1001) | 1001/60000 s | 4,237,833,600 | ✓ |
+| 60 fps | 1/60 s | 4,233,600,000 | ✓ |
+| 120 fps | 1/120 s | 2,116,800,000 | ✓ |
+| 44.1 kHz audio | 1/44100 s | 5,760,000 | ✓ |
+| 48 kHz audio | 1/48000 s | 5,292,000 | ✓ |
+| 96 kHz audio | 1/96000 s | 2,646,000 | ✓ |
+| 192 kHz audio | 1/192000 s | 1,323,000 | ✓ |
+
+**Worked example.** One hour at 29.97 fps is 3600 × 30000/1001 = 107,892.1 frames, which floating-point time rounds a little differently every time it is recomputed. In ticks, one hour is 3600 × 254,016,000,000 = **914,457,600,000,000**, and each frame is exactly 8,475,667,200 ticks. Frame *n* starts at *n* × 8,475,667,200, with no rounding, at any length.
+
+**Range.** A tick is a signed 64-bit integer, so one timeline can hold (2^63 − 1) / 254,016,000,000 ≈ **36.3 million seconds**, about **420 days**.
+
+Timecode, including 29.97 and 59.94 drop-frame, is only a way of displaying ticks.
 
 <br>
 
@@ -183,7 +230,7 @@ No FFmpeg inside. The video codecs, AAC, Opus and the containers are our own Rus
 | **AVI** | ✓ | | AVI 1.0 and OpenDML (files past 1 GB); Motion JPEG, H.264, HEVC and uncompressed RGB / YUV with PCM, MP3, MP2 or AC-3. DivX / Xvid and DV not yet |
 | **Stills** | ✓ | ✓ | Import PNG, JPEG, GIF, WebP, TIFF and BMP (animated GIF, APNG and WebP as clips, with transparency); export PNG sequences and animated GIF |
 
-Also imported: MPEG-2 / MPEG-1 video, AC-3, MP2, MXF (OP1a / OP-Atom), MPEG transport and program streams (AVCHD, broadcast, DVD), Ogg and image sequences. Not yet: camera RAW, E-AC-3. Hardware decoding works on macOS (VideoToolbox), Windows (Media Foundation) and, for H.264 and HEVC, Linux (VA-API); H.264 export can use NVIDIA's encoder on Windows and Linux (opt-in), and H.265 (HEVC Main, 8-bit) export works through it (NVENC on Windows, VideoToolbox on macOS). AV1 export uses NVIDIA NVENC on Windows only (Main 8-bit and Main 10 HDR) ([#30](https://github.com/ryvont/studioultra/issues/30)).
+Also imported: MPEG-2 / MPEG-1 video, AC-3, MP2, MXF (OP1a / OP-Atom), MPEG transport and program streams (AVCHD, broadcast, DVD), Ogg and image sequences. Not yet: camera RAW, E-AC-3. Hardware decoding works on macOS (VideoToolbox), Windows (Media Foundation) and, for H.264 and HEVC, Linux (VA-API); H.264 export can use NVIDIA's encoder on Windows and Linux (opt-in), and H.265 (HEVC Main, 8-bit) export works through it (NVENC on Windows, VideoToolbox on macOS). AV1 export uses NVIDIA NVENC on Windows only (Main 8-bit and Main 10 HDR).
 
 <br>
 
@@ -260,7 +307,7 @@ git clone https://github.com/storytold/craft-fonts ../craft-fonts
 CRAFT_FONTS_DIR="$PWD/../craft-fonts" cargo run --release -p studioultra
 ```
 
-To connect an agent, install the CLI with `cargo install --path apps/studioultra-cli --locked` from the checkout's root and register `studioultra-cli mcp` with your MCP client by its absolute path: plain `mcp` drives the open window once agents are on in Studio Ultra (Settings › AI Integrations › Let AI agents use this window), `mcp --headless` works without one (and is not confined to folders yet). Setup for both: [docs/agents.md](docs/agents.md#setting-up-an-mcp-client). The control protocol is documented in [docs/control-protocol.md](docs/control-protocol.md). Stuck, or want to show what you made? Ask in [Discord](https://discord.gg/ryvont-example).
+To connect an agent, install the CLI with `cargo install --path apps/studioultra-cli --locked` from the checkout's root and register `studioultra-cli mcp` with your MCP client by its absolute path: plain `mcp` drives the open window once agents are on in Studio Ultra (Settings › AI Integrations › Let AI agents use this window), `mcp --headless` works without one (and is not confined to folders yet). Setup for both: [docs/agents.md](docs/agents.md#setting-up-an-mcp-client). The control protocol is documented in [docs/control-protocol.md](docs/control-protocol.md).
 
 ## Documentation
 
@@ -283,21 +330,21 @@ To connect an agent, install the CLI with `cargo install --path apps/studioultra
 
 Studio Ultra is young and moving fast. Editing, trimming, multicam, colour, keyframes, effects, titles, captions, mixing, codecs and export work today.
 
-Studio Ultra is in **alpha**. We track two numbers ([docs/target-app-parity.md](docs/target-app-parity.md), re-measured 2026-10-10):
+Studio Ultra is in **alpha**. We track two numbers ([docs/target-app-parity.md](docs/target-app-parity.md), last measured 2026-10-10):
 
 - **Feature breadth: ~86%.** Professional NLE menu items, effects, transitions, panels and formats that exist in Studio Ultra (menus 92% and effects 100% measured).
 - **Ready for real work: ~56%.** Our honest estimate of how close Studio Ultra is to handling full production work on real projects.
 
 The biggest gaps today:
 
-- **Speed on big footage.** Hardware decoding works on macOS and Windows, and for H.264 and HEVC on Linux (VA-API, or NVDEC with NVIDIA's driver; VP9 and AV1 decode in software there). Blend modes and the most common effects run on the GPU, but color grading, keys and export rendering still run on the CPU; H.264 encoding can use the hardware encoder on macOS and on Windows and Linux with an NVIDIA GPU (opt-in, Export ▸ Hardware encoding), and H.265 export is hardware-only on both (HDR sequences export Main 10 PQ / HLG with NVENC; VideoToolbox writes 8-bit SDR) ([#30](https://github.com/ryvont/studioultra/issues/30)).
+- **Speed on big footage.** Hardware decoding works on macOS and Windows, and for H.264 and HEVC on Linux (VA-API, or NVDEC with NVIDIA's driver; VP9 and AV1 decode in software there). Blend modes and the most common effects run on the GPU, but color grading, keys and export rendering still run on the CPU; H.264 encoding can use the hardware encoder on macOS and on Windows and Linux with an NVIDIA GPU (opt-in, Export ▸ Hardware encoding), and H.265 export is hardware-only on both (HDR sequences export Main 10 PQ / HLG with NVENC; VideoToolbox writes 8-bit SDR).
 - **Native `.prproj` project import.** `.prproj` files can't be opened yet; bring sequences over as FCP7 XML, AAF or OTIO.
 - **No plugins.** No VST3 / Audio Units or OpenFX hosting.
 - **Delivery codecs.** H.264 is our only software delivery-codec export; H.265 exports only through a hardware encoder (NVIDIA on Windows: Main 8-bit SDR and Main 10 HDR PQ / HLG; VideoToolbox on macOS: 8-bit Main, SDR). AV1 export uses NVIDIA NVENC on Windows only (Main 8-bit and Main 10 HDR).
 - **Real-world media and platforms.** Our decoders are bit-exact on conformance streams, but camera and phone files in the wild are less tested. Windows and Linux get far less testing than macOS.
 - **AI features.** Few so far; speech to text is optional and off by default.
 
-Bug reports with real footage are the most useful thing you can send us: [open an issue](https://github.com/ryvont/studioultra/issues) or tell us in [Discord](https://discord.gg/ryvont-example).
+Bug reports with real footage are the most useful thing you can send us: [open an issue](../../issues).
 
 ## Architecture
 
@@ -317,25 +364,27 @@ Nothing below the front ends depends on a UI toolkit or OS API. `cargo xtask ci`
 
 ## Downloads
 
-**New to Studio Ultra?** Download it from the [Studio Ultra page on ryvont.example](https://ryvont.example/apps/studioultra). That's the easiest way to install it.
+Every release is on the [Releases page](../../releases/latest). The current version is **0.21.2**.
 
-**Want a specific build or format?** On GitHub, the [latest release](https://github.com/ryvont/studioultra/releases/latest) has every build listed below, and [all releases](https://github.com/ryvont/studioultra/releases) has earlier versions and their notes. `<ver>` in the file names is the version number, and `SHA256SUMS.txt` lists a checksum for every file.
+| Platform | Download | Size | How to install |
+|---|---|---:|---|
+| **Windows** 10/11, 64-bit | `studioultra-0.21.2-windows-x64-setup.exe` | 67 MB | Run it and approve the administrator prompt |
+| Windows, alternative | `studioultra-0.21.2-windows-x64.msi` | 66 MB | Same app, as a Windows Installer package |
+| Windows, portable | `studioultra-0.21.2-windows-x64-portable.zip` | 89 MB | Unzip anywhere and run `studioultra.exe`; no install, no admin |
+| **macOS**, Apple silicon and Intel | `studioultra-0.21.2-macos-universal.dmg` | 136 MB | Open it and drag Studio Ultra to Applications |
+| **Linux** Debian, Ubuntu, Mint | `studioultra-0.21.2-linux-x86_64.deb` | 87 MB | `sudo apt install ./studioultra-0.21.2-linux-x86_64.deb` |
+| Linux Fedora, RHEL, openSUSE | `studioultra-0.21.2-linux-x86_64.rpm` | 90 MB | `sudo dnf install ./studioultra-0.21.2-linux-x86_64.rpm` |
+| Linux, any distribution | `studioultra-0.21.2-linux-x86_64.tar.gz` | 86 MB | Unpack and run `./install.sh` (installs to `~/.local`, no admin) |
+| Command-line tool, macOS | `studioultra-cli-0.21.2-macos-universal.zip` | 49 MB | For scripts and AI agents |
 
-### Windows
-
-| Build | Installer | Portable |
-|---|---|---|
-| x64 (64-bit Intel/AMD) | `studioultra-<ver>-windows-x64.msi` | `studioultra-<ver>-windows-x64-portable.zip` |
-| arm64 (Snapdragon and other ARM PCs) | `studioultra-<ver>-windows-arm64.msi` | `studioultra-<ver>-windows-arm64-portable.zip` |
-| x86 (32-bit) | `studioultra-<ver>-windows-x86.msi` | `studioultra-<ver>-windows-x86-portable.zip` |
-
-Installers and executables are code-signed.
+> [!IMPORTANT]
+> The builds are **not code-signed yet**. On Windows, SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**. On macOS, the first time, right-click Studio Ultra in Applications and choose **Open**.
 
 **If the app doesn't open on Windows:** the desktop app initializes only Vulkan and DirectX 12 by
-default, not OpenGL. Letting wgpu also create an OpenGL instance can crash some graphics drivers (AMD's
-`atio6axx.dll`) before the window appears, so the app would flash in Task Manager and quit.
-`WGPU_BACKEND` overrides the default for troubleshooting (for example `dx12` or `vulkan`). In
-PowerShell, from the folder containing the executable:
+default, not OpenGL, because an OpenGL instance can crash some graphics drivers (AMD's
+`atio6axx.dll`) before the window appears. `WGPU_BACKEND` overrides the default for
+troubleshooting (for example `dx12` or `vulkan`). In PowerShell, from the folder containing the
+executable:
 
 ```powershell
 $env:WGPU_BACKEND = "vulkan"
@@ -343,64 +392,10 @@ $env:WGPU_BACKEND = "vulkan"
 Remove-Item Env:WGPU_BACKEND                     # restore the default for later launches
 ```
 
-An explicit `gl` override can bring the driver crash back on affected systems. The macOS, Linux
-and web backend defaults are unchanged.
+Logs are in `%APPDATA%\Studio Ultra\Logs\studioultra.log`.
 
-A PC whose GPUs were installed from different driver packages of one vendor (a laptop with an
-integrated and a discrete AMD GPU, for example) can list one GPU twice, once through each installed
-version of the Vulkan driver, and a window drawn through the stale one crashes inside the driver
-(`amdvlk64.dll`, exit code `0xc0000005`). Studio Ultra draws with the newer one and says so in
-`%APPDATA%\Studio Ultra\Logs\studioultra.log`; installing one driver package for every GPU removes the
-duplicate. With one driver per GPU the adapter is the one wgpu picks, as before.
-
-### macOS
-
-| Build | File | Notes |
-|---|---|---|
-| App, universal (Apple silicon + Intel) | `studioultra-<ver>-macos-universal.dmg` | Signed and notarized |
-| Command-line tool, universal | `studioultra-cli-<ver>-macos-universal.zip` | Signed and notarized |
-
-### Linux
-
-| Format | x86_64 | aarch64 (ARM64) | Notes |
-|---|---|---|---|
-| AppImage | `studioultra-<ver>-linux-x86_64.AppImage` | `studioultra-<ver>-linux-aarch64.AppImage` | Runs anywhere; updates itself with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (`.zsync` files) |
-| Flatpak | `studioultra-<ver>-linux-x86_64.flatpak` | `studioultra-<ver>-linux-aarch64.flatpak` | Sandboxed; `flatpak install --user <file>` |
-| Debian/Ubuntu | `studioultra-<ver>-linux-x86_64.deb` | `studioultra-<ver>-linux-aarch64.deb` | |
-| Fedora/RHEL/openSUSE | `studioultra-<ver>-linux-x86_64.rpm` | `studioultra-<ver>-linux-aarch64.rpm` | |
-| Tarball | `studioultra-<ver>-linux-x86_64.tar.gz` | `studioultra-<ver>-linux-aarch64.tar.gz` | Unpack and run `./install.sh` |
-
-RISC-V (riscv64): `studioultra-<ver>-linux-riscv64.tar.gz` (tarball only; needs glibc 2.39+, e.g. Ubuntu 24.04
-or Debian 13).
-
-The tarball installer places Studio Ultra, its command-line tool and desktop integration in
-`~/.local`, without administrator permissions. For all users, run
-`sudo ./install.sh --prefix /usr/local` instead. Running the installer again updates the installation.
-
-**Gentoo (community-maintained):** the [::snakebyte overlay](https://github.com/switch87/snakebyte-overlay)
-packages the Linux release as `media-video/studioultra-bin`. It is maintained by the community, not by the
-Studio Ultra team, so report packaging problems to the overlay:
-
-```sh
-eselect repository add snakebyte git https://github.com/switch87/snakebyte-overlay.git
-emaint sync -r snakebyte
-echo 'media-video/studioultra-bin ~amd64' >> /etc/portage/package.accept_keywords/studioultra
-emerge --ask media-video/studioultra-bin
-```
-
-### FreeBSD
-
-Current prebuilt FreeBSD downloads require FreeBSD 15.1 or later; they are not compatible with FreeBSD 14.x.
-
-| Build | File |
-|---|---|
-| x86_64 | `studioultra-<ver>-freebsd-x86_64.tar.gz` |
-
-### Web (WebAssembly)
-
-| Build | File | Notes |
-|---|---|---|
-| Static site | `studioultra-web-<ver>.zip` | Runs in a modern browser; host it on any static server |
+**Build it yourself.** Every installer above comes from the `Installers` workflow in
+`.github/workflows/installers.yml`, which you can run for one platform or all three.
 
 ## License and credits
 
@@ -425,10 +420,9 @@ are not covered by this license ([`docs/brand/LICENSE-brand.txt`](docs/brand/LIC
 <br>
 
 <p align="center">
-  <a href="https://ryvont.example/"><img alt="Ryvont" src="docs/brand/ryvont-logo.png" width="48"></a><br>
-  <sub>Studio Ultra by <a href="https://ryvont.example/">Ryvont</a>, based on FilmCraft by the ArtCraft team and community.</sub>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/ryvont-logo-white.png">
+    <img alt="Ryvont" src="docs/brand/ryvont-logo.png" width="72">
+  </picture><br>
+  <sub>Studio Ultra by Ryvont</sub>
 </p>
-
-## Star history
-
-[![Star History Chart](https://api.star-history.com/svg?repos=ryvont/studioultra&type=Date&legend=top-left)](https://www.star-history.com/?repos=ryvont%2Fstudioultra&type=date&legend=top-left)
