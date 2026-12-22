@@ -6,25 +6,26 @@ inputs, automation boundaries, dependencies or release artifacts are welcome.
 
 ## Reporting a vulnerability
 
-GitHub private vulnerability reporting is not currently enabled for this repository,
-and no dedicated private security address is documented. Contact the maintainers
-through the [project's existing community channels](https://discord.gg/ryvont-example)
-with a minimal, non-exploitable description and ask for a private transfer method.
-Do not publish a working exploit, malicious attachment, credential, private project,
-or sensitive crash dump in a public issue or chat. Wait for a private channel before
-sharing those details; if none is established, withhold sensitive material.
+Please report it privately. Do not open a public issue.
+
+1. Open the **Security** tab of this repository.
+2. Choose **Report a vulnerability**.
+3. Say what is affected, how to reproduce it, and what an attacker could gain.
+
+If you cannot use GitHub, email [info@ryvont.com](mailto:info@ryvont.com) with the subject
+"Security: Studio Ultra". We reply within seven days.
 
 A useful report includes the Studio Ultra version or commit, operating system and
 architecture, affected component, impact, reproduction steps, and any workaround.
-For media or project parsing problems, initially describe the file format, size,
-cryptographic hash and whether the sample is synthetic or privately owned. Remove
-personal paths, credentials and unrelated project content from logs. Coordinate
-sample transfer with a maintainer instead of uploading a malicious file publicly.
+Remove personal paths, credentials and unrelated project content from logs. Please allow
+us time to fix a problem before disclosing exploitable details.
 
-Please allow maintainers time to investigate and coordinate a fix before disclosing
-exploitable details. This policy does not promise a response deadline or a particular
-supported-version window. Include the exact affected version and, when safe to do
-so, whether the problem also occurs on the latest release.
+A useful report includes the Studio Ultra version or commit, operating system and
+architecture, affected component, impact, reproduction steps, and any workaround.
+For media or project parsing problems, describe the file format, size, cryptographic
+hash and whether the sample is synthetic or privately owned. Remove personal paths,
+credentials and unrelated project content from logs, and share a malicious sample
+only through the private report, never in a public issue.
 
 ## Regression samples
 
